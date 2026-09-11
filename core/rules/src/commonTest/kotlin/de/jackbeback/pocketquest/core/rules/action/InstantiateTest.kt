@@ -2,6 +2,8 @@ package de.jackbeback.pocketquest.core.rules.action
 
 import de.jackbeback.pocketquest.core.model.Ability
 import de.jackbeback.pocketquest.core.model.ActionCtx
+import de.jackbeback.pocketquest.core.model.ActionId
+import de.jackbeback.pocketquest.core.model.ActiveStatus
 import de.jackbeback.pocketquest.core.model.Actor
 import de.jackbeback.pocketquest.core.model.ArchetypeId
 import de.jackbeback.pocketquest.core.model.BattleMap
@@ -10,6 +12,7 @@ import de.jackbeback.pocketquest.core.model.Controller
 import de.jackbeback.pocketquest.core.model.DamageType
 import de.jackbeback.pocketquest.core.model.DiceSpec
 import de.jackbeback.pocketquest.core.model.Effect
+import de.jackbeback.pocketquest.core.model.EffectCause
 import de.jackbeback.pocketquest.core.model.EffectTemplate
 import de.jackbeback.pocketquest.core.model.Entity
 import de.jackbeback.pocketquest.core.model.EntityId
@@ -20,11 +23,16 @@ import de.jackbeback.pocketquest.core.model.GridPos
 import de.jackbeback.pocketquest.core.model.Health
 import de.jackbeback.pocketquest.core.model.Ref
 import de.jackbeback.pocketquest.core.model.RngState
+import de.jackbeback.pocketquest.core.model.Shape
+import de.jackbeback.pocketquest.core.model.Side
 import de.jackbeback.pocketquest.core.model.SlotKey
 import de.jackbeback.pocketquest.core.model.SlotValue
+import de.jackbeback.pocketquest.core.model.StackRef
 import de.jackbeback.pocketquest.core.model.StatusId
+import de.jackbeback.pocketquest.core.model.TeleportDestination
 import de.jackbeback.pocketquest.core.model.TurnPhase
 import de.jackbeback.pocketquest.core.model.TurnState
+import de.jackbeback.pocketquest.core.model.WallEdge
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -161,6 +169,43 @@ class InstantiateTest {
         )
     }
 
+    // --- docs/62-effect-cause-trace.md: cause survives recursive instantiate() calls unchanged ---
+
+    @Test
+    fun rollSaveThreadsCauseIntoBothOnSuccessAndOnFailBranches() {
+        val template = EffectTemplate.RollSave(
+            target = Ref.EachTarget,
+            ability = Ability.Dex,
+            dc = 14,
+            onSuccess = listOf(EffectTemplate.DealDamage(Ref.EachTarget, 5, DamageType.Fire)),
+            onFail = listOf(EffectTemplate.DealDamage(Ref.EachTarget, 10, DamageType.Fire)),
+        )
+        val ctx = ActionCtx(caster, targets = listOf(EntityId(7)))
+        val cause = EffectCause.FromAction(ActionId("web"), caster)
+        val result = template.instantiate(state, ctx, cat, cause = cause)
+
+        val save = result.single() as Effect.RollSave
+        assertEquals(cause, (save.onSuccess.single() as Effect.DealDamage).cause, "a save's pass branch shares the same root cause as whatever spawned the save")
+        assertEquals(cause, (save.onFail.single() as Effect.DealDamage).cause, "a save's fail branch shares the same root cause as whatever spawned the save")
+    }
+
+    @Test
+    fun pushThreadsCauseIntoOnWallHit() {
+        val template = EffectTemplate.Push(
+            target = Ref.EachTarget,
+            awayFrom = Ref.Caster,
+            distance = 2,
+            onWallHit = listOf(EffectTemplate.DealDamage(Ref.EachTarget, 5, DamageType.Bludgeoning)),
+        )
+        val s = state.copy(entities = listOf(entity(caster, GridPos(5, 5)), entity(EntityId(2), GridPos(6, 5))))
+        val ctx = ActionCtx(caster, targets = listOf(EntityId(2)))
+        val cause = EffectCause.FromStatus(StatusId("bleed"), bearerId = EntityId(2))
+        val result = template.instantiate(s, ctx, cat, cause = cause)
+
+        val push = result.single() as Effect.Push
+        assertEquals(cause, (push.onWallHit.single() as Effect.DealDamage).cause)
+    }
+
     // --- Push / Teleport (docs/17-engine-gaps.md 3.1) ---
 
     @Test
@@ -231,6 +276,49 @@ class InstantiateTest {
         assertEquals(emptyList(), template.instantiate(state, ctx, cat))
     }
 
+    // --- Teleport.LastValidTileInLine (Shield Bash's "dash through the line") ---
+
+    @Test
+    fun teleportLastValidTileInLineWalksPastAnOccupiedTileToTheFarthestClearOne() {
+        // Aimed at (3,0) — east — but the line's authored length is 4, so the walk must go all the
+        // way to (4,0), not stop at the aimed-at tile. An enemy standing at (1,0) is stepped through
+        // (it's what the bash just hit, not a permanent obstacle), landing past it.
+        val template = EffectTemplate.Teleport(who = Ref.Caster, destination = TeleportDestination.LastValidTileInLine)
+        val s = state.copy(entities = listOf(entity(caster, GridPos(0, 0)), entity(EntityId(2), GridPos(1, 0))))
+        val ctx = ActionCtx(caster, targets = listOf(EntityId(2)), point = GridPos(3, 0))
+        assertEquals(listOf(Effect.Teleport(caster, GridPos(4, 0))), template.instantiate(s, ctx, cat, shape = Shape.Line(length = 4)))
+    }
+
+    @Test
+    fun teleportLastValidTileInLineStopsBeforeAWallEvenThoughTheLineWouldReachFarther() {
+        val template = EffectTemplate.Teleport(who = Ref.Caster, destination = TeleportDestination.LastValidTileInLine)
+        val wallEdges = setOf(WallEdge(GridPos(2, 0), Side.East)) // blocks crossing from (2,0) to (3,0)
+        val s = state.copy(entities = listOf(entity(caster, GridPos(0, 0))), map = BattleMap(10, 10, wallEdges = wallEdges))
+        val ctx = ActionCtx(caster, targets = emptyList(), point = GridPos(3, 0))
+        assertEquals(listOf(Effect.Teleport(caster, GridPos(2, 0))), template.instantiate(s, ctx, cat, shape = Shape.Line(length = 4)))
+    }
+
+    @Test
+    fun teleportLastValidTileInLineBacksUpWhenTheFarthestTileIsStillOccupied() {
+        // Nothing blocks the walk itself, but the very last tile in the line (4,0) still has
+        // someone on it — must back up to (3,0), the nearest actually-clear tile, never landing on
+        // top of another entity.
+        val template = EffectTemplate.Teleport(who = Ref.Caster, destination = TeleportDestination.LastValidTileInLine)
+        val s = state.copy(entities = listOf(entity(caster, GridPos(0, 0)), entity(EntityId(2), GridPos(4, 0))))
+        val ctx = ActionCtx(caster, targets = listOf(EntityId(2)), point = GridPos(3, 0))
+        assertEquals(listOf(Effect.Teleport(caster, GridPos(3, 0))), template.instantiate(s, ctx, cat, shape = Shape.Line(length = 4)))
+    }
+
+    @Test
+    fun teleportLastValidTileInLineFallsBackToTheAimedTileWhenTheShapeIsNotALine() {
+        // Nothing to walk — Shape.Single carries no length/direction geometry, so this degrades to
+        // ActionPoint's plain behavior rather than producing no effect at all.
+        val template = EffectTemplate.Teleport(who = Ref.Caster, destination = TeleportDestination.LastValidTileInLine)
+        val s = state.copy(entities = listOf(entity(caster, GridPos(0, 0))))
+        val ctx = ActionCtx(caster, targets = emptyList(), point = GridPos(3, 0))
+        assertEquals(listOf(Effect.Teleport(caster, GridPos(3, 0))), template.instantiate(s, ctx, cat, shape = Shape.Single))
+    }
+
     // --- SpawnEntity / DestroyEntity (docs/17-engine-gaps.md 3.1) ---
 
     @Test
@@ -291,5 +379,53 @@ class InstantiateTest {
         val template = EffectTemplate.Heal(Ref.Caster, 5)
         val ctx = ActionCtx(caster, targets = emptyList())
         assertEquals(listOf(Effect.Heal(caster, 5, source = null)), template.instantiate(state, ctx, cat))
+    }
+
+    private fun entity(id: EntityId, pos: GridPos, faction: Faction, statuses: List<ActiveStatus> = emptyList()) = Entity(
+        id = id, archetype = ArchetypeId("dummy"), pos = pos,
+        health = Health(10), resources = null, actor = Actor(faction, Controller.Human), statuses = statuses,
+    )
+
+    @Test
+    fun adjacentEnemiesResolvesToLivingOpposingFactionEntitiesWithinOneTile() {
+        val casterEntity = entity(caster, GridPos(5, 5), Faction.Player)
+        val adjacentEnemy = entity(EntityId(2), GridPos(6, 5), Faction.Enemy)
+        val farEnemy = entity(EntityId(3), GridPos(8, 8), Faction.Enemy)
+        val adjacentAlly = entity(EntityId(4), GridPos(5, 6), Faction.Player)
+        val adjacentDeadEnemy = Entity(
+            id = EntityId(5), archetype = ArchetypeId("dummy"), pos = GridPos(4, 5),
+            health = Health(0), resources = null, actor = Actor(Faction.Enemy, Controller.Human),
+        )
+        val s = state.copy(entities = listOf(casterEntity, adjacentEnemy, farEnemy, adjacentAlly, adjacentDeadEnemy))
+        val template = EffectTemplate.DealDamage(Ref.AdjacentEnemies, 1, DamageType.Fire)
+        val ctx = ActionCtx(caster, targets = emptyList())
+
+        assertEquals(listOf(Effect.DealDamage(EntityId(2), 1, DamageType.Fire, tags = emptySet())), template.instantiate(s, ctx, cat))
+    }
+
+    @Test
+    fun statusOnStackRefScalesDamageByAnEntitysLiveStatusStackCountAtCastTime() {
+        val guardStacks = ActiveStatus(StatusId("guard"), sourceId = null, linkId = null, stacks = 3, expiry = Expiry.Permanent, appliedAtVersion = 0)
+        val casterEntity = entity(caster, GridPos(5, 5), Faction.Player, statuses = listOf(guardStacks))
+        val s = state.copy(entities = listOf(casterEntity, entity(EntityId(2), GridPos(6, 5), Faction.Enemy)))
+        val template = EffectTemplate.DealDamage(
+            target = Ref.EachTarget, amount = 4, damageType = DamageType.Slashing, perStack = 2,
+            stacksOf = StackRef.StatusOn(Ref.Caster, StatusId("guard")),
+        )
+        val ctx = ActionCtx(caster, targets = listOf(EntityId(2)))
+
+        assertEquals(listOf(Effect.DealDamage(EntityId(2), 4 + 2 * 3, DamageType.Slashing, tags = emptySet())), template.instantiate(s, ctx, cat))
+    }
+
+    @Test
+    fun statusOnStackRefReadsZeroWhenTheEntityDoesNotCarryThatStatus() {
+        val s = state.copy(entities = listOf(entity(caster, GridPos(5, 5), Faction.Player)))
+        val template = EffectTemplate.DealDamage(
+            target = Ref.Caster, amount = 4, damageType = DamageType.Slashing, perStack = 2,
+            stacksOf = StackRef.StatusOn(Ref.Caster, StatusId("guard")),
+        )
+        val ctx = ActionCtx(caster, targets = emptyList())
+
+        assertEquals(listOf(Effect.DealDamage(caster, 4, DamageType.Slashing, tags = emptySet())), template.instantiate(s, ctx, cat))
     }
 }

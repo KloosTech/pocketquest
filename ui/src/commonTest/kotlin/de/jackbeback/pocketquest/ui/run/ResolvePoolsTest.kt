@@ -8,8 +8,8 @@ import de.jackbeback.pocketquest.core.model.EventChoice
 import de.jackbeback.pocketquest.core.model.EventDef
 import de.jackbeback.pocketquest.core.model.EventId
 import de.jackbeback.pocketquest.core.model.EventPool
+import de.jackbeback.pocketquest.core.model.EncounterTier
 import de.jackbeback.pocketquest.core.model.MapId
-import de.jackbeback.pocketquest.core.model.NodeType
 import de.jackbeback.pocketquest.core.model.ShopDef
 import de.jackbeback.pocketquest.core.model.ShopId
 import de.jackbeback.pocketquest.core.model.ShopPool
@@ -52,10 +52,10 @@ class ResolvePoolsTest {
         // (matching content/catalog.json's real shape) must still resolve act 3.
         val catalog = Catalog(
             encounters = mapOf(encounter1.id to encounter1),
-            encounterPools = listOf(EncounterPool(act = 1, kind = NodeType.Boss, entries = listOf(encounter1.id))),
+            encounterPools = listOf(EncounterPool(act = 1, tier = EncounterTier.Boss, entries = listOf(encounter1.id))),
         )
         val pools = resolvePools(catalog)
-        assertTrue(pools.encounters.any { it.act == 3 && it.kind == NodeType.Boss && it.entries.isNotEmpty() })
+        assertTrue(pools.encounters.any { it.act == 3 && it.tier == EncounterTier.Boss && it.entries.isNotEmpty() })
     }
 
     @Test

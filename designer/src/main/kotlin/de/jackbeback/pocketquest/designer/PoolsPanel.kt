@@ -24,9 +24,9 @@ import androidx.compose.ui.unit.sp
 import de.jackbeback.pocketquest.core.model.Catalog
 import de.jackbeback.pocketquest.core.model.EncounterId
 import de.jackbeback.pocketquest.core.model.EncounterPool
+import de.jackbeback.pocketquest.core.model.EncounterTier
 import de.jackbeback.pocketquest.core.model.EventId
 import de.jackbeback.pocketquest.core.model.EventPool
-import de.jackbeback.pocketquest.core.model.NodeType
 import de.jackbeback.pocketquest.core.model.ShopId
 import de.jackbeback.pocketquest.core.model.ShopPool
 import de.jackbeback.pocketquest.ui.ink.DANGER
@@ -48,7 +48,7 @@ import de.jackbeback.pocketquest.ui.ink.PAPER_SHEET
 @Composable
 fun PoolsPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        InkLabel("ENCOUNTER POOLS (which Combat/Elite/Boss nodes draw from)")
+        InkLabel("ENCOUNTER POOLS (which Encounter tier a trigger zone draws from)")
         catalog.encounterPools.forEachIndexed { index, pool ->
             EncounterPoolRow(
                 pool = pool,
@@ -60,7 +60,7 @@ fun PoolsPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modifier: M
         InkButton(
             "+ Add Encounter Pool",
             modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
-            onClick = { onCatalogChange(catalog.copy(encounterPools = catalog.encounterPools + EncounterPool(act = 1, kind = NodeType.Combat, entries = emptyList()))) },
+            onClick = { onCatalogChange(catalog.copy(encounterPools = catalog.encounterPools + EncounterPool(act = 1, tier = EncounterTier.Normal, entries = emptyList()))) },
         )
 
         InkLabel("EVENT POOLS")
@@ -101,8 +101,8 @@ private fun EncounterPoolRow(pool: EncounterPool, catalog: Catalog, onChange: (E
         Row(verticalAlignment = Alignment.CenterVertically) {
             InkLabel("ACT", modifier = Modifier.padding(end = 4.dp))
             InkStepper(pool.act, min = 1, onValueChange = { onChange(pool.copy(act = it)) })
-            InkLabel("KIND", modifier = Modifier.padding(start = 16.dp, end = 4.dp))
-            InkSelect(pool.kind, NodeType.entries, { it.name }, { onChange(pool.copy(kind = it)) }, modifier = Modifier.padding(end = 16.dp))
+            InkLabel("TIER", modifier = Modifier.padding(start = 16.dp, end = 4.dp))
+            InkSelect(pool.tier, EncounterTier.entries, { it.name }, { onChange(pool.copy(tier = it)) }, modifier = Modifier.padding(end = 16.dp))
             InkButton("Remove Pool", onClick = onRemove)
         }
         val encounters = catalog.encounters.values.toList()

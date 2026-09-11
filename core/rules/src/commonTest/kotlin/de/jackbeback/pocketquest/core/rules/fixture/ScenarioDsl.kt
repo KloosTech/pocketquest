@@ -147,8 +147,13 @@ class ScenarioBuilder {
                 archetype = ArchetypeId(archetypeName),
                 pos = b.pos,
                 health = b.hpValue?.let { Health(it) },
-                resources = if (b.apValue != null || b.manaValue != null) {
-                    Resources(ap = b.apValue ?: 0, mana = b.manaValue ?: 0)
+                // docs/55-movement-resource-refactor.md: movement defaults to the archetype's own
+                // authored speedTiles (pre-modifier — good enough for a test fixture, same
+                // approximation every other DSL default already makes) rather than 0, so an
+                // existing scenario that never mentions movement at all still gets a usable
+                // Path-mode move budget, matching how it always implicitly got a usable AP one.
+                resources = if (b.apValue != null || b.manaValue != null || b.movementValue != null) {
+                    Resources(ap = b.apValue ?: 0, mana = b.manaValue ?: 0, movement = b.movementValue ?: archetypes.getValue(archetypeName).speedTiles)
                 } else null,
                 actor = Actor(b.faction, b.controller),
                 equipment = Equipment(b.equipmentSlots.toMap()),
@@ -237,6 +242,9 @@ class StatusDefBuilder(private val name: String) {
     var decayStacksPerTurn: Int = 0
     private val mods = mutableListOf<Modifier>()
     private val onTurnStartTemplates = mutableListOf<EffectTemplate>()
+    private val onMovedTemplates = mutableListOf<EffectTemplate>()
+    private val onDeathTemplates = mutableListOf<EffectTemplate>()
+    private val onHitByAttackTemplates = mutableListOf<EffectTemplate>()
     private val damageSteps = mutableListOf<DamageStep>()
     private val healSteps = mutableListOf<HealStep>()
 
@@ -246,6 +254,18 @@ class StatusDefBuilder(private val name: String) {
 
     fun onTurnStart(template: EffectTemplate) {
         onTurnStartTemplates += template
+    }
+
+    fun onMoved(template: EffectTemplate) {
+        onMovedTemplates += template
+    }
+
+    fun onDeath(template: EffectTemplate) {
+        onDeathTemplates += template
+    }
+
+    fun onHitByAttack(template: EffectTemplate) {
+        onHitByAttackTemplates += template
     }
 
     fun damageStep(s: DamageStep) {
@@ -258,7 +278,8 @@ class StatusDefBuilder(private val name: String) {
 
     fun build(): StatusDef = StatusDef(
         StatusId(name), name, stackPolicy, mods.toList(), onTurnStartTemplates.toList(), damageSteps.toList(), healSteps.toList(),
-        decayStacksPerTurn = decayStacksPerTurn,
+        decayStacksPerTurn = decayStacksPerTurn, onMoved = onMovedTemplates.toList(), onDeath = onDeathTemplates.toList(),
+        onHitByAttack = onHitByAttackTemplates.toList(),
     )
 }
 
@@ -324,6 +345,8 @@ class EntityBuilder {
         private set
     var manaValue: Int? = null
         private set
+    var movementValue: Int? = null
+        private set
     var faction: Faction = Faction.Player
         private set
     var controller: Controller = Controller.Human
@@ -349,6 +372,11 @@ class EntityBuilder {
 
     fun mana(v: Int) {
         manaValue = v
+    }
+
+    /** docs/55-movement-resource-refactor.md: tiles remaining this turn — defaults to the archetype's own authored speedTiles if never called, see build()'s own doc comment. */
+    fun movement(v: Int) {
+        movementValue = v
     }
 
     fun faction(f: Faction) {

@@ -61,8 +61,13 @@ Game design and product layer:
 | [44-end-turn-guard.md](44-end-turn-guard.md) | Fixes a stale/spammed "End Turn" click skipping an enemy's entire turn — `Effect.EndTurn`'s handler now no-ops if the ending entity isn't actually the active one |
 | [45-ai-move-budget-range-cap.md](45-ai-move-budget-range-cap.md) | Fixes the AI's `Approach`/`Retreat` move budget to respect the move action's own authored range (matching `legalTargets`), not just `speedTiles`/AP — root cause of enemies never acting |
 | [46-android-app-shell.md](46-android-app-shell.md) | First installable Android build: new `:androidApp` module, a minimal top-level nav stack (`Screen`/`NavController`/`PlatformBackHandler`), Splash + Settings screens, bundled-catalog loading for Android |
+| [58-guide-system.md](58-guide-system.md) | In-game Guide: auto-generated action/status/bestiary/item entries plus a new hand-authored `GuidePageDef` for non-entity rules pages (LoS, AP vs. movement, damage types) — always fully available, no unlock gating, no new persisted state |
+| [59-action-upgrades.md](59-action-upgrades.md) | Between-run event upgrades one of the player's own actions: `ActionPatch` storage + a generic/authored hybrid pool for "3 random relevant upgrades," resolved by materializing a synthetic `ActionDef` into an augmented per-run `Catalog` rather than touching every action-lookup call site |
+| [60-overworld-exploration.md](60-overworld-exploration.md) | Replaces the Slay-the-Spire-style `NodeGraph` run structure with a walkable, tile-based overworld per act — `OverworldMapDef` (author-painted terrain + `NodeType`-tagged marker zones), content procedurally placed onto it at run-generation time, same trigger-on-entry shape doc36's map triggers pioneered one layer down |
+| [61-flexible-encounters-and-trigger-zones.md](61-flexible-encounters-and-trigger-zones.md) | Text-label markers, a Designer "Tryout" button for the overworld editor, `TriggerZoneDef` as a reusable `Catalog` entity (pinned content, an optional `EventCheck`-based skip check, a per-run win-texture tile mutation), and `NodeType.Combat`/`Elite`/`Boss` collapsing into `Encounter` + a separate `EncounterTier` |
+| [62-effect-cause-trace.md](62-effect-cause-trace.md) | `EffectCause` (FromAction/FromStatus/FromMapTrigger/Unknown) threaded through `EffectTemplate.instantiate()` and onto DealDamage/Heal/ApplyStatus, so the battle log can say *why* something happened, not just what |
 
-Not yet written: 14 (UI shell).
+Not yet written: 14 (UI shell). Docs 47-57 exist but aren't indexed here yet.
 
 ---
 

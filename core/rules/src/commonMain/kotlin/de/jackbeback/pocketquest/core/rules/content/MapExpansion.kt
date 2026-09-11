@@ -4,6 +4,7 @@ import de.jackbeback.pocketquest.core.model.BattleMap
 import de.jackbeback.pocketquest.core.model.BattleMapDef
 import de.jackbeback.pocketquest.core.model.Catalog
 import de.jackbeback.pocketquest.core.model.GridPos
+import de.jackbeback.pocketquest.core.model.OverworldMapDef
 import de.jackbeback.pocketquest.core.model.TerrainRun
 import de.jackbeback.pocketquest.core.model.TileType
 
@@ -92,3 +93,17 @@ fun BattleMapDef.toBattleMap(cat: Catalog): BattleMap {
     }
     return BattleMap(width, height, terrainWithProps, wallEdges.toSet(), props, floorTexture, wallStyle, fogOfWar, wallHatchOsr, backgroundMarginTiles, triggers, gates, decorations)
 }
+
+/**
+ * docs/60-overworld-exploration.md: [OverworldMapDef]'s own version of [BattleMapDef.toBattleMap] —
+ * no `Catalog` parameter, unlike that one, because overworld props are deliberately decorative-only
+ * (no blocks-movement/blocks-LoS resolution against a `PropDef` — see that doc's Non-goals), so
+ * there's no per-prop catalog lookup to fold into terrain at all. Reused for both real movement
+ * (`:core:rules:targeting`'s `findPath`/`reachableTiles`, already pure functions of a `BattleMap` +
+ * occupancy, never tied to `GameState`/combat) and `:ui`'s `OverworldScreen` rendering.
+ */
+fun OverworldMapDef.toBattleMap(): BattleMap =
+    BattleMap(
+        width = width, height = height, terrain = expandTerrainRuns(terrain), wallEdges = wallEdges.toSet(),
+        props = props, floorTexture = floorTexture, wallStyle = wallStyle, fogOfWar = fogOfWar, decorations = decorations,
+    )

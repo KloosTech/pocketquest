@@ -16,5 +16,10 @@ fun applyRest(run: RunState, cat: Catalog, fraction: Double = REST_HEAL_FRACTION
     return run.copy(party = updated)
 }
 
-/** Marks `run.position` visited — the moment a node's content finishes resolving, before offering the next-node choice. */
-fun RunState.markVisited(): RunState = copy(visited = visited + position)
+/**
+ * docs/60-overworld-exploration.md: marks `run.partyPos`'s marker inert — Combat/Elite/Boss/Event/
+ * Upgrade tiles go inert once resolved (refighting/repicking makes no sense); Rest/Shop are
+ * deliberately revisitable (their own screens never call this) — a shop/campfire you can return to
+ * is a pattern the old one-visit-per-node graph model never allowed.
+ */
+fun RunState.markCleared(): RunState = copy(clearedMarkers = clearedMarkers + partyPos)

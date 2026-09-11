@@ -110,30 +110,33 @@ class TargetingTest {
     }
 
     @Test
-    fun legalTargetsPathModeCapsByAvailableApNotJustTheActionsDeclaredRange() {
-        // Found live: a Move action highlighted tiles up to its static range regardless of AP,
-        // canPerform/perform correctly rejected a tap beyond actual AP, and it silently looked
-        // broken — the highlighted set must never promise more than a Confirm can actually deliver.
+    fun legalTargetsPathModeCapsByAvailableMovementNotJustTheActionsDeclaredRange() {
+        // Found live: a Move action highlighted tiles up to its static range regardless of
+        // remaining movement, canPerform/perform correctly rejected a tap beyond that, and it
+        // silently looked broken — the highlighted set must never promise more than a tap can
+        // actually deliver. docs/55-movement-resource-refactor.md: budgeted off `resources.movement`,
+        // never `resources.ap` (a real bug this pass found — the field this test guards had been
+        // missed by the first movement-refactor cut and stayed on the old AP field).
         val s = scenario {
             map(10, 10)
             archetype("dummy") { hp = 10; ap = 5 }
-            entity("hero") { archetype("dummy"); at(0, 0); hp(10); ap(2) }
+            entity("hero") { archetype("dummy"); at(0, 0); hp(10); movement(2) }
         }
         val def = actionDefWith(Targeting(TargetMode.Path, Range.Tiles(8), Shape.Single, requiresLoS = false))
         val legal = legalTargets(s.state, s.id("hero"), def, s.catalog)
-        assertTrue(GridPos(2, 0) in legal, "within the 2 AP the entity actually has")
-        assertFalse(GridPos(5, 0) in legal, "the action's declared range is 8, but only 2 AP is actually available")
+        assertTrue(GridPos(2, 0) in legal, "within the 2 movement the entity actually has")
+        assertFalse(GridPos(5, 0) in legal, "the action's declared range is 8, but only 2 movement is actually available")
     }
 
     @Test
     fun legalTargetsPathModeFallsBackToRangeAloneForAnEntityWithNoResources() {
         // A wall/hazard/non-actor entity (doc02: resources == null means "no action economy at
         // all", not "zero"). Capping its budget at 0 would neuter the range-only case entirely, not
-        // just correctly gate a real actor's AP.
+        // just correctly gate a real actor's movement.
         val s = scenario {
             map(10, 10)
             archetype("dummy") { hp = 10 }
-            entity("hero") { archetype("dummy"); at(0, 0); hp(10) } // no ap() -> resources == null
+            entity("hero") { archetype("dummy"); at(0, 0); hp(10) } // no movement() -> resources == null
         }
         val def = actionDefWith(Targeting(TargetMode.Path, Range.Tiles(2), Shape.Single, requiresLoS = false))
         val legal = legalTargets(s.state, s.id("hero"), def, s.catalog)

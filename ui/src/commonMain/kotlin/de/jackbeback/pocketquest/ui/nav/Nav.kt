@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import de.jackbeback.pocketquest.ui.run.GuideCategory
 
 /**
  * Top-level app chrome only — Splash, the roster Hub, Settings, and "a run is active" (`InRun`).
@@ -20,6 +21,13 @@ sealed interface Screen {
     data object Settings : Screen
     data object Inventory : Screen
     data object InRun : Screen
+    /**
+     * docs/58-guide-system.md — a data class (not `data object`, unlike its siblings) so a tap on
+     * an existing status badge or action card can deep-link straight to that entry ([category] +
+     * [entryId], the tapped entity's own raw id string) instead of always landing on the top-level
+     * category list. Opened from a plain menu (☰) with both null — starts on the category list.
+     */
+    data class Guide(val category: GuideCategory? = null, val entryId: String? = null) : Screen
 }
 
 /** A minimal push/pop stack — Android's first real consumer needs a genuine back target (Settings), which desktop never had a reason to grow. */

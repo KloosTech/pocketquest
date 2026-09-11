@@ -1550,6 +1550,2930 @@
             "tilesW": 9,
             "tilesH": 5,
             "kind": "prop"
+        },
+        {
+            "id": "TerrainBase00",
+            "file": "props/TerrainBase00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "TerrainBelowDirt00",
+            "file": "props/TerrainBelowDirt00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "TerrainBelowVoid00",
+            "file": "props/TerrainBelowVoid00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "TerrainBelowWater00",
+            "file": "props/TerrainBelowWater00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "TerrainDesertDunes00",
+            "file": "props/TerrainDesertDunes00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "TerrainForestBroadleaf00",
+            "file": "props/TerrainForestBroadleaf00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "TerrainHighlands00",
+            "file": "props/TerrainHighlands00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "TerrainHills00",
+            "file": "props/TerrainHills00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "TerrainMarsh00",
+            "file": "props/TerrainMarsh00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "TerrainMountain00",
+            "file": "props/TerrainMountain00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "TerrainOcean00",
+            "file": "props/TerrainOcean00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "TerrainOceanCalm00",
+            "file": "props/TerrainOceanCalm00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "TerrainPlains00",
+            "file": "props/TerrainPlains00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "TerrainScrubland00",
+            "file": "props/TerrainScrubland00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "TerrainUnderearth00",
+            "file": "props/TerrainUnderearth00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "TerrainUnderearthB00",
+            "file": "props/TerrainUnderearthB00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "TerrainUnderearthLeft00",
+            "file": "props/TerrainUnderearthLeft00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "TerrainUnderearthRight00",
+            "file": "props/TerrainUnderearthRight00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "TerrainVoid00",
+            "file": "props/TerrainVoid00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "TerrainWoodlands00",
+            "file": "props/TerrainWoodlands00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDesertDunesSphinx00",
+            "file": "props/LocationDesertDunesSphinx00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDesertOasis00",
+            "file": "props/LocationDesertOasis00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDesertOasis01",
+            "file": "props/LocationDesertOasis01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDesertPyramidRuins00",
+            "file": "props/LocationDesertPyramidRuins00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDesertRuins00",
+            "file": "props/LocationDesertRuins00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDirtCastle00",
+            "file": "props/LocationDirtCastle00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDirtCastle01",
+            "file": "props/LocationDirtCastle01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDirtCastle02",
+            "file": "props/LocationDirtCastle02.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDirtCastleRuins00",
+            "file": "props/LocationDirtCastleRuins00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDirtClayPit00",
+            "file": "props/LocationDirtClayPit00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDirtClayPit01",
+            "file": "props/LocationDirtClayPit01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDirtHenge00",
+            "file": "props/LocationDirtHenge00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDirtInn00",
+            "file": "props/LocationDirtInn00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDirtSmithy00",
+            "file": "props/LocationDirtSmithy00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDirtTemple00",
+            "file": "props/LocationDirtTemple00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDirtTempleRuins00",
+            "file": "props/LocationDirtTempleRuins00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDirtVillage00",
+            "file": "props/LocationDirtVillage00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDirtVillage01",
+            "file": "props/LocationDirtVillage01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDirtVillage02",
+            "file": "props/LocationDirtVillage02.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDirtVillage03",
+            "file": "props/LocationDirtVillage03.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDirtVillageRuin00",
+            "file": "props/LocationDirtVillageRuin00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDirtVillageRuin01",
+            "file": "props/LocationDirtVillageRuin01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDirtVillageRuin02",
+            "file": "props/LocationDirtVillageRuin02.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDirtVillageRuin03",
+            "file": "props/LocationDirtVillageRuin03.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDirtVillageSmall00",
+            "file": "props/LocationDirtVillageSmall00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDirtVillageSmall01",
+            "file": "props/LocationDirtVillageSmall01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDirtVillageSmall02",
+            "file": "props/LocationDirtVillageSmall02.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDirtVillageSmall03",
+            "file": "props/LocationDirtVillageSmall03.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationDirtWalledCity00",
+            "file": "props/LocationDirtWalledCity00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationForestBanditCamp00",
+            "file": "props/LocationForestBanditCamp00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationForestBroadleafClearing00",
+            "file": "props/LocationForestBroadleafClearing00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationForestBroadleafClearing01",
+            "file": "props/LocationForestBroadleafClearing01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationForestBroadleafElfRuins00",
+            "file": "props/LocationForestBroadleafElfRuins00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationForestBroadleafElfVillage00",
+            "file": "props/LocationForestBroadleafElfVillage00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationForestBroadleafGiantTree00",
+            "file": "props/LocationForestBroadleafGiantTree00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationForestBroadleafStandingStones00",
+            "file": "props/LocationForestBroadleafStandingStones00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationForestBurnedAshNecroCastle",
+            "file": "props/LocationForestBurnedAshNecroCastle.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationForestCastleRuins00",
+            "file": "props/LocationForestCastleRuins00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationForestElvenLodge00",
+            "file": "props/LocationForestElvenLodge00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationForestForester00",
+            "file": "props/LocationForestForester00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationForestForester01",
+            "file": "props/LocationForestForester01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationHillsBarrowDowns00",
+            "file": "props/LocationHillsBarrowDowns00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationHillsMine00",
+            "file": "props/LocationHillsMine00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationHillsMine01",
+            "file": "props/LocationHillsMine01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationHillsMine02",
+            "file": "props/LocationHillsMine02.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationHillsMine03",
+            "file": "props/LocationHillsMine03.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationHillsWizardTower00",
+            "file": "props/LocationHillsWizardTower00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationHillsWizardTowerDark00",
+            "file": "props/LocationHillsWizardTowerDark00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationHillsWizardTowerDarkB00",
+            "file": "props/LocationHillsWizardTowerDarkB00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationHillsWizardTowerRuin00",
+            "file": "props/LocationHillsWizardTowerRuin00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationMarshCastleRuins00",
+            "file": "props/LocationMarshCastleRuins00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationMarshGraveyardRuins00",
+            "file": "props/LocationMarshGraveyardRuins00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationMarshSnakeTemple00",
+            "file": "props/LocationMarshSnakeTemple00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationMarshStiltVillage00",
+            "file": "props/LocationMarshStiltVillage00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationMountainCastle00",
+            "file": "props/LocationMountainCastle00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationMountainCave00",
+            "file": "props/LocationMountainCave00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationMountainCave01",
+            "file": "props/LocationMountainCave01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationMountainDwarfFortress00",
+            "file": "props/LocationMountainDwarfFortress00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationMountainFortress00",
+            "file": "props/LocationMountainFortress00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationMountainMine00",
+            "file": "props/LocationMountainMine00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationMountainMine01",
+            "file": "props/LocationMountainMine01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationMountainMine02",
+            "file": "props/LocationMountainMine02.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationMountainMine03",
+            "file": "props/LocationMountainMine03.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationMountainUndergroundPassageArch",
+            "file": "props/LocationMountainUndergroundPassageArch.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationMountainUndergroundPassageClosed",
+            "file": "props/LocationMountainUndergroundPassageClosed.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationMountainUndergroundPassageNatural",
+            "file": "props/LocationMountainUndergroundPassageNatural.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationMountainUndergroundPassageOpen",
+            "file": "props/LocationMountainUndergroundPassageOpen.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsBarracks00",
+            "file": "props/LocationPlainsBarracks00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsCastle00",
+            "file": "props/LocationPlainsCastle00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsCastle01",
+            "file": "props/LocationPlainsCastle01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsCastle02",
+            "file": "props/LocationPlainsCastle02.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsCastleFortified00",
+            "file": "props/LocationPlainsCastleFortified00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsChurch00",
+            "file": "props/LocationPlainsChurch00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsCookhouse00",
+            "file": "props/LocationPlainsCookhouse00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsElvenLodge00",
+            "file": "props/LocationPlainsElvenLodge00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsFarm00",
+            "file": "props/LocationPlainsFarm00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsFarm01",
+            "file": "props/LocationPlainsFarm01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsFarm02",
+            "file": "props/LocationPlainsFarm02.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsFarm03",
+            "file": "props/LocationPlainsFarm03.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsFarmBarn00",
+            "file": "props/LocationPlainsFarmBarn00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsFarmBarnThatched00",
+            "file": "props/LocationPlainsFarmBarnThatched00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsFarmBarnWood00",
+            "file": "props/LocationPlainsFarmBarnWood00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsFarmBurned00",
+            "file": "props/LocationPlainsFarmBurned00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsFarmBurned01",
+            "file": "props/LocationPlainsFarmBurned01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsFarmBurned02",
+            "file": "props/LocationPlainsFarmBurned02.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsFarmBurned03",
+            "file": "props/LocationPlainsFarmBurned03.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsFarmSilo00",
+            "file": "props/LocationPlainsFarmSilo00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsFarmSiloThatched00",
+            "file": "props/LocationPlainsFarmSiloThatched00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsFarmSiloWood00",
+            "file": "props/LocationPlainsFarmSiloWood00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsHalflingVillage00",
+            "file": "props/LocationPlainsHalflingVillage00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsHenge00",
+            "file": "props/LocationPlainsHenge00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsInn00",
+            "file": "props/LocationPlainsInn00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsMarketplace00",
+            "file": "props/LocationPlainsMarketplace00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsScriptorium00",
+            "file": "props/LocationPlainsScriptorium00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsSmithy00",
+            "file": "props/LocationPlainsSmithy00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsStrongholdDarkWood00",
+            "file": "props/LocationPlainsStrongholdDarkWood00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsStrongholdStakes00",
+            "file": "props/LocationPlainsStrongholdStakes00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsStrongholdThatched00",
+            "file": "props/LocationPlainsStrongholdThatched00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsStrongholdWood00",
+            "file": "props/LocationPlainsStrongholdWood00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsTemple00",
+            "file": "props/LocationPlainsTemple00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsTempleRuins00",
+            "file": "props/LocationPlainsTempleRuins00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsVillage00",
+            "file": "props/LocationPlainsVillage00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsVillage01",
+            "file": "props/LocationPlainsVillage01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsVillage02",
+            "file": "props/LocationPlainsVillage02.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsVillage03",
+            "file": "props/LocationPlainsVillage03.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsVillageRuin00",
+            "file": "props/LocationPlainsVillageRuin00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsVillageRuin01",
+            "file": "props/LocationPlainsVillageRuin01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsVillageRuin02",
+            "file": "props/LocationPlainsVillageRuin02.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsVillageRuin03",
+            "file": "props/LocationPlainsVillageRuin03.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsVillageSmall02",
+            "file": "props/LocationPlainsVillageSmall02.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsVillageSmall03",
+            "file": "props/LocationPlainsVillageSmall03.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsVillageThatched00",
+            "file": "props/LocationPlainsVillageThatched00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsVillageThatched01",
+            "file": "props/LocationPlainsVillageThatched01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsVillageThatched02",
+            "file": "props/LocationPlainsVillageThatched02.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsVillageThatched03",
+            "file": "props/LocationPlainsVillageThatched03.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsVillageWood00",
+            "file": "props/LocationPlainsVillageWood00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsVillageWood01",
+            "file": "props/LocationPlainsVillageWood01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsVillageWood02",
+            "file": "props/LocationPlainsVillageWood02.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsVillageWood03",
+            "file": "props/LocationPlainsVillageWood03.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsVillageSmall00",
+            "file": "props/LocationPlainsVillageSmall00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsVillageSmall01",
+            "file": "props/LocationPlainsVillageSmall01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsWalledCity00",
+            "file": "props/LocationPlainsWalledCity00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsWarehouse00",
+            "file": "props/LocationPlainsWarehouse00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationPlainsWindmill00",
+            "file": "props/LocationPlainsWindmill00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "LocationVolcanoCave00",
+            "file": "props/LocationVolcanoCave00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadCorner010100",
+            "file": "props/RoadCorner010100.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadCorner010101",
+            "file": "props/RoadCorner010101.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadCorner010102",
+            "file": "props/RoadCorner010102.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadCorner011000",
+            "file": "props/RoadCorner011000.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadCorner011001",
+            "file": "props/RoadCorner011001.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadCorner011002",
+            "file": "props/RoadCorner011002.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadCorner100100",
+            "file": "props/RoadCorner100100.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadCorner100101",
+            "file": "props/RoadCorner100101.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadCorner100102",
+            "file": "props/RoadCorner100102.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadCorner101000",
+            "file": "props/RoadCorner101000.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadCorner101001",
+            "file": "props/RoadCorner101001.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadCorner101002",
+            "file": "props/RoadCorner101002.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadCrossroads111100",
+            "file": "props/RoadCrossroads111100.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadCrossroads111101",
+            "file": "props/RoadCrossroads111101.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadCrossroads111102",
+            "file": "props/RoadCrossroads111102.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadCrossroads111103",
+            "file": "props/RoadCrossroads111103.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadEnd000100",
+            "file": "props/RoadEnd000100.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadEnd000101",
+            "file": "props/RoadEnd000101.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadEnd001000",
+            "file": "props/RoadEnd001000.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadEnd001001",
+            "file": "props/RoadEnd001001.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadEnd010000",
+            "file": "props/RoadEnd010000.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadEnd010001",
+            "file": "props/RoadEnd010001.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadEnd100000",
+            "file": "props/RoadEnd100000.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadEnd100001",
+            "file": "props/RoadEnd100001.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadEndShort000100",
+            "file": "props/RoadEndShort000100.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadEndShort001000",
+            "file": "props/RoadEndShort001000.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadEndShort010000",
+            "file": "props/RoadEndShort010000.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadEndShort100000",
+            "file": "props/RoadEndShort100000.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadStraight001100",
+            "file": "props/RoadStraight001100.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadStraight001101",
+            "file": "props/RoadStraight001101.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadStraight001102",
+            "file": "props/RoadStraight001102.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadStraight001103",
+            "file": "props/RoadStraight001103.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadStraight110000",
+            "file": "props/RoadStraight110000.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadStraight110001",
+            "file": "props/RoadStraight110001.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadStraight110002",
+            "file": "props/RoadStraight110002.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadStraight110003",
+            "file": "props/RoadStraight110003.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadTee011100",
+            "file": "props/RoadTee011100.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadTee011101",
+            "file": "props/RoadTee011101.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadTee101100",
+            "file": "props/RoadTee101100.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadTee101101",
+            "file": "props/RoadTee101101.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadTee110100",
+            "file": "props/RoadTee110100.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadTee110101",
+            "file": "props/RoadTee110101.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadTee111000",
+            "file": "props/RoadTee111000.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "RoadTee111001",
+            "file": "props/RoadTee111001.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "floor"
+        },
+        {
+            "id": "DecorAlchemistsLab00",
+            "file": "props/DecorAlchemistsLab00.png",
+            "tilesW": 3,
+            "tilesH": 3,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorArcheryRange00",
+            "file": "props/DecorArcheryRange00.png",
+            "tilesW": 2,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorBanditCamp00",
+            "file": "props/DecorBanditCamp00.png",
+            "tilesW": 3,
+            "tilesH": 3,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorBarn00",
+            "file": "props/DecorBarn00.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorBarnWood00",
+            "file": "props/DecorBarnWood00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorBarracks00",
+            "file": "props/DecorBarracks00.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorBarrels00",
+            "file": "props/DecorBarrels00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorBarrels01",
+            "file": "props/DecorBarrels01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorBarrow00",
+            "file": "props/DecorBarrow00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorBarrow01",
+            "file": "props/DecorBarrow01.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorBarrow02",
+            "file": "props/DecorBarrow02.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorBarrow03",
+            "file": "props/DecorBarrow03.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorCastle",
+            "file": "props/DecorCastle.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorCastle2",
+            "file": "props/DecorCastle2.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorCastle3",
+            "file": "props/DecorCastle3.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorCastleFortified",
+            "file": "props/DecorCastleFortified.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorCastleRuinDirt",
+            "file": "props/DecorCastleRuinDirt.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorCastleRuinForest",
+            "file": "props/DecorCastleRuinForest.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorCastleRuinMarsh",
+            "file": "props/DecorCastleRuinMarsh.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorChickenCoop00",
+            "file": "props/DecorChickenCoop00.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorChickenCoop00Chickens",
+            "file": "props/DecorChickenCoop00Chickens.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorChurch00",
+            "file": "props/DecorChurch00.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorClayPit00",
+            "file": "props/DecorClayPit00.png",
+            "tilesW": 4,
+            "tilesH": 3,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorClayPit01",
+            "file": "props/DecorClayPit01.png",
+            "tilesW": 4,
+            "tilesH": 3,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorCookhouse00",
+            "file": "props/DecorCookhouse00.png",
+            "tilesW": 4,
+            "tilesH": 4,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorCorral00",
+            "file": "props/DecorCorral00.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorCorral00Cows",
+            "file": "props/DecorCorral00Cows.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorCorral01",
+            "file": "props/DecorCorral01.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorCorral01Cows",
+            "file": "props/DecorCorral01Cows.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorCorral02",
+            "file": "props/DecorCorral02.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorCorral02Cows",
+            "file": "props/DecorCorral02Cows.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorDesertRuins00",
+            "file": "props/DecorDesertRuins00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorDesertRuins01",
+            "file": "props/DecorDesertRuins01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorDesertRuins02",
+            "file": "props/DecorDesertRuins02.png",
+            "tilesW": 2,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorDesertRuins03",
+            "file": "props/DecorDesertRuins03.png",
+            "tilesW": 2,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorDesertRuins04",
+            "file": "props/DecorDesertRuins04.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorDwarfFortress00",
+            "file": "props/DecorDwarfFortress00.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorElvenLodge",
+            "file": "props/DecorElvenLodge.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorFarm00",
+            "file": "props/DecorFarm00.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorFarm01",
+            "file": "props/DecorFarm01.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorFarm02",
+            "file": "props/DecorFarm02.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorFarm03",
+            "file": "props/DecorFarm03.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorFarmBarn00",
+            "file": "props/DecorFarmBarn00.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorFarmSilo00",
+            "file": "props/DecorFarmSilo00.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorField00",
+            "file": "props/DecorField00.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorField01",
+            "file": "props/DecorField01.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorField02",
+            "file": "props/DecorField02.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorField03",
+            "file": "props/DecorField03.png",
+            "tilesW": 2,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorField04",
+            "file": "props/DecorField04.png",
+            "tilesW": 2,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorField05",
+            "file": "props/DecorField05.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorField06",
+            "file": "props/DecorField06.png",
+            "tilesW": 2,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorField07",
+            "file": "props/DecorField07.png",
+            "tilesW": 2,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorField08",
+            "file": "props/DecorField08.png",
+            "tilesW": 3,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorField09",
+            "file": "props/DecorField09.png",
+            "tilesW": 1,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorField10",
+            "file": "props/DecorField10.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorField11",
+            "file": "props/DecorField11.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorField12",
+            "file": "props/DecorField12.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorField13",
+            "file": "props/DecorField13.png",
+            "tilesW": 2,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorField14",
+            "file": "props/DecorField14.png",
+            "tilesW": 3,
+            "tilesH": 3,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorField15",
+            "file": "props/DecorField15.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorField16",
+            "file": "props/DecorField16.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorFlockChickens00",
+            "file": "props/DecorFlockChickens00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorFlockSheep00",
+            "file": "props/DecorFlockSheep00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorForesterHut00",
+            "file": "props/DecorForesterHut00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorForesterHut01",
+            "file": "props/DecorForesterHut01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorForesterHut02",
+            "file": "props/DecorForesterHut02.png",
+            "tilesW": 2,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorForesterShed00",
+            "file": "props/DecorForesterShed00.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorForesterStumps00",
+            "file": "props/DecorForesterStumps00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorForesterStumps01",
+            "file": "props/DecorForesterStumps01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorFountain00",
+            "file": "props/DecorFountain00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorGranary00",
+            "file": "props/DecorGranary00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorGranary01",
+            "file": "props/DecorGranary01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorGranaryStone00",
+            "file": "props/DecorGranaryStone00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorGranaryStone01",
+            "file": "props/DecorGranaryStone01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorGranaryThatched00",
+            "file": "props/DecorGranaryThatched00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorGranaryWoodA00",
+            "file": "props/DecorGranaryWoodA00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorGranaryWoodB00",
+            "file": "props/DecorGranaryWoodB00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorGranaryWoodC00",
+            "file": "props/DecorGranaryWoodC00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorGranaryWoodC01",
+            "file": "props/DecorGranaryWoodC01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorGraveyard00",
+            "file": "props/DecorGraveyard00.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHalflingHouse00",
+            "file": "props/DecorHalflingHouse00.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHalflingHouse01",
+            "file": "props/DecorHalflingHouse01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHalflingHouse02",
+            "file": "props/DecorHalflingHouse02.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHalflingHouse03",
+            "file": "props/DecorHalflingHouse03.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHalflingHouse04",
+            "file": "props/DecorHalflingHouse04.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHalflingHouse05",
+            "file": "props/DecorHalflingHouse05.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHalflingVillage00",
+            "file": "props/DecorHalflingVillage00.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHaystack00",
+            "file": "props/DecorHaystack00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHaystack01",
+            "file": "props/DecorHaystack01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHerdCows00",
+            "file": "props/DecorHerdCows00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHerdPigs00",
+            "file": "props/DecorHerdPigs00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouse00",
+            "file": "props/DecorHouse00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouse01",
+            "file": "props/DecorHouse01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouse02",
+            "file": "props/DecorHouse02.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouse03",
+            "file": "props/DecorHouse03.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouse04",
+            "file": "props/DecorHouse04.png",
+            "tilesW": 1,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouse05",
+            "file": "props/DecorHouse05.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouse06",
+            "file": "props/DecorHouse06.png",
+            "tilesW": 2,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouse07",
+            "file": "props/DecorHouse07.png",
+            "tilesW": 1,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouse08",
+            "file": "props/DecorHouse08.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouse09",
+            "file": "props/DecorHouse09.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouse10",
+            "file": "props/DecorHouse10.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouse11",
+            "file": "props/DecorHouse11.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouse12",
+            "file": "props/DecorHouse12.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouse13",
+            "file": "props/DecorHouse13.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouse14",
+            "file": "props/DecorHouse14.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouse15",
+            "file": "props/DecorHouse15.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouseAdobe00",
+            "file": "props/DecorHouseAdobe00.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouseLonghouse00",
+            "file": "props/DecorHouseLonghouse00.png",
+            "tilesW": 2,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouseRoundHut00",
+            "file": "props/DecorHouseRoundHut00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouseThatched00",
+            "file": "props/DecorHouseThatched00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouseThatched01",
+            "file": "props/DecorHouseThatched01.png",
+            "tilesW": 1,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouseThatched02",
+            "file": "props/DecorHouseThatched02.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouseThatched03",
+            "file": "props/DecorHouseThatched03.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouseThatched04",
+            "file": "props/DecorHouseThatched04.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouseThatched05",
+            "file": "props/DecorHouseThatched05.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouseThatched06",
+            "file": "props/DecorHouseThatched06.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouseThatched07",
+            "file": "props/DecorHouseThatched07.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouseWood00",
+            "file": "props/DecorHouseWood00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouseWood01",
+            "file": "props/DecorHouseWood01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouseWood02",
+            "file": "props/DecorHouseWood02.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouseWood03",
+            "file": "props/DecorHouseWood03.png",
+            "tilesW": 1,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouseWood04",
+            "file": "props/DecorHouseWood04.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouseWood05",
+            "file": "props/DecorHouseWood05.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouseWood06",
+            "file": "props/DecorHouseWood06.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorHouseYurt00",
+            "file": "props/DecorHouseYurt00.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorInn",
+            "file": "props/DecorInn.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorInnMossy",
+            "file": "props/DecorInnMossy.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorLoggingCamp00",
+            "file": "props/DecorLoggingCamp00.png",
+            "tilesW": 2,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorLoggingCamp01",
+            "file": "props/DecorLoggingCamp01.png",
+            "tilesW": 3,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorMarketplace00",
+            "file": "props/DecorMarketplace00.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorMine00",
+            "file": "props/DecorMine00.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorMine01",
+            "file": "props/DecorMine01.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorMine02",
+            "file": "props/DecorMine02.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorMine03",
+            "file": "props/DecorMine03.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorMines00",
+            "file": "props/DecorMines00.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorMines01",
+            "file": "props/DecorMines01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorMines02",
+            "file": "props/DecorMines02.png",
+            "tilesW": 2,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorMines03",
+            "file": "props/DecorMines03.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorMines04",
+            "file": "props/DecorMines04.png",
+            "tilesW": 3,
+            "tilesH": 3,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorMines05",
+            "file": "props/DecorMines05.png",
+            "tilesW": 3,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorMountainCastle00",
+            "file": "props/DecorMountainCastle00.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorMountainFortress",
+            "file": "props/DecorMountainFortress.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorNecroCastle",
+            "file": "props/DecorNecroCastle.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorOasis00",
+            "file": "props/DecorOasis00.png",
+            "tilesW": 2,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorOasis01",
+            "file": "props/DecorOasis01.png",
+            "tilesW": 3,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorObelisk00",
+            "file": "props/DecorObelisk00.png",
+            "tilesW": 1,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorPasture00",
+            "file": "props/DecorPasture00.png",
+            "tilesW": 2,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorPasture00Sheep",
+            "file": "props/DecorPasture00Sheep.png",
+            "tilesW": 2,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorPen00",
+            "file": "props/DecorPen00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorPen00Pigs",
+            "file": "props/DecorPen00Pigs.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorPyramid00",
+            "file": "props/DecorPyramid00.png",
+            "tilesW": 4,
+            "tilesH": 3,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorPyramidSmall00",
+            "file": "props/DecorPyramidSmall00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorPyramidSmall01",
+            "file": "props/DecorPyramidSmall01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorScriptorium00",
+            "file": "props/DecorScriptorium00.png",
+            "tilesW": 4,
+            "tilesH": 4,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorSign00",
+            "file": "props/DecorSign00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorSign01",
+            "file": "props/DecorSign01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorSmithy",
+            "file": "props/DecorSmithy.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorSphinx00",
+            "file": "props/DecorSphinx00.png",
+            "tilesW": 2,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorStandingStones",
+            "file": "props/DecorStandingStones.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorStandingStonesMossy",
+            "file": "props/DecorStandingStonesMossy.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorStrongholdDarkWood00",
+            "file": "props/DecorStrongholdDarkWood00.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorStrongholdStakes00",
+            "file": "props/DecorStrongholdStakes00.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorStrongholdThatched00",
+            "file": "props/DecorStrongholdThatched00.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorStrongholdWood00",
+            "file": "props/DecorStrongholdWood00.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorTeleportMachine00",
+            "file": "props/DecorTeleportMachine00.png",
+            "tilesW": 3,
+            "tilesH": 4,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorTeleportMachine00Blue",
+            "file": "props/DecorTeleportMachine00Blue.png",
+            "tilesW": 3,
+            "tilesH": 4,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorTeleportMachine00Green",
+            "file": "props/DecorTeleportMachine00Green.png",
+            "tilesW": 3,
+            "tilesH": 4,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorTeleportMachine00Red",
+            "file": "props/DecorTeleportMachine00Red.png",
+            "tilesW": 3,
+            "tilesH": 4,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorTeleportationCircle00",
+            "file": "props/DecorTeleportationCircle00.png",
+            "tilesW": 3,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorTeleportationCircle00Blue",
+            "file": "props/DecorTeleportationCircle00Blue.png",
+            "tilesW": 3,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorTeleportationCircle00Green",
+            "file": "props/DecorTeleportationCircle00Green.png",
+            "tilesW": 3,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorTeleportationCircle00Red",
+            "file": "props/DecorTeleportationCircle00Red.png",
+            "tilesW": 3,
+            "tilesH": 2,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorTemple",
+            "file": "props/DecorTemple.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorTempleRuins",
+            "file": "props/DecorTempleRuins.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorTent00",
+            "file": "props/DecorTent00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorTreeA00",
+            "file": "props/DecorTreeA00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorTreeA01",
+            "file": "props/DecorTreeA01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorTreeA02",
+            "file": "props/DecorTreeA02.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorTreesACluster00",
+            "file": "props/DecorTreesACluster00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorTreesACluster01",
+            "file": "props/DecorTreesACluster01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorTreesALine00",
+            "file": "props/DecorTreesALine00.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorTreesALine01",
+            "file": "props/DecorTreesALine01.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorTreesALine02",
+            "file": "props/DecorTreesALine02.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorTreesALine03",
+            "file": "props/DecorTreesALine03.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorTreesALine04",
+            "file": "props/DecorTreesALine04.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorTreesALine05",
+            "file": "props/DecorTreesALine05.png",
+            "tilesW": 2,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorUndergroundPassage00",
+            "file": "props/DecorUndergroundPassage00.png",
+            "tilesW": 4,
+            "tilesH": 3,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorUndergroundPassageClosed00",
+            "file": "props/DecorUndergroundPassageClosed00.png",
+            "tilesW": 4,
+            "tilesH": 3,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorUndergroundPassageOpen00",
+            "file": "props/DecorUndergroundPassageOpen00.png",
+            "tilesW": 4,
+            "tilesH": 3,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorVillage00",
+            "file": "props/DecorVillage00.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorVillage01",
+            "file": "props/DecorVillage01.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorVillage02",
+            "file": "props/DecorVillage02.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorVillage03",
+            "file": "props/DecorVillage03.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorVillageHalflingDecor00",
+            "file": "props/DecorVillageHalflingDecor00.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorVillageRuin00",
+            "file": "props/DecorVillageRuin00.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorVillageRuin01",
+            "file": "props/DecorVillageRuin01.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorVillageRuin02",
+            "file": "props/DecorVillageRuin02.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorVillageRuin03",
+            "file": "props/DecorVillageRuin03.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorVillageSmall00",
+            "file": "props/DecorVillageSmall00.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorVillageSmall01",
+            "file": "props/DecorVillageSmall01.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorVillageSmall02",
+            "file": "props/DecorVillageSmall02.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorVillageSmall03",
+            "file": "props/DecorVillageSmall03.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorVillageThatched00",
+            "file": "props/DecorVillageThatched00.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorVillageThatched01",
+            "file": "props/DecorVillageThatched01.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorVillageThatched02",
+            "file": "props/DecorVillageThatched02.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorVillageThatched03",
+            "file": "props/DecorVillageThatched03.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorVillageWood00",
+            "file": "props/DecorVillageWood00.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorVillageWood01",
+            "file": "props/DecorVillageWood01.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorVillageWood02",
+            "file": "props/DecorVillageWood02.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorVillageWood03",
+            "file": "props/DecorVillageWood03.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorVolcanoCave",
+            "file": "props/DecorVolcanoCave.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorWalledCity",
+            "file": "props/DecorWalledCity.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorWalledCityMossy",
+            "file": "props/DecorWalledCityMossy.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorWarehouse00",
+            "file": "props/DecorWarehouse00.png",
+            "tilesW": 4,
+            "tilesH": 4,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorWell00",
+            "file": "props/DecorWell00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorWell01",
+            "file": "props/DecorWell01.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorWell02",
+            "file": "props/DecorWell02.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorWell03",
+            "file": "props/DecorWell03.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorWell04",
+            "file": "props/DecorWell04.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorWell05",
+            "file": "props/DecorWell05.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorWellPig00",
+            "file": "props/DecorWellPig00.png",
+            "tilesW": 1,
+            "tilesH": 1,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorWindmill00",
+            "file": "props/DecorWindmill00.png",
+            "tilesW": 2,
+            "tilesH": 3,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorWindmillFields00",
+            "file": "props/DecorWindmillFields00.png",
+            "tilesW": 4,
+            "tilesH": 6,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorWizardTower00",
+            "file": "props/DecorWizardTower00.png",
+            "tilesW": 3,
+            "tilesH": 4,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorWizardTowerDark00",
+            "file": "props/DecorWizardTowerDark00.png",
+            "tilesW": 3,
+            "tilesH": 4,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorWizardTowerDark00B",
+            "file": "props/DecorWizardTowerDark00B.png",
+            "tilesW": 3,
+            "tilesH": 4,
+            "kind": "prop"
+        },
+        {
+            "id": "DecorWizardTowerRuins00",
+            "file": "props/DecorWizardTowerRuins00.png",
+            "tilesW": 3,
+            "tilesH": 4,
+            "kind": "prop"
+        },
+        {
+            "id": "flurry",
+            "file": "sprites/flurry.png",
+            "kind": "projectile"
         }
     ],
     "overlays": [

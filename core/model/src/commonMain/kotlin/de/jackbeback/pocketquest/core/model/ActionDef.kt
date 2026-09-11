@@ -33,16 +33,15 @@ data class Cost(val action: ActionCost, val mana: Int = 0, val charges: ItemId? 
 @Serializable
 sealed interface EffectTemplate {
     /**
-     * docs/42-status-stack-scaling.md: [perStack] is a per-stack multiplier resolved at instantiate
-     * time against `ActionCtx.slots[STATUS_STACKS_SLOT]` — the ticking status's own current stack
-     * count, threaded in only by `endTurn`'s `onTurnStart` tick (`Handlers.kt`). Zero everywhere else
-     * (a regular action's `DealDamage` has no such slot), so [perStack] is a pure no-op outside a
-     * status's own onTurnStart list — the same "meaningless outside its one real context" shape
-     * [Push.onWallHit] already has. [amount] stays a flat additive base on top (0 for a pure
-     * per-stack tick, non-zero for "X plus Y per stack").
+     * docs/42-status-stack-scaling.md: [perStack] is a per-stack multiplier applied on top of the
+     * flat [amount], resolved at instantiate time against [stacksOf] (default [StackRef.TickingStatus]
+     * — the ticking status's own current stack count, threaded in only by a status's own
+     * `onTurnStart`/`onMoved`/`onDeath` tick, see `STATUS_STACKS_SLOT`; zero, so a no-op, on any
+     * regular action). [StackRef.StatusOn] generalizes this to any action reading any entity's live
+     * stack count of any status — e.g. Shield Bash scaling off the caster's own Guard stacks.
      */
     @Serializable @SerialName("dealDamage")
-    data class DealDamage(val target: Ref, val amount: Int, val damageType: DamageType, val tags: Set<DamageTag> = emptySet(), val perStack: Int = 0) : EffectTemplate
+    data class DealDamage(val target: Ref, val amount: Int, val damageType: DamageType, val tags: Set<DamageTag> = emptySet(), val perStack: Int = 0, val stacksOf: StackRef = StackRef.TickingStatus) : EffectTemplate
 
     /**
      * [caster] threads through to [Effect.ApplyStatus.sourceId] — found missing while authoring
@@ -72,6 +71,8 @@ sealed interface EffectTemplate {
         val damageType: DamageType,
         val tags: Set<DamageTag> = emptySet(),
         val ability: Ability = Ability.Str,
+        /** [Effect.RollAttack.hits]'s authoring counterpart — multi-hit weapons/actions ("3 quick jabs, 1d4 each"), each an independent roll. 1 (default) is an ordinary single-hit attack. */
+        val hits: Int = 1,
     ) : EffectTemplate
 
     @Serializable @SerialName("rollSave")
@@ -96,9 +97,17 @@ sealed interface EffectTemplate {
     @Serializable @SerialName("push")
     data class Push(val target: Ref, val awayFrom: Ref, val distance: Int, val onWallHit: List<EffectTemplate> = emptyList()) : EffectTemplate
 
-    /** doc17-engine-gaps.md 3.1: the destination is the action's own targeted point (`ActionCtx.point`) — a Point-targeted teleport action's whole reason for existing, not a separate ref/slot. */
+    /**
+     * doc17-engine-gaps.md 3.1: [destination] defaults to [TeleportDestination.ActionPoint] — the
+     * action's own targeted point (`ActionCtx.point`) verbatim, a Point-targeted teleport action's
+     * whole reason for existing, not a separate ref/slot. [TeleportDestination.LastValidTileInLine]
+     * (a "dash through the line" charge, e.g. Shield Bash) is the one case that needs something
+     * other than the raw aim point: teleporting straight to `ctx.point` fizzles outright the instant
+     * that exact tile is occupied — which, for a line that's meant to bash THROUGH the entities
+     * standing in it, is the common case, not an edge case.
+     */
     @Serializable @SerialName("teleport")
-    data class Teleport(val who: Ref) : EffectTemplate
+    data class Teleport(val who: Ref, val destination: TeleportDestination = TeleportDestination.ActionPoint) : EffectTemplate
 
     /** doc17-engine-gaps.md 3.1: position comes from `ActionCtx.point`, same reasoning as [Teleport] — a "summon" action is Point-targeted by nature. */
     @Serializable @SerialName("spawnEntity")
@@ -130,6 +139,22 @@ sealed interface EffectTemplate {
     /** docs/50-terrain-mutation.md: [Effect.SetTerrain]'s template — [at] is a literal authored position, NOT resolved from `ActionCtx.point` (unlike [SpawnEntity]/[Teleport]), so one trigger's effect list can reshape several different cells in one placement. */
     @Serializable @SerialName("setTerrain")
     data class SetTerrain(val at: GridPos, val tile: TileType) : EffectTemplate
+}
+
+/** See [EffectTemplate.Teleport.destination]'s doc comment for why [ActionPoint] alone isn't enough for every teleport. */
+@Serializable
+sealed interface TeleportDestination {
+    @Serializable @SerialName("actionPoint") data object ActionPoint : TeleportDestination
+
+    /**
+     * Walks the caster's own line geometry (`instantiate()`'s own [Shape.Line]-only resolution —
+     * see its doc comment) toward `ActionCtx.point`, up to the shape's authored `length`, and lands
+     * on the FARTHEST tile along that walk that's actually unoccupied — stepping straight through
+     * whichever entities the line just hit (they're what got bashed, not permanent obstacles) but
+     * never landing on top of one still standing there. Falls back to [ActionPoint]'s plain
+     * behavior if the action's shape isn't [Shape.Line] at all (nothing to walk).
+     */
+    @Serializable @SerialName("lastValidInLine") data object LastValidTileInLine : TeleportDestination
 }
 
 /** A pure declaration — no logic. Performing it pushes SpendCost then its instantiated effects onto the resolver stack. */

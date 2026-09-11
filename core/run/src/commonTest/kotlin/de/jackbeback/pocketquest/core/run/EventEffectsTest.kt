@@ -1,9 +1,5 @@
 package de.jackbeback.pocketquest.core.run
 
-import de.jackbeback.pocketquest.core.model.GraphNode
-import de.jackbeback.pocketquest.core.model.NodeGraph
-import de.jackbeback.pocketquest.core.model.NodeId
-
 import de.jackbeback.pocketquest.core.model.Ability
 import de.jackbeback.pocketquest.core.model.AbilityScores
 import de.jackbeback.pocketquest.core.model.Archetype
@@ -19,7 +15,7 @@ import de.jackbeback.pocketquest.core.model.GridPos
 import de.jackbeback.pocketquest.core.model.Inventory
 import de.jackbeback.pocketquest.core.model.ItemId
 import de.jackbeback.pocketquest.core.model.MapId
-import de.jackbeback.pocketquest.core.model.NodeType
+import de.jackbeback.pocketquest.core.model.OverworldMapId
 import de.jackbeback.pocketquest.core.model.RngState
 import de.jackbeback.pocketquest.core.model.RunEffect
 import de.jackbeback.pocketquest.core.model.RunEffectTarget
@@ -56,8 +52,7 @@ class EventEffectsTest {
 
     private fun run(vararg members: PartyMember) = RunState(
         runId = RunId("run1"), seed = 1L, rng = RngState(seed = 1L), act = 1,
-        graph = NodeGraph(mapOf(NodeId("n1") to GraphNode(NodeId("n1"), act = 1, type = NodeType.Event)), start = NodeId("n1")),
-        position = NodeId("n1"),
+        overworldMap = OverworldMapId("m1"), partyPos = GridPos(0, 0),
         party = members.toList(),
     )
 

@@ -1,17 +1,13 @@
 package de.jackbeback.pocketquest.core.run
 
-import de.jackbeback.pocketquest.core.model.GraphNode
-import de.jackbeback.pocketquest.core.model.NodeGraph
-import de.jackbeback.pocketquest.core.model.NodeId
-
 import de.jackbeback.pocketquest.core.model.Catalog
 import de.jackbeback.pocketquest.core.model.ItemDef
 import de.jackbeback.pocketquest.core.model.ItemId
-import de.jackbeback.pocketquest.core.model.PinnedContent
 import de.jackbeback.pocketquest.core.model.RngState
 import de.jackbeback.pocketquest.core.model.ShopDef
 import de.jackbeback.pocketquest.core.model.ShopEntry
 import de.jackbeback.pocketquest.core.model.ShopPool
+import de.jackbeback.pocketquest.core.model.TriggerContent
 import de.jackbeback.pocketquest.core.rules.rollRange
 
 /**
@@ -87,14 +83,13 @@ fun offerShopVisit(shop: ShopDef, n: Int, rng: RngState): Pair<RngState, List<Sh
 }
 
 /**
- * The "enter a Shop node" step, mirroring `resolveEncounterNode`/`resolveEventNode`.
- *
- * docs/49-campaign-authoring.md: a [GraphNode.pinned] `Shop` short-circuits the pool lookup —
- * see [PinnedContent]'s own doc comment.
+ * docs/60-overworld-exploration.md: the "arrive on a Shop tile" step, mirroring
+ * `resolveEncounterNode`/`resolveEventNode`. docs/61: [content.pinned] short-circuits the pool roll.
  */
-fun resolveShopNode(run: RunState, node: GraphNode, pools: List<ShopPool>, cat: Catalog): Pair<ShopDef, RngState> {
-    (node.pinned as? PinnedContent.Shop)?.let { return cat.shopDef(it.id) to run.rng }
-    val pool = pools.firstOrNull { it.act == node.act } ?: error("no ShopPool for act ${node.act}")
+fun resolveShopNode(run: RunState, content: TriggerContent.Shop, pools: List<ShopPool>, cat: Catalog): Pair<ShopDef, RngState> {
+    val pinned = content.pinned
+    if (pinned != null) return cat.shopDef(pinned) to run.rng
+    val pool = pools.firstOrNull { it.act == run.act } ?: error("no ShopPool for act ${run.act}")
     val (advanced, id) = pickShop(pool, run.rng)
     return cat.shopDef(id) to advanced
 }

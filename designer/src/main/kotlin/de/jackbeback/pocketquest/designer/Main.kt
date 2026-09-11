@@ -8,10 +8,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.application
 import de.jackbeback.pocketquest.core.model.Catalog
 import de.jackbeback.pocketquest.core.model.GameState
+import de.jackbeback.pocketquest.designer.mcp.DesignerMcpServer
+import de.jackbeback.pocketquest.ui.run.GameplaySettings
 import de.jackbeback.pocketquest.ui.App as BattleApp
 
 /**
@@ -22,6 +25,9 @@ import de.jackbeback.pocketquest.ui.App as BattleApp
  * documented way to open an additional window on demand).
  */
 fun main() = application {
+    // docs/56-mcp-editor-server.md: started once, right alongside this Compose application block —
+    // never instead of it. Runs on its own Netty threads and never blocks the window from opening.
+    remember { DesignerMcpServer.start() }
     var playtest by remember { mutableStateOf<Pair<GameState, Catalog>?>(null) }
     // found live — `:ui`'s App has several unkeyed `remember`s
     // (`state`, `world`, `player`) that only ever initialize ONCE per composition slot. `:app`'s own
@@ -38,7 +44,7 @@ fun main() = application {
     // subtree, exactly mirroring the fresh composition `:app`'s flow already gets for free.
     var playtestSession by remember { mutableStateOf(0) }
 
-    Window(onCloseRequest = ::exitApplication, title = "PocketQuest Designer", state = WindowState(size = DpSize(1800.dp, 750.dp))) {
+    Window(onCloseRequest = ::exitApplication, title = "PocketQuest Designer", state = WindowState(placement = WindowPlacement.Maximized)) {
         DesignerApp(onPlaytest = { state, catalog ->
             playtestSession++
             playtest = state to catalog
@@ -48,7 +54,11 @@ fun main() = application {
     playtest?.let { (state, catalog) ->
         key(playtestSession) {
             Window(onCloseRequest = { playtest = null }, title = "PocketQuest — Playtest") {
-                BattleApp(state, catalog)
+                // Roll animations off by default here (Playtest + Try Out both land on this one
+                // window) — an author iterating on numbers wants the outcome, not the dice-tumble
+                // hold, every single cast. The player-facing game keeps its own real default (both
+                // on) via GameplaySettings()'s own default — this is a designer-only override.
+                BattleApp(state, catalog, settings = GameplaySettings(attackRollAnimationEnabled = false, saveRollAnimationEnabled = false))
             }
         }
     }

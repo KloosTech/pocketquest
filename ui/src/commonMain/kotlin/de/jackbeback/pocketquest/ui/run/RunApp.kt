@@ -33,9 +33,10 @@ import de.jackbeback.pocketquest.core.model.AbilityScores
 import de.jackbeback.pocketquest.core.model.ArchetypeId
 import de.jackbeback.pocketquest.core.model.Catalog
 import de.jackbeback.pocketquest.core.model.EncounterPool
+import de.jackbeback.pocketquest.core.model.EncounterTier
 import de.jackbeback.pocketquest.core.model.EventPool
-import de.jackbeback.pocketquest.core.model.NodeType
 import de.jackbeback.pocketquest.core.model.ShopPool
+import de.jackbeback.pocketquest.core.model.TriggerContent
 import de.jackbeback.pocketquest.core.progression.createChampion
 import de.jackbeback.pocketquest.core.progression.formParty
 import de.jackbeback.pocketquest.core.progression.maxPartySize
@@ -45,12 +46,11 @@ import de.jackbeback.pocketquest.core.progression.toFreshPartyMember
 import de.jackbeback.pocketquest.core.run.RunId
 import de.jackbeback.pocketquest.core.run.RunOutcome
 import de.jackbeback.pocketquest.core.run.RunState
+import de.jackbeback.pocketquest.core.run.advanceAct
 import de.jackbeback.pocketquest.core.run.applyRest
 import de.jackbeback.pocketquest.core.run.createRun
-import de.jackbeback.pocketquest.core.run.finishEncounter
-import de.jackbeback.pocketquest.core.run.markVisited
-import de.jackbeback.pocketquest.core.run.resolveEncounterNode
-import de.jackbeback.pocketquest.core.run.startEncounter
+import de.jackbeback.pocketquest.core.run.effectiveCatalog
+import de.jackbeback.pocketquest.core.run.markCleared
 import de.jackbeback.pocketquest.data.MetaRepository
 import de.jackbeback.pocketquest.data.RunRepository
 import de.jackbeback.pocketquest.ui.App
@@ -76,21 +76,13 @@ data class ContentPools(
     val shops: List<ShopPool> = emptyList(),
 )
 
-/** Only the node types a real pool exists for get weighted into [de.jackbeback.pocketquest.core.run.generateGraph] — Rest needs no catalog content, so it's always available. */
-fun ContentPools.availableNodeTypeWeights(): List<Pair<NodeType, Int>> = buildList {
-    if (encounters.any { it.kind == NodeType.Combat }) add(NodeType.Combat to 50)
-    if (encounters.any { it.kind == NodeType.Elite }) add(NodeType.Elite to 15)
-    if (events.isNotEmpty()) add(NodeType.Event to 20)
-    add(NodeType.Rest to 10)
-    if (shops.isNotEmpty()) add(NodeType.Shop to 5)
-}
-
-// Every act/kind combination `generateGraph` can actually place a node as. Boss is forced onto
-// the final act's sole node unconditionally (never weighted, doc comment on generateGraph) — it
-// still needs backfilling here exactly like Combat/Elite, since resolveEncounterNode has no
-// fallback of its own (Pools.kt's `pools.firstOrNull { act && kind } ?: error(...)`, one crash per
-// missing combination — this is the fix for "no EncounterPool for act 3/Boss").
-private val ENCOUNTER_KINDS = listOf(NodeType.Combat, NodeType.Elite, NodeType.Boss)
+// docs/60-overworld-exploration.md: every act's overworld map now has its own Boss marker zone
+// (not just the final act's sole graph node), so Boss needs backfilling here exactly like
+// Normal/Elite — resolveEncounterNode has no fallback of its own (Pools.kt's
+// `pools.firstOrNull { act && tier } ?: error(...)`, one crash per missing combination — this is
+// the fix for "no EncounterPool for act 3/Boss"). docs/61: tiers replace the old NodeType.Combat/
+// Elite/Boss split.
+private val ENCOUNTER_TIERS = EncounterTier.entries
 
 /**
  * Prefers whatever's hand-authored in `:designer`'s Pools tab, backfilling only the specific
@@ -116,8 +108,8 @@ fun resolvePools(catalog: Catalog): ContentPools {
     } else {
         val authored = catalog.encounterPools.filter { it.entries.isNotEmpty() }
         val filler = (1..RUN_ACTS).flatMap { act ->
-            ENCOUNTER_KINDS.filterNot { kind -> authored.any { it.act == act && it.kind == kind } }
-                .map { kind -> EncounterPool(act = act, kind = kind, entries = encounterIds) }
+            ENCOUNTER_TIERS.filterNot { tier -> authored.any { it.act == act && it.tier == tier } }
+                .map { tier -> EncounterPool(act = act, tier = tier, entries = encounterIds) }
         }
         authored + filler
     }
@@ -156,6 +148,8 @@ fun RunApp(catalog: Catalog, metaRepository: MetaRepository, runRepository: RunR
     val nav = rememberNavController(Screen.Splash)
     var meta by remember { mutableStateOf<MetaState?>(null) }
     var run by remember { mutableStateOf<RunState?>(null) }
+    // In-memory only, per-launch — see GameplaySettings' own doc comment.
+    var gameplaySettings by remember { mutableStateOf(GameplaySettings()) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
@@ -189,6 +183,13 @@ fun RunApp(catalog: Catalog, metaRepository: MetaRepository, runRepository: RunR
     // non-null (that's the only thing that calls `setRoot`), so every other Screen renders after it.
     val currentMeta = meta ?: return
 
+    // docs/59-action-upgrades.md: shadows the raw catalog param for the rest of this composable —
+    // every downstream screen (RunScreen/App/InventoryScreen/...) keeps just taking whatever
+    // Catalog it's handed, unaware upgrades exist as a concept. Identical to `catalog` whenever no
+    // party member has any actionPatches (the overwhelmingly common case), so this is a no-op cost
+    // for every run that never touches an Upgrade node.
+    val catalog = run?.effectiveCatalog(catalog) ?: catalog
+
     fun saveMeta(next: MetaState) {
         meta = next
         scope.launch { metaRepository.save(now(), next) }
@@ -207,7 +208,7 @@ fun RunApp(catalog: Catalog, metaRepository: MetaRepository, runRepository: RunR
     }
 
     fun beginRun(party: List<de.jackbeback.pocketquest.core.run.PartyMember>) {
-        saveRun(createRun(RunId(now().toString()), seed = now(), party = party, acts = RUN_ACTS, nodeTypeWeights = pools.availableNodeTypeWeights()))
+        saveRun(createRun(RunId(now().toString()), seed = now(), party = party, cat = catalog))
     }
 
     // docs: Scaffold's default contentWindowInsets (status/nav bars on Android, zero on
@@ -224,6 +225,8 @@ fun RunApp(catalog: Catalog, metaRepository: MetaRepository, runRepository: RunR
                 // docs: End Campaign only shown when there's an active run to end — reached from
                 // Hub (no run yet) it'd be a no-op button, so onEndCampaign is null there.
                 Screen.Settings -> SettingsScreen(
+                    settings = gameplaySettings,
+                    onSettingsChanged = { gameplaySettings = it },
                     onBack = { nav.pop() },
                     onEndCampaign = run?.let { { saveRun(null); nav.pop() } },
                 )
@@ -247,7 +250,13 @@ fun RunApp(catalog: Catalog, metaRepository: MetaRepository, runRepository: RunR
                         },
                         onOpenSettings = { nav.push(Screen.Settings) },
                         onOpenInventory = { nav.push(Screen.Inventory) },
+                        onOpenGuide = { nav.push(Screen.Guide()) },
+                        settings = gameplaySettings,
                     )
+                }
+                is Screen.Guide -> {
+                    val guide = nav.current as Screen.Guide
+                    GuideScreen(catalog, guide.category, guide.entryId, onBack = { nav.pop() })
                 }
                 // docs: two ways to land here, told apart by nav.canPop rather than a second Screen
                 // case or extra state. setRoot (roster empty, nothing to pop back to) is the
@@ -269,6 +278,7 @@ fun RunApp(catalog: Catalog, metaRepository: MetaRepository, runRepository: RunR
                     currentMeta,
                     onOpenSettings = { nav.push(Screen.Settings) },
                     onOpenInventory = { nav.push(Screen.Inventory) },
+                    onOpenGuide = { nav.push(Screen.Guide()) },
                     onCreateChampion = { nav.push(Screen.CharacterCreation) },
                 ) { championIds ->
                     when (val result = formParty(currentMeta, championIds, catalog)) {
@@ -285,8 +295,11 @@ fun RunApp(catalog: Catalog, metaRepository: MetaRepository, runRepository: RunR
     }
 }
 
+// docs/61-flexible-encounters-and-trigger-zones.md: not private — :designer's OverworldMapPanel
+// reuses this verbatim for its Tryout button (real movement + real marker-trigger dispatch, same
+// pattern PlaytestPanel already established for combat via the real App composable).
 @Composable
-private fun RunScreen(run: RunState, catalog: Catalog, pools: ContentPools, onRunUpdated: (RunState) -> Unit, onRunEnded: (RunState) -> Unit, onOpenSettings: () -> Unit, onOpenInventory: () -> Unit) {
+fun RunScreen(run: RunState, catalog: Catalog, pools: ContentPools, onRunUpdated: (RunState) -> Unit, onRunEnded: (RunState) -> Unit, onOpenSettings: () -> Unit, onOpenInventory: () -> Unit, onOpenGuide: () -> Unit, settings: GameplaySettings) {
     // docs/38-loot-reveal-screen.md: ahead of even the outcome check — the boss fight that ends the
     // run can still drop loot, and the player should see what they found before "Victory!", not have
     // it silently skipped because run.outcome was set the same finishEncounter call that rolled it.
@@ -301,47 +314,40 @@ private fun RunScreen(run: RunState, catalog: Catalog, pools: ContentPools, onRu
         return
     }
 
-    val node = run.graph.nodes.getValue(run.position)
-    if (run.position in run.visited) {
-        NodeChoiceScreen(node) { nextId ->
-            onRunUpdated(run.copy(position = nextId, act = run.graph.nodes.getValue(nextId).act))
-        }
+    // docs/60-overworld-exploration.md: `finishEncounter` already folds the just-won Boss tile into
+    // `clearedMarkers` and sets `outcome` when it was the LAST act's boss — this branch only handles
+    // the "boss won, but more acts remain" case, advancing to the next act's freshly-generated map.
+    // docs/61-flexible-encounters-and-trigger-zones.md: the marker's kind is now derived through its
+    // resolved TriggerZoneDef instead of a bare `NodeType` field.
+    val marker = run.markers[run.partyPos]
+    val content = marker?.let { catalog.triggerZoneDef(it.triggerZone).content }
+    val bossJustCleared = content is TriggerContent.Encounter && content.tier == EncounterTier.Boss && run.partyPos in run.clearedMarkers
+    if (bossJustCleared) {
+        LaunchedEffect(run.act, run.partyPos) { onRunUpdated(advanceAct(run, catalog)) }
+        CenteredMessage("Victory!")
         return
     }
 
-    when (node.type) {
-        NodeType.Combat, NodeType.Elite, NodeType.Boss -> {
-            val handle = run.encounter
-            if (handle == null) {
-                LaunchedEffect(run.position) {
-                    val (spec, advancedRng) = resolveEncounterNode(run, node, pools.encounters, catalog)
-                    onRunUpdated(startEncounter(run.copy(rng = advancedRng), spec, catalog))
-                }
-                CenteredMessage("Entering battle…")
-            } else {
-                App(
-                    initialState = handle.resolver.state,
-                    catalog = catalog,
-                    onEncounterEnd = { final -> onRunUpdated(finishEncounter(run, final, catalog).markVisited()) },
-                    onOpenSettings = onOpenSettings,
-                    onOpenInventory = onOpenInventory,
-                )
-            }
-        }
-        NodeType.Event -> EventNodeScreen(run, node, catalog, pools.events) { onRunUpdated(it.markVisited()) }
-        NodeType.Shop -> ShopNodeScreen(run, catalog, node, pools.shops) { onRunUpdated(it.markVisited()) }
-        NodeType.Rest -> RestNodeScreen { onRunUpdated(applyRest(run, catalog).markVisited()) }
+    // Encounter/Event/Upgrade tiles go inert once cleared (no rematch/re-roll); Rest/Shop are
+    // deliberately always re-triggerable (`markCleared`'s own doc comment) — so a cleared Rest/Shop
+    // tile still counts as "triggerable" here, everything else cleared falls through to the map.
+    val triggerable = content != null && (content is TriggerContent.Rest || content is TriggerContent.Shop || run.partyPos !in run.clearedMarkers)
+    if (!triggerable) {
+        val map = catalog.overworldMapDef(run.overworldMap)
+        OverworldScreen(run, map, catalog, onMove = { pos -> onRunUpdated(run.copy(partyPos = pos)) })
+        return
     }
-}
 
-@Composable
-private fun NodeChoiceScreen(node: de.jackbeback.pocketquest.core.model.GraphNode, onPick: (de.jackbeback.pocketquest.core.model.NodeId) -> Unit) {
-    Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(24.dp)) {
-        BasicText("Where to next?", style = TextStyle(color = INK, fontSize = 20.sp))
-        Spacer(modifier = Modifier.size(16.dp))
-        node.next.forEach { nextId ->
-            InkButton("Head onward", modifier = Modifier.padding(bottom = 8.dp), onClick = { onPick(nextId) })
-        }
+    when (content!!) {
+        is TriggerContent.Encounter -> EncounterNodeScreen(
+            run, catalog, content, pools.encounters,
+            onOpenSettings = onOpenSettings, onOpenInventory = onOpenInventory, onOpenGuide = onOpenGuide,
+            settings = settings, onRunUpdated = onRunUpdated,
+        )
+        is TriggerContent.Event -> EventNodeScreen(run, catalog, content, pools.events) { onRunUpdated(it.markCleared()) }
+        is TriggerContent.Shop -> ShopNodeScreen(run, catalog, content, pools.shops) { onRunUpdated(it) }
+        TriggerContent.Rest -> RestNodeScreen { onRunUpdated(applyRest(run, catalog)) }
+        TriggerContent.Upgrade -> UpgradeNodeScreen(run, catalog, onRunUpdated = onRunUpdated)
     }
 }
 
@@ -431,7 +437,7 @@ private fun AbilityPointBuyRow(label: String, base: Int, ownBonus: Int, totalSpe
 }
 
 @Composable
-private fun HubScreen(meta: MetaState, onOpenSettings: () -> Unit, onOpenInventory: () -> Unit, onCreateChampion: () -> Unit, onStartRun: (List<ChampionId>) -> Unit) {
+private fun HubScreen(meta: MetaState, onOpenSettings: () -> Unit, onOpenInventory: () -> Unit, onOpenGuide: () -> Unit, onCreateChampion: () -> Unit, onStartRun: (List<ChampionId>) -> Unit) {
     var selected by remember { mutableStateOf(setOf<ChampionId>()) }
     val available = meta.roster.values.filter { it.status == ChampionStatus.Available }
     val max = maxPartySize(meta)
@@ -445,6 +451,7 @@ private fun HubScreen(meta: MetaState, onOpenSettings: () -> Unit, onOpenInvento
                 InkButton("☰", onClick = { menuOpen = true })
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(text = { BasicText("Inventory", style = TextStyle(color = INK, fontSize = 14.sp)) }, onClick = { menuOpen = false; onOpenInventory() })
+                    DropdownMenuItem(text = { BasicText("Guide", style = TextStyle(color = INK, fontSize = 14.sp)) }, onClick = { menuOpen = false; onOpenGuide() })
                     DropdownMenuItem(text = { BasicText("Settings", style = TextStyle(color = INK, fontSize = 14.sp)) }, onClick = { menuOpen = false; onOpenSettings() })
                 }
             }

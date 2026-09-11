@@ -1,13 +1,22 @@
 package de.jackbeback.pocketquest.core.content
 
 import de.jackbeback.pocketquest.core.model.AiCondition
+import de.jackbeback.pocketquest.core.model.AiGoal
 import de.jackbeback.pocketquest.core.model.AiProfileId
 import de.jackbeback.pocketquest.core.model.Catalog
 import de.jackbeback.pocketquest.core.model.EffectTemplate
+import de.jackbeback.pocketquest.core.model.EncounterTier
+import de.jackbeback.pocketquest.core.model.GridPos
+import de.jackbeback.pocketquest.core.model.StackRef
 import de.jackbeback.pocketquest.core.model.RunEffect
+import de.jackbeback.pocketquest.core.model.TriggerContent
+import de.jackbeback.pocketquest.core.rules.action.appliesTo
 
 /** The zero-config default every [de.jackbeback.pocketquest.core.model.Archetype.aiProfile] starts at — always valid even absent from `catalog.aiProfiles`, matching `Catalog.aiProfileOrDefault`'s own leniency. Any OTHER explicitly-authored id must resolve for real. */
 private val DEFAULT_AI_PROFILE = AiProfileId("standard")
+
+private tailrec fun unwrapNot(condition: AiCondition): AiCondition =
+    if (condition is AiCondition.Not) unwrapNot(condition.condition) else condition
 
 class CatalogValidationException(val problems: List<String>) : Exception(problems.joinToString("\n"))
 
@@ -37,9 +46,33 @@ object CatalogValidator {
 
         for (profile in catalog.aiProfiles.values) {
             for (tier in profile.tiers) {
-                val condition = tier.condition
-                if (condition is AiCondition.HasStatus && condition.status !in catalog.statuses) {
-                    problems += "AI profile '${profile.id.raw}' has a tier that checks for unknown status '${condition.status.raw}'"
+                // Not(...) is the one place an AiCondition nests another — unwrap it first so a
+                // negated check (e.g. `Not(HasStatus(danglingId))`) is still caught, not silently
+                // skipped by a flat `is` check that only ever saw the outer Not.
+                when (val condition = unwrapNot(tier.condition)) {
+                    is AiCondition.HasStatus -> if (condition.status !in catalog.statuses) {
+                        problems += "AI profile '${profile.id.raw}' has a tier that checks for unknown status '${condition.status.raw}'"
+                    }
+                    is AiCondition.AnyAllyHasStatus -> if (condition.status !in catalog.statuses) {
+                        problems += "AI profile '${profile.id.raw}' has a tier that checks allies for unknown status '${condition.status.raw}'"
+                    }
+                    is AiCondition.AnyEnemyHasStatus -> if (condition.status !in catalog.statuses) {
+                        problems += "AI profile '${profile.id.raw}' has a tier that checks enemies for unknown status '${condition.status.raw}'"
+                    }
+                    is AiCondition.CanUseAction -> condition.actionId?.let { actionId ->
+                        if (actionId !in catalog.actions) {
+                            problems += "AI profile '${profile.id.raw}' has a CanUseAction tier referencing unknown action '${actionId.raw}'"
+                        }
+                    }
+                    else -> Unit
+                }
+                val goal = tier.goal
+                if (goal is AiGoal.UseAction) {
+                    goal.actionId?.let { actionId ->
+                        if (actionId !in catalog.actions) {
+                            problems += "AI profile '${profile.id.raw}' has a UseAction goal pinned to unknown action '${actionId.raw}'"
+                        }
+                    }
                 }
             }
         }
@@ -61,6 +94,12 @@ object CatalogValidator {
         for (status in catalog.statuses.values) {
             status.onTurnStart.forEach {
                 checkEffectTemplate(it, "status '${status.id.raw}'.onTurnStart", catalog, problems)
+            }
+            status.onMoved.forEach {
+                checkEffectTemplate(it, "status '${status.id.raw}'.onMoved", catalog, problems)
+            }
+            status.onDeath.forEach {
+                checkEffectTemplate(it, "status '${status.id.raw}'.onDeath", catalog, problems)
             }
         }
 
@@ -86,6 +125,91 @@ object CatalogValidator {
             for (entry in loot.table) {
                 if (entry.item !in catalog.items) {
                     problems += "Loot '${loot.id.raw}' references unknown item '${entry.item.raw}'"
+                }
+            }
+        }
+
+        // docs/61-flexible-encounters-and-trigger-zones.md: TriggerZoneDef's own pinned-content
+        // references — the zone definitions themselves, independent of which maps use them.
+        for (def in catalog.triggerZones.values) {
+            when (val content = def.content) {
+                is TriggerContent.Encounter -> {
+                    val pinned = content.pinned
+                    if (pinned != null && pinned !in catalog.encounters) {
+                        problems += "TriggerZoneDef '${def.id.raw}' pins unknown encounter '${pinned.raw}'"
+                    }
+                }
+                is TriggerContent.Event -> {
+                    val pinned = content.pinned
+                    if (pinned != null && pinned !in catalog.events) {
+                        problems += "TriggerZoneDef '${def.id.raw}' pins unknown event '${pinned.raw}'"
+                    }
+                }
+                is TriggerContent.Shop -> {
+                    val pinned = content.pinned
+                    if (pinned != null && pinned !in catalog.shops) {
+                        problems += "TriggerZoneDef '${def.id.raw}' pins unknown shop '${pinned.raw}'"
+                    }
+                }
+                TriggerContent.Rest, TriggerContent.Upgrade -> Unit
+            }
+        }
+
+        // docs/60-overworld-exploration.md structural sanity (every authored tile must actually be
+        // on the map, the party needs somewhere to stand) plus docs/61's triggerZone references and
+        // the "exactly one Boss-tier tile per map" rule, now resolved through each zone's
+        // TriggerZoneDef instead of a bare `kind` field — aggregated across every zone on the map,
+        // not just within one, since two different zones (or the same TriggerZoneDef painted onto
+        // two zones) could each carry Boss-tier tiles.
+        for (map in catalog.overworldMaps.values) {
+            fun inBounds(pos: GridPos) = pos.col in 0 until map.width && pos.row in 0 until map.height
+            if (!inBounds(map.partyStart)) {
+                problems += "Overworld map '${map.id.raw}' has partyStart ${map.partyStart} outside its ${map.width}x${map.height} bounds"
+            }
+            var bossTiles = 0
+            for (zone in map.markerZones) {
+                val def = catalog.triggerZones[zone.triggerZone]
+                if (def == null) {
+                    problems += "Overworld map '${map.id.raw}' has a marker zone referencing unknown trigger zone '${zone.triggerZone.raw}'"
+                }
+                for (tile in zone.tiles) {
+                    if (!inBounds(tile)) {
+                        problems += "Overworld map '${map.id.raw}' has a marker zone tile $tile outside its ${map.width}x${map.height} bounds"
+                    }
+                }
+                val content = def?.content
+                if (content is TriggerContent.Encounter && content.tier == EncounterTier.Boss) {
+                    bossTiles += zone.tiles.size
+                }
+            }
+            if (bossTiles > 1) {
+                problems += "Overworld map '${map.id.raw}' has $bossTiles Boss-tier tiles — there is only ever one boss, author a single tile"
+            }
+            for (pos in map.tileTextures.keys) {
+                if (!inBounds(pos)) {
+                    problems += "Overworld map '${map.id.raw}' has a tileTextures entry at $pos outside its ${map.width}x${map.height} bounds"
+                }
+            }
+        }
+        for ((act, mapId) in catalog.actOverworldMaps) {
+            if (mapId !in catalog.overworldMaps) {
+                problems += "actOverworldMaps act $act references unknown overworld map '${mapId.raw}'"
+            }
+        }
+
+        // docs/59-action-upgrades.md: an authored upgrade pointed at an unknown action is a dangling
+        // reference like any other; one whose patches could never legally apply (per that patch's own
+        // `appliesTo`) is exactly the kind of silent-content-bug this validator exists to catch —
+        // "upgrade X" that quietly does nothing the moment a player picks it.
+        for (upgrade in catalog.actionUpgrades.values) {
+            val action = catalog.actions[upgrade.actionId]
+            if (action == null) {
+                problems += "Action upgrade '${upgrade.id.raw}' references unknown action '${upgrade.actionId.raw}'"
+                continue
+            }
+            for (patch in upgrade.patches) {
+                if (!patch.appliesTo(action)) {
+                    problems += "Action upgrade '${upgrade.id.raw}' has a patch that can never apply to '${upgrade.actionId.raw}'"
                 }
             }
         }
@@ -140,7 +264,7 @@ object CatalogValidator {
 
         for ((i, pool) in catalog.encounterPools.withIndex()) {
             for (id in pool.entries) {
-                if (id !in catalog.encounters) problems += "EncounterPool[$i] (act ${pool.act}/${pool.kind}) references unknown encounter '${id.raw}'"
+                if (id !in catalog.encounters) problems += "EncounterPool[$i] (act ${pool.act}/${pool.tier}) references unknown encounter '${id.raw}'"
             }
         }
         for ((i, pool) in catalog.eventPools.withIndex()) {
@@ -208,7 +332,14 @@ object CatalogValidator {
                     problems += "$owner references unknown status '${template.status.raw}'"
                 }
 
-            is EffectTemplate.DealDamage, is EffectTemplate.RollAttack, is EffectTemplate.Push, is EffectTemplate.Teleport,
+            is EffectTemplate.DealDamage -> {
+                val stacksOf = template.stacksOf
+                if (stacksOf is StackRef.StatusOn && stacksOf.status !in catalog.statuses) {
+                    problems += "$owner references unknown status '${stacksOf.status.raw}' in stacksOf"
+                }
+            }
+
+            is EffectTemplate.RollAttack, is EffectTemplate.Push, is EffectTemplate.Teleport,
             is EffectTemplate.DestroyEntity, is EffectTemplate.Heal, is EffectTemplate.ShowMessage,
             // OpenGate/SetTerrain reference map-local ids (GateId) or literal data (GridPos/TileType) —
             // nothing catalog-wide to check, same bucket as every other no-reference template above.

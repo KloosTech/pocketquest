@@ -35,10 +35,20 @@ fun checkRunInvariants(run: RunState, cat: Catalog): List<String> {
         }
     }
 
-    // 5. position exists in graph, and every node in visited does too.
-    if (run.position !in run.graph.nodes) violations += "position ${run.position.raw} is not a node in graph"
-    for (nodeId in run.visited) {
-        if (nodeId !in run.graph.nodes) violations += "visited node ${nodeId.raw} is not a node in graph"
+    // 5. docs/60-overworld-exploration.md: overworldMap resolves, partyPos/every marker tile is
+    // inBounds on it, and clearedMarkers is a subset of markers' own keys.
+    val map = cat.overworldMaps[run.overworldMap]
+    if (map == null) {
+        violations += "overworldMap ${run.overworldMap.raw} is not in the catalog"
+    } else {
+        fun inBounds(pos: de.jackbeback.pocketquest.core.model.GridPos) = pos.col in 0 until map.width && pos.row in 0 until map.height
+        if (!inBounds(run.partyPos)) violations += "partyPos ${run.partyPos} is outside overworld map ${map.width}x${map.height}"
+        for (pos in run.markers.keys) {
+            if (!inBounds(pos)) violations += "marker tile $pos is outside overworld map ${map.width}x${map.height}"
+        }
+    }
+    for (pos in run.clearedMarkers) {
+        if (pos !in run.markers) violations += "clearedMarkers has $pos, which isn't a marker tile at all"
     }
 
     // 6. encounter != null implies every non-downed member has a mapped EntityId.

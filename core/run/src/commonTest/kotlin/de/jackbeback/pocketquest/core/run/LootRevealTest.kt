@@ -1,9 +1,5 @@
 package de.jackbeback.pocketquest.core.run
 
-import de.jackbeback.pocketquest.core.model.GraphNode
-import de.jackbeback.pocketquest.core.model.NodeGraph
-import de.jackbeback.pocketquest.core.model.NodeId
-
 import de.jackbeback.pocketquest.core.model.AbilityScores
 import de.jackbeback.pocketquest.core.model.Archetype
 import de.jackbeback.pocketquest.core.model.ArchetypeId
@@ -13,7 +9,7 @@ import de.jackbeback.pocketquest.core.model.GridPos
 import de.jackbeback.pocketquest.core.model.Inventory
 import de.jackbeback.pocketquest.core.model.ItemId
 import de.jackbeback.pocketquest.core.model.LootId
-import de.jackbeback.pocketquest.core.model.NodeType
+import de.jackbeback.pocketquest.core.model.OverworldMapId
 import de.jackbeback.pocketquest.core.model.RngState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -32,8 +28,7 @@ class LootRevealTest {
 
     private fun run(pending: List<PendingLoot>, items: List<ItemId> = emptyList()) = RunState(
         runId = RunId("run1"), seed = 1L, rng = RngState(seed = 1L), act = 1,
-        graph = NodeGraph(mapOf(NodeId("n1") to GraphNode(NodeId("n1"), act = 1, type = NodeType.Combat)), start = NodeId("n1")),
-        position = NodeId("n1"),
+        overworldMap = OverworldMapId("m1"), partyPos = GridPos(0, 0),
         party = listOf(PartyMember(MemberId("m1"), name = "Lyra", archetype = hero.id, hp = 20, mana = 5, controller = Controller.Human)),
         inventory = Inventory(items),
         pendingLootReveal = pending,

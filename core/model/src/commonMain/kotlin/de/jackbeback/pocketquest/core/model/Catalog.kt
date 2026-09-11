@@ -32,6 +32,33 @@ data class StatusDef(
      * status entirely, same as any other `StatusExpired`.
      */
     val decayStacksPerTurn: Int = 0,
+    /**
+     * Executed once per tile the bearer moves (each `MoveAlong` step, not once per whole move
+     * action) — Bleed-style "reopens on movement" content. Same `STATUS_STACKS_SLOT`-via-ctx
+     * pattern [onTurnStart] uses: ctx.caster = this status's `sourceId` (falling back to the
+     * mover itself), ctx.targets = [the mover], slot = this status's own current stack count.
+     */
+    val onMoved: List<EffectTemplate> = emptyList(),
+    /**
+     * Executed once when the bearer dies (`GameEvent.Died`) — "bleed spreads to nearby enemies on
+     * death" content. Same ctx pattern as [onMoved]/[onTurnStart], but ctx.caster = the dying
+     * entity itself (not `sourceId`) so a templated [Ref.AdjacentEnemies] resolves relative to
+     * where the bearer died, not wherever the status's original caster is standing.
+     */
+    val onDeath: List<EffectTemplate> = emptyList(),
+    /**
+     * docs/Knight-rework: executed once per successful [Effect.RollAttack] hit landed ON the
+     * bearer (a fumble/miss never fires this) — Bleed's "reopens when struck" content, the same
+     * "low-damage multi-hit weapon pops a stacking bleed" combo [Effect.RollAttack.hits] exists
+     * for. Same `STATUS_STACKS_SLOT`-via-ctx pattern [onMoved]/[onTurnStart]/[onDeath] all share:
+     * ctx.caster = this status's `sourceId` (falling back to the bearer), ctx.targets = [the
+     * bearer], slot = this status's own current stack count. Deliberately keyed to an ATTACK
+     * ROLL specifically, not any `DealDamage` regardless of source (a DoT tick, a no-roll spell)
+     * — "on attack" in the ordinary sense, not "on any damage."
+     */
+    val onHitByAttack: List<EffectTemplate> = emptyList(),
+    /** docs/58-guide-system.md: hand-authored flavor/lore text, shown on the Guide's status entry — the status equivalent of Archetype.description. Purely flavor; describeStatus() already covers what it mechanically does. */
+    val description: String = "",
 )
 
 @Serializable
@@ -63,6 +90,8 @@ data class ItemDef(
      * concept. An item can have both `validSlots` and `useEffects` (equippable AND consumable).
      */
     val useEffects: List<RunEffect> = emptyList(),
+    /** docs/58-guide-system.md: hand-authored flavor/lore text, shown on the Guide's item entry — the item equivalent of Archetype.description. */
+    val description: String = "",
 )
 
 /**
@@ -108,12 +137,31 @@ data class Catalog(
     val props: Map<PropId, PropDef> = emptyMap(),
     /** docs/49-campaign-authoring.md's Campaigns tab output — see [CampaignDef]'s own doc comment. */
     val campaigns: Map<CampaignId, CampaignDef> = emptyMap(),
+    /** docs/58-guide-system.md's Guide screen — hand-authored, non-entity-bound rules pages. */
+    val guidePages: Map<GuidePageId, GuidePageDef> = emptyMap(),
+    /** docs/59-action-upgrades.md's hand-authored bonus pool — bespoke upgrades for specific actions, alongside the generic verb pool `core/run/ActionUpgrades.kt` draws from. */
+    val actionUpgrades: Map<ActionUpgradeId, ActionUpgradeDef> = emptyMap(),
+    /** docs/60-overworld-exploration.md's per-act walkable run maps. */
+    val overworldMaps: Map<OverworldMapId, OverworldMapDef> = emptyMap(),
+    /** docs/60-overworld-exploration.md: which [OverworldMapDef] a run's given act starts on — one entry per act, e.g. `{1: "overworld1", 2: "overworld2", 3: "overworld3"}`. */
+    val actOverworldMaps: Map<Int, OverworldMapId> = emptyMap(),
+    /** docs/61-flexible-encounters-and-trigger-zones.md's reusable, centralized marker-zone content — see [TriggerZoneDef]. */
+    val triggerZones: Map<TriggerZoneId, TriggerZoneDef> = emptyMap(),
 ) {
     fun archetype(id: ArchetypeId): Archetype =
         archetypes[id] ?: error("Unknown archetype: ${id.raw}")
 
     fun statusDef(id: StatusId): StatusDef =
         statuses[id] ?: error("Unknown status: ${id.raw}")
+
+    fun guidePageDef(id: GuidePageId): GuidePageDef =
+        guidePages[id] ?: error("Unknown guide page: ${id.raw}")
+
+    fun overworldMapDef(id: OverworldMapId): OverworldMapDef =
+        overworldMaps[id] ?: error("Unknown overworld map: ${id.raw}")
+
+    fun triggerZoneDef(id: TriggerZoneId): TriggerZoneDef =
+        triggerZones[id] ?: error("Unknown trigger zone: ${id.raw}")
 
     fun itemDef(id: ItemId): ItemDef =
         items[id] ?: error("Unknown item: ${id.raw}")

@@ -25,12 +25,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.jackbeback.pocketquest.core.model.AbilityScores
 import de.jackbeback.pocketquest.core.model.Actor
 import de.jackbeback.pocketquest.core.model.ActionCost
 import de.jackbeback.pocketquest.core.model.ActionCtx
 import de.jackbeback.pocketquest.core.model.ActionDef
 import de.jackbeback.pocketquest.core.model.ActionId
+import de.jackbeback.pocketquest.core.model.Archetype
 import de.jackbeback.pocketquest.core.model.ArchetypeId
+import de.jackbeback.pocketquest.core.model.AiProfileDef
+import de.jackbeback.pocketquest.core.model.AiProfileId
 import de.jackbeback.pocketquest.core.model.BattleMap
 import de.jackbeback.pocketquest.core.model.Catalog
 import de.jackbeback.pocketquest.core.model.Controller
@@ -56,6 +60,9 @@ import de.jackbeback.pocketquest.core.model.TurnPhase
 import de.jackbeback.pocketquest.core.model.TurnState
 import de.jackbeback.pocketquest.core.rules.action.preview
 import de.jackbeback.pocketquest.core.rules.stat.stats
+import de.jackbeback.pocketquest.core.rules.targeting.rangeInTiles
+import de.jackbeback.pocketquest.core.rules.targeting.updateEngagedEnemies
+import de.jackbeback.pocketquest.core.rules.targeting.updateRevealedTiles
 import de.jackbeback.pocketquest.ui.ShapePreviewGrid
 import de.jackbeback.pocketquest.ui.describeEffects
 import de.jackbeback.pocketquest.ui.previewShape
@@ -78,7 +85,7 @@ import de.jackbeback.pocketquest.ui.ink.PAPER_SHEET
  * call against a throwaway 2-entity scenario, not `startEncounter` (no map/party needed for this).
  */
 @Composable
-fun ActionPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modifier: Modifier = Modifier) {
+fun ActionPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, onPlaytest: (GameState, Catalog) -> Unit, modifier: Modifier = Modifier) {
     var selectedId by remember { mutableStateOf<ActionId?>(catalog.actions.keys.firstOrNull()) }
 
     fun updateAction(id: ActionId, transform: (ActionDef) -> ActionDef) {
@@ -131,6 +138,7 @@ fun ActionPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modifier: 
                     onCatalogChange(catalog.copy(actions = catalog.actions - action.id))
                     selectedId = catalog.actions.keys.firstOrNull { it != action.id }
                 },
+                onPlaytest = onPlaytest,
             )
         } else {
             Box(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
@@ -141,7 +149,7 @@ fun ActionPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modifier: 
 }
 
 @Composable
-private fun ActionEditor(action: ActionDef, catalog: Catalog, onChange: (ActionDef) -> Unit, onRemove: () -> Unit) {
+private fun ActionEditor(action: ActionDef, catalog: Catalog, onChange: (ActionDef) -> Unit, onRemove: () -> Unit, onPlaytest: (GameState, Catalog) -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             InkLabel("NAME")
@@ -234,7 +242,7 @@ private fun ActionEditor(action: ActionDef, catalog: Catalog, onChange: (ActionD
         }
 
         Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("PREVIEW") }
-        PreviewPanel(action, catalog)
+        PreviewPanel(action, catalog, onPlaytest)
     }
 }
 
@@ -264,8 +272,9 @@ private fun CostEditor(cost: Cost, catalog: Catalog, onChange: (Cost) -> Unit) {
                 InkLabel("tiles", modifier = Modifier.padding(end = 4.dp))
                 InkStepper(movement.tiles, min = 1, onValueChange = { onChange(cost.copy(action = ActionCost.Movement(it))) })
             } else {
-                // Movement prices itself off tiles/the resolved route instead (Cost.apCost's own doc
-                // comment) — showing this stepper too would let content double-charge the same AP pool.
+                // docs/55-movement-resource-refactor.md: Path-mode movement prices itself off the
+                // resolved route and is charged against the movement resource, not AP — showing an
+                // AP stepper here too would let content double-charge a pool this action never spends.
                 InkLabel("AP", modifier = Modifier.padding(end = 4.dp))
                 InkStepper(cost.apCost, onValueChange = { onChange(cost.copy(apCost = it)) })
             }
@@ -431,7 +440,7 @@ private fun ActionToggleLabel(label: String, value: Boolean, modifier: Modifier 
  * needs an `EncounterSpec`/`BattleMapDef` this panel has no reason to require.
  */
 @Composable
-private fun PreviewPanel(action: ActionDef, catalog: Catalog) {
+private fun PreviewPanel(action: ActionDef, catalog: Catalog, onPlaytest: (GameState, Catalog) -> Unit) {
     val archetypes = catalog.archetypes.values.toList()
     if (archetypes.isEmpty()) {
         InkLabel("Add an archetype first to preview against.")
@@ -468,14 +477,94 @@ private fun PreviewPanel(action: ActionDef, catalog: Catalog) {
                 onFailure = { e -> BasicText("Can't preview: ${e.message}", style = TextStyle(color = DANGER, fontSize = 12.sp)) },
             )
         }
+
+        // Opens a real playable battle window (same Window Playtest's own button opens, via the
+        // same onPlaytest plumbing) instead of just the static Expected-mode preview text above —
+        // "caster" (its stats/abilities, so save DCs/attack bonus/HP read true-to-archetype) gets
+        // ONLY this one action, no "move", against a synthetic high-HP dummy that never acts, placed
+        // exactly this action's own range away so it's immediately usable.
+        InkButton(
+            "▶ Try Out",
+            modifier = Modifier.padding(top = 8.dp),
+            onClick = { val (state, cat) = buildTryOutState(catalog, action, casterId); onPlaytest(state, cat) },
+        )
     }
+}
+
+private val TRYOUT_CASTER_ID = ArchetypeId("__tryoutCaster")
+private val TRYOUT_DUMMY_ID = ArchetypeId("__tryoutDummy")
+private val TRYOUT_PASSIVE_PROFILE_ID = AiProfileId("__tryoutPassive")
+
+/**
+ * Backs the "▶ Try Out" button — a real, playable single-action encounter, not another static
+ * preview. [casterArchetypeId]'s own stats/abilities carry over untouched (so save DC/attack bonus/
+ * HP read true-to-archetype) but its `actions` list is overridden to JUST [action] — no "move"
+ * either, the point is testing this one action in isolation. The opponent is a synthetic "Training
+ * Dummy" archetype (1000 HP, an `AiProfileDef` with zero tiers — the same "no legal action this
+ * turn" shape `App.kt`'s `runAiTurns` already treats as an immediate, harmless end-of-turn, not a
+ * hang, so the dummy just passes every turn). Neither synthetic archetype/profile is written back to
+ * [catalog] — both live only in the temporary `Catalog` this returns alongside the `GameState`,
+ * exactly what `onPlaytest` (`Main.kt`) already expects.
+ */
+internal fun buildTryOutState(catalog: Catalog, action: ActionDef, casterArchetypeId: ArchetypeId): Pair<GameState, Catalog> {
+    val tryoutCaster = catalog.archetype(casterArchetypeId).copy(id = TRYOUT_CASTER_ID, actions = listOf(action.id))
+    val tryoutDummy = Archetype(
+        id = TRYOUT_DUMMY_ID,
+        name = "Training Dummy",
+        abilities = AbilityScores(10, 10, 10, 10, 10, 10),
+        baseMaxHp = 1000,
+        baseAc = 10,
+        speedTiles = 0,
+        baseMaxAp = 0,
+        baseMaxMana = 0,
+        aiProfile = TRYOUT_PASSIVE_PROFILE_ID,
+    )
+    val passiveProfile = AiProfileDef(id = TRYOUT_PASSIVE_PROFILE_ID, name = "Passive", tiers = emptyList())
+    val tempCatalog = catalog.copy(
+        archetypes = catalog.archetypes + (tryoutCaster.id to tryoutCaster) + (tryoutDummy.id to tryoutDummy),
+        aiProfiles = catalog.aiProfiles + (passiveProfile.id to passiveProfile),
+        // docs/59-action-upgrades.md's Test Upgrade Event button passes a locally-patched ActionDef
+        // that (deliberately) keeps its base id rather than minting a synthetic one — this overlay
+        // makes that id actually resolve to the patched version everywhere downstream, instead of
+        // silently falling back to catalog's own unpatched entry. A no-op for the plain "▶ Try Out"
+        // button, which always passes the exact same object catalog.actions already has under that id.
+        actions = catalog.actions + (action.id to action),
+    )
+
+    fun spawn(id: Long, archetype: ArchetypeId, pos: GridPos, faction: Faction, controller: Controller): Entity {
+        val preliminary = Entity(EntityId(id), archetype, pos, health = null, resources = null, actor = Actor(faction, controller))
+        val stats = preliminary.stats(tempCatalog)
+        return preliminary.copy(health = Health(stats.maxHp), resources = Resources(ap = stats.maxAp, mana = stats.maxMana, movement = stats.speedTiles))
+    }
+
+    // Placed exactly the action's own range apart, straight line, so it's immediately usable with
+    // no movement — matches previewAction()'s own melee placement (1 tile) when range is Melee/Self.
+    val range = rangeInTiles(action.targeting.range).coerceAtLeast(1)
+    val width = range + 4
+    val height = 5
+    val row = height / 2
+    val caster = spawn(0, tryoutCaster.id, GridPos(1, row), Faction.Player, Controller.Human)
+    val dummy = spawn(1, tryoutDummy.id, GridPos(1 + range, row), Faction.Enemy, Controller.Ai(passiveProfile.id))
+
+    val state = GameState(
+        entities = listOf(caster, dummy),
+        map = BattleMap(width = width, height = height),
+        turn = TurnState(round = 1, order = listOf(caster.id, dummy.id), activeIndex = 0, phase = TurnPhase.Start),
+        rng = RngState(seed = 0),
+        nextEntityId = 2,
+    )
+    // Same final step startEncounter() itself takes — without it a fresh state reports nothing
+    // revealed/engaged yet, which (on a real fogOfWar map) would skip the dummy's very first turn.
+    // This map never sets fogOfWar, so it's a no-op here, but matching startEncounter's own shape
+    // means Try Out never silently drifts from how a real encounter actually initializes.
+    return (updateEngagedEnemies(updateRevealedTiles(state)) to tempCatalog)
 }
 
 private fun previewAction(catalog: Catalog, action: ActionDef, casterArchetype: ArchetypeId, targetArchetype: ArchetypeId): List<String> {
     fun spawn(id: Long, archetype: ArchetypeId, pos: GridPos, faction: Faction): Entity {
         val preliminary = Entity(EntityId(id), archetype, pos, health = null, resources = null, actor = Actor(faction, Controller.Human))
         val stats = preliminary.stats(catalog)
-        return preliminary.copy(health = Health(stats.maxHp), resources = Resources(ap = stats.maxAp, mana = stats.maxMana))
+        return preliminary.copy(health = Health(stats.maxHp), resources = Resources(ap = stats.maxAp, mana = stats.maxMana, movement = stats.speedTiles))
     }
     val caster = spawn(0, casterArchetype, GridPos(0, 0), Faction.Player)
     val target = spawn(1, targetArchetype, GridPos(1, 0), Faction.Enemy)

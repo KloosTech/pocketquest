@@ -5,7 +5,7 @@
             "name": "Warrior",
             "abilities": {
                 "str": 12,
-                "dex": 10,
+                "dex": 14,
                 "con": 12,
                 "int": 10,
                 "wis": 10,
@@ -20,10 +20,12 @@
                 "move",
                 "action5",
                 "action7",
-                "action8"
+                "action8",
+                "action13"
             ],
             "aiProfile": "profile1",
             "spriteId": "knight",
+            "description": "A disciplined shield-and-blade fighter who trades mobility for staying power — built to stand at the front line, guard nearby allies, and bleed enemies dry over a long fight.",
             "isPlayerCharacter": true
         },
         "archetype2": {
@@ -37,40 +39,43 @@
                 "wis": 10,
                 "cha": 10
             },
-            "baseMaxHp": 8,
+            "baseMaxHp": 6,
             "baseAc": 8,
-            "speedTiles": 6,
-            "baseMaxAp": 2,
+            "speedTiles": 4,
+            "baseMaxAp": 1,
             "baseMaxMana": 0,
             "actions": [
                 "move",
                 "action2"
             ],
             "aiProfile": "profile1",
-            "spriteId": "goblin_swordsman"
+            "spriteId": "goblin_swordsman",
+            "description": "A scrawny raider that swarms in numbers — one punch rarely matters, but goblins never seem to run out."
         },
         "archetype3": {
             "id": "archetype3",
             "name": "Goblin Brute",
             "abilities": {
                 "str": 14,
-                "dex": 10,
-                "con": 10,
+                "dex": 6,
+                "con": 8,
                 "int": 10,
                 "wis": 10,
                 "cha": 10
             },
-            "baseMaxHp": 24,
+            "baseMaxHp": 48,
             "baseAc": 8,
-            "speedTiles": 6,
+            "speedTiles": 2,
             "baseMaxAp": 2,
             "baseMaxMana": 0,
             "actions": [
                 "move",
-                "action4"
+                "action4",
+                "action2"
             ],
-            "aiProfile": "profile1",
-            "spriteId": "goblin_brute"
+            "aiProfile": "profile3",
+            "spriteId": "goblin_brute",
+            "description": "A hulking enforcer that trades a goblin's speed for real muscle — its wide swing catches everyone nearby and shoves them into whatever's behind them."
         },
         "archetype4": {
             "id": "archetype4",
@@ -83,16 +88,18 @@
                 "wis": 10,
                 "cha": 10
             },
-            "baseMaxHp": 10,
+            "baseMaxHp": 4,
             "baseAc": 8,
-            "speedTiles": 6,
-            "baseMaxAp": 2,
+            "speedTiles": 3,
+            "baseMaxAp": 1,
             "baseMaxMana": 0,
             "actions": [
+                "action9",
                 "move"
             ],
             "aiProfile": "profile2",
-            "spriteId": "goblin_archer"
+            "spriteId": "goblin_archer",
+            "description": "A fragile skirmisher that keeps its distance, peppering the party with arrows and falling back the moment anything gets close."
         }
     },
     "statuses": {
@@ -102,17 +109,69 @@
             "stackPolicy": "AddStacks",
             "onTurnStart": [
                 {
+                    "type": "rollSave",
+                    "target": {
+                        "type": "eachTarget"
+                    },
+                    "ability": "Con",
+                    "dc": 10,
+                    "onSuccess": [
+                        {
+                            "type": "dealDamage",
+                            "target": {
+                                "type": "eachTarget"
+                            },
+                            "amount": 1,
+                            "damageType": "Bludgeoning"
+                        }
+                    ],
+                    "onFail": [
+                        {
+                            "type": "dealDamage",
+                            "target": {
+                                "type": "caster"
+                            },
+                            "amount": 0,
+                            "damageType": "Bludgeoning",
+                            "perStack": 1
+                        }
+                    ]
+                }
+            ],
+            "icon": "blood_256_2",
+            "decayStacksPerTurn": 1,
+            "onMoved": [
+                {
                     "type": "dealDamage",
                     "target": {
                         "type": "eachTarget"
                     },
                     "amount": 0,
                     "damageType": "Piercing",
-                    "perStack": 2
+                    "perStack": 1
                 }
             ],
-            "icon": "blood_256_2",
-            "decayStacksPerTurn": 1
+            "onDeath": [
+                {
+                    "type": "removeStatus",
+                    "target": {
+                        "type": "caster"
+                    },
+                    "status": "status1"
+                }
+            ],
+            "onHitByAttack": [
+                {
+                    "type": "dealDamage",
+                    "target": {
+                        "type": "eachTarget"
+                    },
+                    "amount": 0,
+                    "damageType": "Piercing",
+                    "perStack": 1
+                }
+            ],
+            "description": "An open wound that keeps reopening — it worsens with every stack, every tile the bearer moves, and every attack that lands on them, and doesn't stop hurting until it's cleansed or fully decays."
         },
         "status2": {
             "id": "status2",
@@ -125,13 +184,41 @@
                     "value": 4
                 }
             ],
+            "damageSteps": [
+                {
+                    "type": "retarget",
+                    "to": {
+                        "type": "statusSource"
+                    },
+                    "condition": {
+                        "refWithinTiles": 1
+                    }
+                }
+            ],
             "icon": "shield_256",
-            "decayStacksPerTurn": 1
+            "decayStacksPerTurn": 1,
+            "description": "A raised guard — bonus armor for whoever's holding it, and it redirects blows meant for nearby allies onto the guard instead."
         },
         "status3": {
             "id": "status3",
             "name": "Daze",
-            "stackPolicy": "Refresh"
+            "stackPolicy": "Refresh",
+            "description": "A stunned haze clouding the senses."
+        },
+        "status4": {
+            "id": "status4",
+            "name": "Wet",
+            "stackPolicy": "Refresh",
+            "modifiers": [
+                {
+                    "type": "add",
+                    "stat": "MaxHp",
+                    "value": -2
+                }
+            ],
+            "icon": "waterdrop_256",
+            "decayStacksPerTurn": 1,
+            "description": "Soaked to the bone — saps a little vitality until it dries off."
         }
     },
     "items": {
@@ -143,7 +230,8 @@
                 "Ring2"
             ],
             "basePrice": 1,
-            "icon": "club"
+            "icon": "club",
+            "description": "A humble iron band, said to lend its wearer a soldier's strength."
         },
         "item2": {
             "id": "item2",
@@ -152,7 +240,8 @@
                 "Ring2",
                 "Ring1"
             ],
-            "icon": "club"
+            "icon": "club",
+            "description": "A slender silver ring, cool to the touch, said to quicken the hand that wears it."
         },
         "item3": {
             "id": "item3",
@@ -161,7 +250,8 @@
                 "Ring1",
                 "Ring2"
             ],
-            "icon": "club"
+            "icon": "club",
+            "description": "A thick stone-set ring, worn by those who mean to weather anything."
         }
     },
     "actions": {
@@ -171,14 +261,14 @@
             "cost": {
                 "action": {
                     "type": "movement",
-                    "tiles": 6
+                    "tiles": 2
                 }
             },
             "targeting": {
                 "mode": "Path",
                 "range": {
                     "type": "tiles",
-                    "n": 1
+                    "n": 6
                 },
                 "shape": {
                     "type": "single"
@@ -212,20 +302,21 @@
                 {
                     "type": "rollAttack",
                     "attacker": {
-                        "type": "eachTarget"
+                        "type": "caster"
                     },
                     "target": {
                         "type": "eachTarget"
                     },
-                    "attackBonus": 4,
+                    "attackBonus": 0,
                     "damage": {
                         "count": 1,
-                        "sides": 4,
-                        "modifier": 2
+                        "sides": 4
                     },
                     "damageType": "Bludgeoning"
                 }
-            ]
+            ],
+            "projectileSprite": "fist_256_2",
+            "description": "A bare-knuckle jab — no finesse, just close the distance and swing."
         },
         "action3": {
             "id": "action3",
@@ -266,7 +357,8 @@
                     "damageType": "Fire"
                 }
             ],
-            "projectileSprite": "fireball"
+            "projectileSprite": "fireball",
+            "description": "A roaring burst of flame that engulfs everything near where it lands."
         },
         "action4": {
             "id": "action4",
@@ -285,7 +377,7 @@
                 "shape": {
                     "type": "cone",
                     "length": 2,
-                    "degrees": 93
+                    "degrees": 182
                 },
                 "maxTargets": 3
             },
@@ -311,8 +403,8 @@
                         "type": "eachTarget"
                     },
                     "ability": "Dex",
-                    "dc": 12,
-                    "onSuccess": [
+                    "dc": 10,
+                    "onFail": [
                         {
                             "type": "push",
                             "target": {
@@ -321,26 +413,38 @@
                             "awayFrom": {
                                 "type": "caster"
                             },
-                            "distance": 2,
+                            "distance": 1,
                             "onWallHit": [
                                 {
                                     "type": "dealDamage",
                                     "target": {
                                         "type": "eachTarget"
                                     },
-                                    "amount": 20,
+                                    "amount": 4,
                                     "damageType": "Bludgeoning"
+                                },
+                                {
+                                    "type": "applyStatus",
+                                    "target": {
+                                        "type": "eachTarget"
+                                    },
+                                    "status": "status1",
+                                    "stacks": 2,
+                                    "expiry": {
+                                        "type": "permanent"
+                                    }
                                 }
                             ]
                         }
                     ]
                 }
             ],
-            "projectileSprite": "club_256_2"
+            "projectileSprite": "club_256_2",
+            "description": "A wide, telegraphed haymaker that catches everyone in its arc and knocks them off their feet."
         },
         "action5": {
             "id": "action5",
-            "name": "Slice",
+            "name": "Bloody Slice",
             "cost": {
                 "action": {
                     "type": "main"
@@ -348,16 +452,19 @@
                 "apCost": 1
             },
             "targeting": {
-                "mode": "SingleEntity",
+                "mode": "Direction",
                 "range": {
                     "type": "melee"
                 },
                 "shape": {
-                    "type": "single"
+                    "type": "rect",
+                    "width": 1,
+                    "height": 3
                 },
                 "filter": {
                     "excludeSelf": true
-                }
+                },
+                "maxTargets": 3
             },
             "effects": [
                 {
@@ -371,7 +478,8 @@
                     "attackBonus": 0,
                     "damage": {
                         "count": 1,
-                        "sides": 8
+                        "sides": 8,
+                        "modifier": 2
                     },
                     "damageType": "Slashing"
                 },
@@ -382,6 +490,17 @@
                     },
                     "ability": "Con",
                     "dc": 12,
+                    "onSuccess": [
+                        {
+                            "type": "dealDamage",
+                            "target": {
+                                "type": "eachTarget"
+                            },
+                            "amount": 0,
+                            "damageType": "Bludgeoning",
+                            "perStack": 1
+                        }
+                    ],
                     "onFail": [
                         {
                             "type": "applyStatus",
@@ -389,7 +508,7 @@
                                 "type": "eachTarget"
                             },
                             "status": "status1",
-                            "stacks": 2,
+                            "stacks": 3,
                             "expiry": {
                                 "type": "turns",
                                 "n": 1
@@ -398,7 +517,8 @@
                     ]
                 }
             ],
-            "projectileSprite": "slice_256"
+            "projectileSprite": "slice_256",
+            "description": "A vicious cut aimed at reopening old wounds — worse against something already bleeding."
         },
         "action6": {
             "id": "action6",
@@ -436,7 +556,8 @@
                     "damageType": "Piercing",
                     "ability": "Dex"
                 }
-            ]
+            ],
+            "description": "A quick, unpracticed shot — gets the job done at range."
         },
         "action7": {
             "id": "action7",
@@ -448,18 +569,18 @@
                 "apCost": 1
             },
             "targeting": {
-                "mode": "SelfOnly",
+                "mode": "Point",
                 "range": {
-                    "type": "melee"
+                    "type": "selfRange"
                 },
                 "shape": {
-                    "type": "rect",
-                    "width": 2,
-                    "height": 3
+                    "type": "sphere",
+                    "radius": 1
                 },
                 "filter": {
                     "faction": "Player"
-                }
+                },
+                "maxTargets": 9
             },
             "effects": [
                 {
@@ -471,6 +592,13 @@
                     "expiry": {
                         "type": "onConcentrationLost"
                     }
+                },
+                {
+                    "type": "removeStatus",
+                    "target": {
+                        "type": "caster"
+                    },
+                    "status": "status1"
                 }
             ],
             "projectileSprite": "shield_256_2",
@@ -492,7 +620,306 @@
                 },
                 "shape": {
                     "type": "line",
-                    "length": 4
+                    "length": 3
+                },
+                "maxTargets": 3
+            },
+            "effects": [
+                {
+                    "type": "rollAttack",
+                    "attacker": {
+                        "type": "caster"
+                    },
+                    "target": {
+                        "type": "eachTarget"
+                    },
+                    "attackBonus": 0,
+                    "damage": {
+                        "count": 1,
+                        "sides": 4
+                    },
+                    "damageType": "Bludgeoning"
+                },
+                {
+                    "type": "rollSave",
+                    "target": {
+                        "type": "eachTarget"
+                    },
+                    "ability": "Str",
+                    "dc": 10,
+                    "onSuccess": [
+                        {
+                            "type": "applyStatus",
+                            "target": {
+                                "type": "eachTarget"
+                            },
+                            "status": "status1",
+                            "expiry": {
+                                "type": "permanent"
+                            }
+                        }
+                    ],
+                    "onFail": [
+                        {
+                            "type": "applyStatus",
+                            "target": {
+                                "type": "eachTarget"
+                            },
+                            "status": "status1",
+                            "stacks": 4,
+                            "expiry": {
+                                "type": "permanent"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "push",
+                    "target": {
+                        "type": "eachTarget"
+                    },
+                    "awayFrom": {
+                        "type": "caster"
+                    },
+                    "distance": 1,
+                    "onWallHit": [
+                        {
+                            "type": "applyStatus",
+                            "target": {
+                                "type": "eachTarget"
+                            },
+                            "status": "status1",
+                            "stacks": 2,
+                            "expiry": {
+                                "type": "permanent"
+                            }
+                        }
+                    ]
+                }
+            ],
+            "projectileSprite": "shield_256_2",
+            "description": "Dash with your shield up "
+        },
+        "action9": {
+            "id": "action9",
+            "name": "Basic Arrow",
+            "cost": {
+                "action": {
+                    "type": "main"
+                },
+                "apCost": 1
+            },
+            "targeting": {
+                "mode": "Direction",
+                "range": {
+                    "type": "tiles",
+                    "n": 6
+                },
+                "shape": {
+                    "type": "single"
+                }
+            },
+            "effects": [
+                {
+                    "type": "rollSave",
+                    "target": {
+                        "type": "eachTarget"
+                    },
+                    "ability": "Dex",
+                    "dc": 10,
+                    "onFail": [
+                        {
+                            "type": "dealDamage",
+                            "target": {
+                                "type": "eachTarget"
+                            },
+                            "amount": 3,
+                            "damageType": "Bludgeoning"
+                        }
+                    ]
+                }
+            ],
+            "projectileSprite": "arrow_256",
+            "description": "Shoots an Arrow"
+        },
+        "action10": {
+            "id": "action10",
+            "name": "Summon Brute",
+            "cost": {
+                "action": {
+                    "type": "main"
+                },
+                "apCost": 1
+            },
+            "targeting": {
+                "mode": "Point",
+                "range": {
+                    "type": "tiles",
+                    "n": 3
+                },
+                "shape": {
+                    "type": "single"
+                }
+            },
+            "effects": [
+                {
+                    "type": "spawnEntity",
+                    "archetype": "archetype3",
+                    "faction": "Enemy",
+                    "controller": {
+                        "type": "de.jackbeback.pocketquest.core.model.Controller.Ai",
+                        "profile": "standard"
+                    }
+                }
+            ],
+            "description": "A guttural call that drags a Goblin Brute onto the field to fight at your side... or against you."
+        },
+        "action11": {
+            "id": "action11",
+            "name": "Poke",
+            "cost": {
+                "action": {
+                    "type": "main"
+                },
+                "apCost": 1
+            },
+            "targeting": {
+                "mode": "SingleEntity",
+                "range": {
+                    "type": "melee"
+                },
+                "shape": {
+                    "type": "single"
+                }
+            },
+            "effects": [
+                {
+                    "type": "rollAttack",
+                    "attacker": {
+                        "type": "eachTarget"
+                    },
+                    "target": {
+                        "type": "eachTarget"
+                    },
+                    "attackBonus": 0,
+                    "damage": {
+                        "count": 1,
+                        "sides": 4
+                    },
+                    "damageType": "Bludgeoning",
+                    "ability": "Dex"
+                },
+                {
+                    "type": "applyStatus",
+                    "target": {
+                        "type": "eachTarget"
+                    },
+                    "status": "status1",
+                    "stacks": 4,
+                    "expiry": {
+                        "type": "permanent"
+                    }
+                }
+            ],
+            "projectileSprite": "slice_256",
+            "description": "Use the Tip of your Sword to Poke the Enemy"
+        },
+        "action12": {
+            "id": "action12",
+            "name": "Quick Jabs",
+            "cost": {
+                "action": {
+                    "type": "main"
+                },
+                "apCost": 1
+            },
+            "targeting": {
+                "mode": "SingleEntity",
+                "range": {
+                    "type": "melee"
+                },
+                "shape": {
+                    "type": "single"
+                }
+            },
+            "effects": [
+                {
+                    "type": "rollAttack",
+                    "attacker": {
+                        "type": "caster"
+                    },
+                    "target": {
+                        "type": "eachTarget"
+                    },
+                    "attackBonus": 3,
+                    "damage": {
+                        "count": 1,
+                        "sides": 3
+                    },
+                    "damageType": "Piercing",
+                    "ability": "Dex",
+                    "hits": 3
+                }
+            ],
+            "projectileSprite": "slice_256",
+            "description": "Three quick, shallow jabs — each one weak on its own, but every landed jab reopens whatever wound is already bleeding."
+        },
+        "action14": {
+            "id": "action14",
+            "name": "Cleaving Strikes",
+            "cost": {
+                "action": {
+                    "type": "main"
+                },
+                "apCost": 2
+            },
+            "targeting": {
+                "mode": "SingleEntity",
+                "range": {
+                    "type": "melee"
+                },
+                "shape": {
+                    "type": "single"
+                },
+                "maxTargets": 2
+            },
+            "effects": [
+                {
+                    "type": "rollAttack",
+                    "attacker": {
+                        "type": "caster"
+                    },
+                    "target": {
+                        "type": "eachTarget"
+                    },
+                    "attackBonus": 5,
+                    "damage": {
+                        "count": 1,
+                        "sides": 6
+                    },
+                    "damageType": "Slashing"
+                }
+            ],
+            "projectileSprite": "slice_256",
+            "description": "A single wide swing carried through up to two chosen enemies in reach at once - pick them, then swing."
+        },
+        "action13": {
+            "id": "action13",
+            "name": "Flurry of Stabs",
+            "cost": {
+                "action": {
+                    "type": "main"
+                },
+                "mana": 2,
+                "apCost": 1
+            },
+            "targeting": {
+                "mode": "Point",
+                "range": {
+                    "type": "melee"
+                },
+                "shape": {
+                    "type": "single"
                 },
                 "maxTargets": 4
             },
@@ -510,37 +937,12 @@
                         "count": 1,
                         "sides": 6
                     },
-                    "damageType": "Bludgeoning"
-                },
-                {
-                    "type": "rollSave",
-                    "target": {
-                        "type": "eachTarget"
-                    },
-                    "ability": "Str",
-                    "dc": 10,
-                    "onFail": [
-                        {
-                            "type": "applyStatus",
-                            "target": {
-                                "type": "eachTarget"
-                            },
-                            "status": "status1",
-                            "expiry": {
-                                "type": "permanent"
-                            }
-                        }
-                    ]
-                },
-                {
-                    "type": "teleport",
-                    "who": {
-                        "type": "caster"
-                    }
+                    "damageType": "Piercing",
+                    "ability": "Dex",
+                    "hits": 4
                 }
             ],
-            "projectileSprite": "shield_256_2",
-            "description": "Dash with your shield up "
+            "projectileSprite": "flurry"
         }
     },
     "features": {
@@ -585,118 +987,82 @@
                 },
                 {
                     "start": {
-                        "col": 5,
-                        "row": 1
-                    },
-                    "length": 1,
-                    "horizontal": true,
-                    "tile": {
-                        "walkable": false,
-                        "blocksLoS": true
-                    }
-                },
-                {
-                    "start": {
-                        "col": 9,
-                        "row": 1
-                    },
-                    "length": 1,
-                    "horizontal": true,
-                    "tile": {
-                        "walkable": false,
-                        "blocksLoS": true
-                    }
-                },
-                {
-                    "start": {
-                        "col": 0,
-                        "row": 2
-                    },
-                    "length": 1,
-                    "horizontal": true,
-                    "tile": {
-                        "walkable": false,
-                        "blocksLoS": true
-                    }
-                },
-                {
-                    "start": {
-                        "col": 5,
-                        "row": 2
-                    },
-                    "length": 1,
-                    "horizontal": true,
-                    "tile": {
-                        "walkable": false,
-                        "blocksLoS": true
-                    }
-                },
-                {
-                    "start": {
-                        "col": 9,
-                        "row": 2
-                    },
-                    "length": 1,
-                    "horizontal": true,
-                    "tile": {
-                        "walkable": false,
-                        "blocksLoS": true
-                    }
-                },
-                {
-                    "start": {
-                        "col": 0,
-                        "row": 3
-                    },
-                    "length": 1,
-                    "horizontal": true,
-                    "tile": {
-                        "walkable": false,
-                        "blocksLoS": true
-                    }
-                },
-                {
-                    "start": {
-                        "col": 5,
-                        "row": 3
-                    },
-                    "length": 1,
-                    "horizontal": true,
-                    "tile": {
-                        "walkable": false,
-                        "blocksLoS": true
-                    }
-                },
-                {
-                    "start": {
-                        "col": 9,
-                        "row": 3
-                    },
-                    "length": 1,
-                    "horizontal": true,
-                    "tile": {
-                        "walkable": false,
-                        "blocksLoS": true
-                    }
-                },
-                {
-                    "start": {
-                        "col": 0,
-                        "row": 4
-                    },
-                    "length": 1,
-                    "horizontal": true,
-                    "tile": {
-                        "walkable": false,
-                        "blocksLoS": true
-                    }
-                },
-                {
-                    "start": {
                         "col": 4,
-                        "row": 4
+                        "row": 1
                     },
                     "length": 2,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 9,
+                        "row": 1
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 0,
+                        "row": 2
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 9,
+                        "row": 2
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 0,
+                        "row": 3
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 9,
+                        "row": 3
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 0,
+                        "row": 4
+                    },
+                    "length": 1,
                     "horizontal": true,
                     "tile": {
                         "walkable": false,
@@ -721,18 +1087,6 @@
                         "row": 5
                     },
                     "length": 1,
-                    "horizontal": true,
-                    "tile": {
-                        "walkable": false,
-                        "blocksLoS": true
-                    }
-                },
-                {
-                    "start": {
-                        "col": 4,
-                        "row": 5
-                    },
-                    "length": 2,
                     "horizontal": true,
                     "tile": {
                         "walkable": false,
@@ -757,18 +1111,6 @@
                         "row": 6
                     },
                     "length": 1,
-                    "horizontal": true,
-                    "tile": {
-                        "walkable": false,
-                        "blocksLoS": true
-                    }
-                },
-                {
-                    "start": {
-                        "col": 4,
-                        "row": 6
-                    },
-                    "length": 2,
                     "horizontal": true,
                     "tile": {
                         "walkable": false,
@@ -884,13 +1226,6 @@
                 },
                 {
                     "pos": {
-                        "col": 4,
-                        "row": 1
-                    },
-                    "side": "North"
-                },
-                {
-                    "pos": {
                         "col": 6,
                         "row": 1
                     },
@@ -1063,69 +1398,6 @@
                         "row": 1
                     },
                     "side": "West"
-                },
-                {
-                    "pos": {
-                        "col": 4,
-                        "row": 4
-                    },
-                    "side": "North"
-                },
-                {
-                    "pos": {
-                        "col": 3,
-                        "row": 4
-                    },
-                    "side": "East"
-                },
-                {
-                    "pos": {
-                        "col": 3,
-                        "row": 5
-                    },
-                    "side": "East"
-                },
-                {
-                    "pos": {
-                        "col": 4,
-                        "row": 6
-                    },
-                    "side": "West"
-                },
-                {
-                    "pos": {
-                        "col": 4,
-                        "row": 7
-                    },
-                    "side": "North"
-                },
-                {
-                    "pos": {
-                        "col": 5,
-                        "row": 7
-                    },
-                    "side": "North"
-                },
-                {
-                    "pos": {
-                        "col": 5,
-                        "row": 6
-                    },
-                    "side": "East"
-                },
-                {
-                    "pos": {
-                        "col": 6,
-                        "row": 5
-                    },
-                    "side": "West"
-                },
-                {
-                    "pos": {
-                        "col": 6,
-                        "row": 4
-                    },
-                    "side": "West"
                 }
             ],
             "props": [
@@ -1158,6 +1430,58 @@
                         {
                             "col": 7,
                             "row": 3
+                        },
+                        {
+                            "col": 8,
+                            "row": 2
+                        },
+                        {
+                            "col": 8,
+                            "row": 3
+                        },
+                        {
+                            "col": 8,
+                            "row": 4
+                        },
+                        {
+                            "col": 8,
+                            "row": 5
+                        },
+                        {
+                            "col": 7,
+                            "row": 5
+                        },
+                        {
+                            "col": 7,
+                            "row": 4
+                        },
+                        {
+                            "col": 6,
+                            "row": 4
+                        },
+                        {
+                            "col": 6,
+                            "row": 5
+                        },
+                        {
+                            "col": 6,
+                            "row": 6
+                        },
+                        {
+                            "col": 7,
+                            "row": 6
+                        },
+                        {
+                            "col": 8,
+                            "row": 6
+                        },
+                        {
+                            "col": 6,
+                            "row": 3
+                        },
+                        {
+                            "col": 6,
+                            "row": 2
                         }
                     ]
                 },
@@ -1207,6 +1531,81 @@
                             "text": "hello"
                         }
                     ]
+                },
+                {
+                    "id": "6e1c784b-9922-4e7f-8c6e-088b2e2d0fde",
+                    "at": {
+                        "col": 3,
+                        "row": 4
+                    },
+                    "effects": [
+                        {
+                            "type": "openGate",
+                            "gate": "17a90642-613f-42f6-b806-a84b219e16b4"
+                        },
+                        {
+                            "type": "openGate",
+                            "gate": "591869b6-c766-408b-81af-5301cc0fabcc"
+                        },
+                        {
+                            "type": "showMessage",
+                            "text": "Ops... You're Fucked"
+                        }
+                    ]
+                }
+            ],
+            "gates": [
+                {
+                    "id": "591869b6-c766-408b-81af-5301cc0fabcc",
+                    "edges": [
+                        {
+                            "pos": {
+                                "col": 5,
+                                "row": 2
+                            },
+                            "side": "West"
+                        },
+                        {
+                            "pos": {
+                                "col": 5,
+                                "row": 3
+                            },
+                            "side": "West"
+                        },
+                        {
+                            "pos": {
+                                "col": 5,
+                                "row": 4
+                            },
+                            "side": "West"
+                        },
+                        {
+                            "pos": {
+                                "col": 5,
+                                "row": 5
+                            },
+                            "side": "West"
+                        },
+                        {
+                            "pos": {
+                                "col": 5,
+                                "row": 6
+                            },
+                            "side": "West"
+                        }
+                    ]
+                },
+                {
+                    "id": "17a90642-613f-42f6-b806-a84b219e16b4",
+                    "edges": [
+                        {
+                            "pos": {
+                                "col": 4,
+                                "row": 7
+                            },
+                            "side": "East"
+                        }
+                    ]
                 }
             ],
             "decorations": [
@@ -1242,6 +1641,13 @@
                     "y": 7.9467945,
                     "rotationDegrees": -32.005383,
                     "scale": 0.87
+                },
+                {
+                    "id": "c8f6e754-5aa8-4301-8fbe-a62496fdeedd",
+                    "prop": "paper1x1",
+                    "x": 3.484375,
+                    "y": 4.4921875,
+                    "rotationDegrees": -112.95409
                 }
             ]
         },
@@ -3925,13 +4331,85 @@
         "map5": {
             "id": "map5",
             "name": "C01_01_The_Mud_Pit",
-            "width": 36,
-            "height": 22,
+            "width": 33,
+            "height": 11,
             "terrain": [
                 {
                     "start": {
-                        "col": 4,
-                        "row": 13
+                        "col": 0,
+                        "row": 0
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 16,
+                        "row": 0
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 21,
+                        "row": 0
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 25,
+                        "row": 0
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 29,
+                        "row": 0
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 0,
+                        "row": 1
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 16,
+                        "row": 1
                     },
                     "length": 2,
                     "horizontal": true,
@@ -3942,8 +4420,347 @@
                 },
                 {
                     "start": {
-                        "col": 6,
-                        "row": 14
+                        "col": 21,
+                        "row": 1
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 25,
+                        "row": 1
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 29,
+                        "row": 1
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 17,
+                        "row": 2
+                    },
+                    "length": 3,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 21,
+                        "row": 2
+                    },
+                    "length": 2,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 24,
+                        "row": 2
+                    },
+                    "length": 3,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 28,
+                        "row": 2
+                    },
+                    "length": 3,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 32,
+                        "row": 2
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 2,
+                        "row": 3
+                    },
+                    "length": 11,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false
+                    }
+                },
+                {
+                    "start": {
+                        "col": 17,
+                        "row": 3
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 26,
+                        "row": 3
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 2,
+                        "row": 4
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false
+                    }
+                },
+                {
+                    "start": {
+                        "col": 12,
+                        "row": 4
+                    },
+                    "length": 3,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false
+                    }
+                },
+                {
+                    "start": {
+                        "col": 2,
+                        "row": 5
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false
+                    }
+                },
+                {
+                    "start": {
+                        "col": 2,
+                        "row": 6
+                    },
+                    "length": 2,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false
+                    }
+                },
+                {
+                    "start": {
+                        "col": 14,
+                        "row": 6
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false
+                    }
+                },
+                {
+                    "start": {
+                        "col": 18,
+                        "row": 6
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 26,
+                        "row": 6
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 3,
+                        "row": 7
+                    },
+                    "length": 3,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false
+                    }
+                },
+                {
+                    "start": {
+                        "col": 12,
+                        "row": 7
+                    },
+                    "length": 3,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false
+                    }
+                },
+                {
+                    "start": {
+                        "col": 18,
+                        "row": 7
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 26,
+                        "row": 7
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 5,
+                        "row": 8
+                    },
+                    "length": 8,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false
+                    }
+                },
+                {
+                    "start": {
+                        "col": 17,
+                        "row": 8
+                    },
+                    "length": 2,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 26,
+                        "row": 8
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 17,
+                        "row": 9
+                    },
+                    "length": 2,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 26,
+                        "row": 9
+                    },
+                    "length": 1,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 0,
+                        "row": 10
+                    },
+                    "length": 2,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 16,
+                        "row": 10
+                    },
+                    "length": 3,
+                    "horizontal": true,
+                    "tile": {
+                        "walkable": false,
+                        "blocksLoS": true
+                    }
+                },
+                {
+                    "start": {
+                        "col": 26,
+                        "row": 10
                     },
                     "length": 1,
                     "horizontal": true,
@@ -3956,31 +4773,10 @@
             "wallEdges": [
                 {
                     "pos": {
-                        "col": 0,
-                        "row": 0
-                    },
-                    "side": "North"
-                },
-                {
-                    "pos": {
-                        "col": 0,
-                        "row": 21
-                    },
-                    "side": "South"
-                },
-                {
-                    "pos": {
                         "col": 1,
                         "row": 0
                     },
                     "side": "North"
-                },
-                {
-                    "pos": {
-                        "col": 1,
-                        "row": 21
-                    },
-                    "side": "South"
                 },
                 {
                     "pos": {
@@ -3992,7 +4788,7 @@
                 {
                     "pos": {
                         "col": 2,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
@@ -4006,7 +4802,7 @@
                 {
                     "pos": {
                         "col": 3,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
@@ -4020,7 +4816,7 @@
                 {
                     "pos": {
                         "col": 4,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
@@ -4034,7 +4830,7 @@
                 {
                     "pos": {
                         "col": 5,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
@@ -4048,7 +4844,7 @@
                 {
                     "pos": {
                         "col": 6,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
@@ -4062,7 +4858,7 @@
                 {
                     "pos": {
                         "col": 7,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
@@ -4076,7 +4872,7 @@
                 {
                     "pos": {
                         "col": 8,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
@@ -4090,7 +4886,7 @@
                 {
                     "pos": {
                         "col": 9,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
@@ -4104,7 +4900,7 @@
                 {
                     "pos": {
                         "col": 10,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
@@ -4118,7 +4914,7 @@
                 {
                     "pos": {
                         "col": 11,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
@@ -4132,7 +4928,7 @@
                 {
                     "pos": {
                         "col": 12,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
@@ -4146,7 +4942,7 @@
                 {
                     "pos": {
                         "col": 13,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
@@ -4160,7 +4956,7 @@
                 {
                     "pos": {
                         "col": 14,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
@@ -4174,21 +4970,7 @@
                 {
                     "pos": {
                         "col": 15,
-                        "row": 21
-                    },
-                    "side": "South"
-                },
-                {
-                    "pos": {
-                        "col": 16,
-                        "row": 0
-                    },
-                    "side": "North"
-                },
-                {
-                    "pos": {
-                        "col": 16,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
@@ -4201,24 +4983,10 @@
                 },
                 {
                     "pos": {
-                        "col": 17,
-                        "row": 21
-                    },
-                    "side": "South"
-                },
-                {
-                    "pos": {
                         "col": 18,
                         "row": 0
                     },
                     "side": "North"
-                },
-                {
-                    "pos": {
-                        "col": 18,
-                        "row": 21
-                    },
-                    "side": "South"
                 },
                 {
                     "pos": {
@@ -4230,7 +4998,7 @@
                 {
                     "pos": {
                         "col": 19,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
@@ -4244,21 +5012,14 @@
                 {
                     "pos": {
                         "col": 20,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
                 {
                     "pos": {
                         "col": 21,
-                        "row": 0
-                    },
-                    "side": "North"
-                },
-                {
-                    "pos": {
-                        "col": 21,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
@@ -4272,7 +5033,7 @@
                 {
                     "pos": {
                         "col": 22,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
@@ -4286,7 +5047,7 @@
                 {
                     "pos": {
                         "col": 23,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
@@ -4300,21 +5061,14 @@
                 {
                     "pos": {
                         "col": 24,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
                 {
                     "pos": {
                         "col": 25,
-                        "row": 0
-                    },
-                    "side": "North"
-                },
-                {
-                    "pos": {
-                        "col": 25,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
@@ -4327,13 +5081,6 @@
                 },
                 {
                     "pos": {
-                        "col": 26,
-                        "row": 21
-                    },
-                    "side": "South"
-                },
-                {
-                    "pos": {
                         "col": 27,
                         "row": 0
                     },
@@ -4342,7 +5089,7 @@
                 {
                     "pos": {
                         "col": 27,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
@@ -4356,21 +5103,14 @@
                 {
                     "pos": {
                         "col": 28,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
                 {
                     "pos": {
                         "col": 29,
-                        "row": 0
-                    },
-                    "side": "North"
-                },
-                {
-                    "pos": {
-                        "col": 29,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
@@ -4384,7 +5124,7 @@
                 {
                     "pos": {
                         "col": 30,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
@@ -4398,7 +5138,7 @@
                 {
                     "pos": {
                         "col": 31,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
@@ -4412,76 +5152,20 @@
                 {
                     "pos": {
                         "col": 32,
-                        "row": 21
+                        "row": 10
                     },
                     "side": "South"
                 },
                 {
                     "pos": {
-                        "col": 33,
-                        "row": 0
-                    },
-                    "side": "North"
-                },
-                {
-                    "pos": {
-                        "col": 33,
-                        "row": 21
-                    },
-                    "side": "South"
-                },
-                {
-                    "pos": {
-                        "col": 34,
-                        "row": 0
-                    },
-                    "side": "North"
-                },
-                {
-                    "pos": {
-                        "col": 34,
-                        "row": 21
-                    },
-                    "side": "South"
-                },
-                {
-                    "pos": {
-                        "col": 35,
-                        "row": 0
-                    },
-                    "side": "North"
-                },
-                {
-                    "pos": {
-                        "col": 35,
-                        "row": 21
-                    },
-                    "side": "South"
-                },
-                {
-                    "pos": {
-                        "col": 0,
-                        "row": 0
-                    },
-                    "side": "West"
-                },
-                {
-                    "pos": {
-                        "col": 35,
+                        "col": 32,
                         "row": 0
                     },
                     "side": "East"
                 },
                 {
                     "pos": {
-                        "col": 0,
-                        "row": 1
-                    },
-                    "side": "West"
-                },
-                {
-                    "pos": {
-                        "col": 35,
+                        "col": 32,
                         "row": 1
                     },
                     "side": "East"
@@ -4495,13 +5179,6 @@
                 },
                 {
                     "pos": {
-                        "col": 35,
-                        "row": 2
-                    },
-                    "side": "East"
-                },
-                {
-                    "pos": {
                         "col": 0,
                         "row": 3
                     },
@@ -4509,7 +5186,7 @@
                 },
                 {
                     "pos": {
-                        "col": 35,
+                        "col": 32,
                         "row": 3
                     },
                     "side": "East"
@@ -4523,7 +5200,7 @@
                 },
                 {
                     "pos": {
-                        "col": 35,
+                        "col": 32,
                         "row": 4
                     },
                     "side": "East"
@@ -4537,7 +5214,7 @@
                 },
                 {
                     "pos": {
-                        "col": 35,
+                        "col": 32,
                         "row": 5
                     },
                     "side": "East"
@@ -4551,7 +5228,7 @@
                 },
                 {
                     "pos": {
-                        "col": 35,
+                        "col": 32,
                         "row": 6
                     },
                     "side": "East"
@@ -4565,7 +5242,7 @@
                 },
                 {
                     "pos": {
-                        "col": 35,
+                        "col": 32,
                         "row": 7
                     },
                     "side": "East"
@@ -4579,7 +5256,7 @@
                 },
                 {
                     "pos": {
-                        "col": 35,
+                        "col": 32,
                         "row": 8
                     },
                     "side": "East"
@@ -4593,188 +5270,369 @@
                 },
                 {
                     "pos": {
-                        "col": 35,
+                        "col": 32,
                         "row": 9
                     },
                     "side": "East"
                 },
                 {
                     "pos": {
-                        "col": 0,
+                        "col": 32,
                         "row": 10
-                    },
-                    "side": "West"
-                },
-                {
-                    "pos": {
-                        "col": 35,
-                        "row": 10
-                    },
-                    "side": "East"
-                },
-                {
-                    "pos": {
-                        "col": 0,
-                        "row": 11
-                    },
-                    "side": "West"
-                },
-                {
-                    "pos": {
-                        "col": 35,
-                        "row": 11
-                    },
-                    "side": "East"
-                },
-                {
-                    "pos": {
-                        "col": 0,
-                        "row": 12
-                    },
-                    "side": "West"
-                },
-                {
-                    "pos": {
-                        "col": 35,
-                        "row": 12
-                    },
-                    "side": "East"
-                },
-                {
-                    "pos": {
-                        "col": 0,
-                        "row": 13
-                    },
-                    "side": "West"
-                },
-                {
-                    "pos": {
-                        "col": 35,
-                        "row": 13
-                    },
-                    "side": "East"
-                },
-                {
-                    "pos": {
-                        "col": 0,
-                        "row": 14
-                    },
-                    "side": "West"
-                },
-                {
-                    "pos": {
-                        "col": 35,
-                        "row": 14
-                    },
-                    "side": "East"
-                },
-                {
-                    "pos": {
-                        "col": 0,
-                        "row": 15
-                    },
-                    "side": "West"
-                },
-                {
-                    "pos": {
-                        "col": 35,
-                        "row": 15
-                    },
-                    "side": "East"
-                },
-                {
-                    "pos": {
-                        "col": 0,
-                        "row": 16
-                    },
-                    "side": "West"
-                },
-                {
-                    "pos": {
-                        "col": 35,
-                        "row": 16
-                    },
-                    "side": "East"
-                },
-                {
-                    "pos": {
-                        "col": 0,
-                        "row": 17
-                    },
-                    "side": "West"
-                },
-                {
-                    "pos": {
-                        "col": 35,
-                        "row": 17
-                    },
-                    "side": "East"
-                },
-                {
-                    "pos": {
-                        "col": 0,
-                        "row": 18
-                    },
-                    "side": "West"
-                },
-                {
-                    "pos": {
-                        "col": 35,
-                        "row": 18
-                    },
-                    "side": "East"
-                },
-                {
-                    "pos": {
-                        "col": 0,
-                        "row": 19
-                    },
-                    "side": "West"
-                },
-                {
-                    "pos": {
-                        "col": 35,
-                        "row": 19
-                    },
-                    "side": "East"
-                },
-                {
-                    "pos": {
-                        "col": 0,
-                        "row": 20
-                    },
-                    "side": "West"
-                },
-                {
-                    "pos": {
-                        "col": 35,
-                        "row": 20
-                    },
-                    "side": "East"
-                },
-                {
-                    "pos": {
-                        "col": 0,
-                        "row": 21
-                    },
-                    "side": "West"
-                },
-                {
-                    "pos": {
-                        "col": 35,
-                        "row": 21
                     },
                     "side": "East"
                 }
             ],
+            "spawns": [
+                {
+                    "role": "Party",
+                    "tiles": [
+                        {
+                            "col": 3,
+                            "row": 5
+                        }
+                    ]
+                },
+                {
+                    "role": "Enemy",
+                    "tiles": [
+                        {
+                            "col": 11,
+                            "row": 7
+                        },
+                        {
+                            "col": 5,
+                            "row": 1
+                        },
+                        {
+                            "col": 4,
+                            "row": 10
+                        },
+                        {
+                            "col": 23,
+                            "row": 0
+                        },
+                        {
+                            "col": 28,
+                            "row": 8
+                        },
+                        {
+                            "col": 29,
+                            "row": 7
+                        },
+                        {
+                            "col": 31,
+                            "row": 9
+                        }
+                    ]
+                },
+                {
+                    "role": "Boss",
+                    "tiles": [
+                        {
+                            "col": 27,
+                            "row": 0
+                        }
+                    ]
+                },
+                {
+                    "role": "Elite",
+                    "tiles": [
+                        {
+                            "col": 7,
+                            "row": 4
+                        },
+                        {
+                            "col": 31,
+                            "row": 0
+                        }
+                    ]
+                },
+                {
+                    "role": "LootCommon",
+                    "tiles": [
+                        {
+                            "col": 24,
+                            "row": 0
+                        },
+                        {
+                            "col": 28,
+                            "row": 0
+                        },
+                        {
+                            "col": 32,
+                            "row": 0
+                        }
+                    ]
+                },
+                {
+                    "role": "LootRare",
+                    "tiles": [
+                        {
+                            "col": 30,
+                            "row": 10
+                        }
+                    ]
+                }
+            ],
+            "wallStyle": "Background",
+            "backgroundMarginTiles": 3,
+            "triggers": [
+                {
+                    "id": "f8e6b0e7-1aff-44ed-810e-02cdcd0be86d",
+                    "at": {
+                        "col": 26,
+                        "row": 4
+                    },
+                    "effects": [
+                        {
+                            "type": "openGate",
+                            "gate": "b4eef51c-29fb-4da8-8f5d-a2779c6d28a1"
+                        },
+                        {
+                            "type": "openGate",
+                            "gate": "50b62228-184b-41c8-be40-c66229717a8a"
+                        },
+                        {
+                            "type": "openGate",
+                            "gate": "6ada1329-0e3e-4056-8c8d-9f46ed6131a6"
+                        }
+                    ]
+                }
+            ],
+            "gates": [
+                {
+                    "id": "b4eef51c-29fb-4da8-8f5d-a2779c6d28a1",
+                    "edges": [
+                        {
+                            "pos": {
+                                "col": 23,
+                                "row": 3
+                            },
+                            "side": "North"
+                        }
+                    ]
+                },
+                {
+                    "id": "50b62228-184b-41c8-be40-c66229717a8a",
+                    "edges": [
+                        {
+                            "pos": {
+                                "col": 27,
+                                "row": 2
+                            },
+                            "side": "South"
+                        }
+                    ]
+                },
+                {
+                    "id": "6ada1329-0e3e-4056-8c8d-9f46ed6131a6",
+                    "edges": [
+                        {
+                            "pos": {
+                                "col": 31,
+                                "row": 2
+                            },
+                            "side": "South"
+                        }
+                    ]
+                }
+            ],
             "decorations": [
                 {
-                    "id": "9d458f32-e30d-4941-91e7-51e229268771",
+                    "id": "fb8734f6-27ef-49b9-ac20-5113236988dd",
                     "prop": "pit",
-                    "x": 10.063009,
-                    "y": 10.89876,
-                    "rotationDegrees": 2.202598,
-                    "scale": 2.0
+                    "x": 8.28125,
+                    "y": 5.75,
+                    "rotationDegrees": 8.275892,
+                    "scale": 1.5
+                },
+                {
+                    "id": "e6928523-341a-4096-bdd5-89c311a05d9e",
+                    "prop": "rug2-1x1",
+                    "x": 26.53125,
+                    "y": 4.625
+                },
+                {
+                    "id": "e6615d86-2fba-4e64-98a7-31bb4b193ee9",
+                    "prop": "campfire1x1",
+                    "x": 20.21875,
+                    "y": 9.9375
+                },
+                {
+                    "id": "7ca0327d-92dd-4185-94a3-9610359b5b62",
+                    "prop": "bed1x2",
+                    "x": 18.09375,
+                    "y": 0.5,
+                    "rotationDegrees": -91.19349
+                },
+                {
+                    "id": "76e6cab8-9010-4151-a3f2-17dc92d1a301",
+                    "prop": "bed1x2",
+                    "x": 22.5625,
+                    "y": 1.1875
+                },
+                {
+                    "id": "4ad4113a-b0f4-42d3-a73e-53b6a1dd9939",
+                    "prop": "bed1x2",
+                    "x": 26.5625,
+                    "y": 1.1875
+                },
+                {
+                    "id": "c3a15ff3-5ec7-40bc-8088-7de543a3e34d",
+                    "prop": "Chair1x1",
+                    "x": 20.53125,
+                    "y": 0.4375
+                },
+                {
+                    "id": "752347dd-cb43-488c-90d7-ec1614cd08e1",
+                    "prop": "Chair1x1",
+                    "x": 24.6875,
+                    "y": 1.65625,
+                    "rotationDegrees": 105.64225
+                },
+                {
+                    "id": "91223750-fdef-4b60-aecf-ad587492ab47",
+                    "prop": "Chair1x1",
+                    "x": 28.625,
+                    "y": 1.65625,
+                    "rotationDegrees": 137.43665
+                },
+                {
+                    "id": "8686fe0f-9126-465d-81d9-0b4c74b67d97",
+                    "prop": "Chair1x1",
+                    "x": 19.46875,
+                    "y": 10.65625,
+                    "rotationDegrees": -139.39871
+                },
+                {
+                    "id": "1e3c8b02-973c-4fbd-a408-663814c04708",
+                    "prop": "Chair1x1",
+                    "x": 19.5,
+                    "y": 8.875,
+                    "rotationDegrees": -62.354023
+                },
+                {
+                    "id": "56c81a4f-477e-4cdd-a487-ada9ed802a9f",
+                    "prop": "Chair1x1",
+                    "x": 21.1875,
+                    "y": 10.4375,
+                    "rotationDegrees": 134.62552
+                },
+                {
+                    "id": "30902cc7-aafb-491c-8da8-3586e3ad9824",
+                    "prop": "dresser1x1",
+                    "x": 29.46875,
+                    "y": 3.5
+                },
+                {
+                    "id": "a20e8610-8aa1-4c2c-b2e8-c9effde5b213",
+                    "prop": "dresser1x1",
+                    "x": 30.4375,
+                    "y": 0.46875,
+                    "rotationDegrees": -91.21887
+                },
+                {
+                    "id": "51da8b3b-0bbe-4f88-92fc-09c1a9e12d7a",
+                    "prop": "dresser1x1",
+                    "x": 30.5,
+                    "y": 1.4375,
+                    "rotationDegrees": -94.53777
+                },
+                {
+                    "id": "b22ecb3b-3acc-4224-909c-c1e501e66cbb",
+                    "prop": "crack-1x1",
+                    "x": 9.96875,
+                    "y": 7.0
+                },
+                {
+                    "id": "c17b8c5a-ad40-43ea-943d-579de398a977",
+                    "prop": "crack-1x1",
+                    "x": 5.0,
+                    "y": 4.96875
+                },
+                {
+                    "id": "d6cfb052-5d1a-4318-9485-5d9d52598dea",
+                    "prop": "crack-1x1",
+                    "x": 28.53125,
+                    "y": 9.59375
+                },
+                {
+                    "id": "7f5999b1-2c26-4ab4-ac87-86270c6136a2",
+                    "prop": "rug4-2x2",
+                    "x": 31.46875,
+                    "y": 7.53125
+                },
+                {
+                    "id": "90f409b4-09fc-418e-9604-f49ce22c945b",
+                    "prop": "rug4-2x2",
+                    "x": 28.75,
+                    "y": 7.59375
+                },
+                {
+                    "id": "0f861ce3-14be-4ae6-9f61-04c7168bfbf9",
+                    "prop": "table1x1",
+                    "x": 28.6875,
+                    "y": 7.59375
+                },
+                {
+                    "id": "d8135680-943e-400e-9eae-1b986fa67e97",
+                    "prop": "table1x1",
+                    "x": 31.5,
+                    "y": 7.5
+                },
+                {
+                    "id": "6d9250f4-dfb7-4944-aaa6-b5fed22f3b2f",
+                    "prop": "toilet1x1",
+                    "x": 18.46875,
+                    "y": 1.625,
+                    "rotationDegrees": -84.289406
+                },
+                {
+                    "id": "1981b11b-a29b-43ef-a26b-1cf82b0c6325",
+                    "prop": "Chair1x1",
+                    "x": 28.71875,
+                    "y": 6.53125
+                },
+                {
+                    "id": "60fdf07b-5598-43e9-b244-a4d92726ac0f",
+                    "prop": "Chair1x1",
+                    "x": 29.625,
+                    "y": 7.65625,
+                    "rotationDegrees": 97.35238
+                },
+                {
+                    "id": "9f01a94a-7a27-4597-8306-edb122de3b75",
+                    "prop": "Chair1x1",
+                    "x": 28.625,
+                    "y": 8.625,
+                    "rotationDegrees": -178.95836
+                },
+                {
+                    "id": "e8c08ac1-2cab-4d52-8191-9e2a73728d85",
+                    "prop": "Chair1x1",
+                    "x": 27.78125,
+                    "y": 7.59375,
+                    "rotationDegrees": -91.21887
+                },
+                {
+                    "id": "6b462c75-827d-43a4-ab79-715899606908",
+                    "prop": "Chair1x1",
+                    "x": 31.5625,
+                    "y": 6.4375
+                },
+                {
+                    "id": "c5dd4928-2183-468f-981a-724999a1c02f",
+                    "prop": "Chair1x1",
+                    "x": 31.53125,
+                    "y": 9.125,
+                    "rotationDegrees": 179.11177
+                },
+                {
+                    "id": "8ee56a17-bbec-4fa1-a257-19ef9cce58b4",
+                    "prop": "treasurepile2x2",
+                    "x": 24.96875,
+                    "y": 9.9375
                 }
             ]
         }
@@ -4787,7 +5645,10 @@
             "enemies": [
                 {
                     "archetype": "archetype2",
-                    "count": 2
+                    "count": 10
+                },
+                {
+                    "archetype": "archetype3"
                 }
             ],
             "scaling": {
@@ -4864,6 +5725,42 @@
                     "count": 2
                 }
             ]
+        },
+        "encounter5": {
+            "id": "encounter5",
+            "name": "The Mud Pit",
+            "mapId": "map5",
+            "enemies": [
+                {
+                    "archetype": "archetype2",
+                    "count": 4
+                },
+                {
+                    "archetype": "archetype4",
+                    "role": "Elite",
+                    "count": 2
+                },
+                {
+                    "archetype": "archetype3",
+                    "role": "Boss"
+                }
+            ],
+            "scaling": {
+                "extraEnemiesPerPartySize": 1
+            },
+            "goldMin": 10,
+            "goldMax": 20,
+            "lootSpawns": [
+                {
+                    "loot": "loot1",
+                    "role": "LootCommon",
+                    "count": 2
+                },
+                {
+                    "loot": "loot1",
+                    "role": "LootRare"
+                }
+            ]
         }
     },
     "aiProfiles": {
@@ -4873,25 +5770,39 @@
             "tiers": [
                 {
                     "condition": {
-                        "type": "enemyCountInRange",
-                        "range": 5,
-                        "atLeast": 2
-                    },
-                    "goal": {
-                        "type": "useAction",
-                        "category": "Damage",
-                        "targetPreference": "Farthest"
-                    }
-                },
-                {
-                    "condition": {
                         "type": "always"
                     },
                     "goal": {
                         "type": "approach"
                     }
+                },
+                {
+                    "condition": {
+                        "type": "anyEnemyHasStatus",
+                        "status": "status1"
+                    },
+                    "goal": {
+                        "type": "useAction",
+                        "category": "Damage",
+                        "targetPreference": "Nearest",
+                        "targetRelation": "EnemyOnly",
+                        "actionId": "action4"
+                    }
+                },
+                {
+                    "condition": {
+                        "type": "enemyCountInRange",
+                        "range": 1,
+                        "atLeast": 1
+                    },
+                    "goal": {
+                        "type": "useAction",
+                        "targetPreference": "Nearest",
+                        "targetRelation": "EnemyOnly"
+                    }
                 }
-            ]
+            ],
+            "multiActionTurn": true
         },
         "profile2": {
             "id": "profile2",
@@ -4900,12 +5811,57 @@
                 {
                     "condition": {
                         "type": "enemyCountInRange",
-                        "range": 3,
-                        "atLeast": 2
+                        "range": 6,
+                        "atLeast": 1
                     },
                     "goal": {
                         "type": "useAction",
-                        "targetPreference": "LowestHpPercent"
+                        "category": "Damage",
+                        "targetPreference": "LowestHpPercent",
+                        "targetRelation": "EnemyOnly",
+                        "actionId": "action9"
+                    }
+                },
+                {
+                    "condition": {
+                        "type": "enemyCountInRange",
+                        "range": 2,
+                        "atLeast": 1
+                    },
+                    "goal": {
+                        "type": "retreat"
+                    }
+                }
+            ],
+            "multiActionTurn": true
+        },
+        "profile3": {
+            "id": "profile3",
+            "name": "Brute Melee",
+            "tiers": [
+                {
+                    "condition": {
+                        "type": "enemyCountInRange",
+                        "range": 2,
+                        "atLeast": 1
+                    },
+                    "goal": {
+                        "type": "useAction",
+                        "targetPreference": "LowestHpPercent",
+                        "actionId": "action4"
+                    }
+                },
+                {
+                    "condition": {
+                        "type": "not",
+                        "condition": {
+                            "type": "enemyCountInRange",
+                            "range": 2,
+                            "atLeast": 1
+                        }
+                    },
+                    "goal": {
+                        "type": "approach"
                     }
                 }
             ]
@@ -4976,21 +5932,21 @@
     "encounterPools": [
         {
             "act": 1,
-            "kind": "Combat",
+            "tier": "Normal",
             "entries": [
                 "encounter1"
             ]
         },
         {
             "act": 1,
-            "kind": "Combat",
+            "tier": "Normal",
             "entries": [
                 "encounter2"
             ]
         },
         {
             "act": 1,
-            "kind": "Boss",
+            "tier": "Boss",
             "entries": [
                 "encounter4"
             ]
@@ -5030,345 +5986,3573 @@
     "props": {
         "Chair1x1": {
             "id": "Chair1x1",
-            "name": "Chair1x1"
+            "name": "Chair1x1",
+            "tags": [
+                "furniture"
+            ]
         },
         "Pit1x1": {
             "id": "Pit1x1",
-            "name": "Pit1x1"
+            "name": "Pit1x1",
+            "tags": [
+                "hazard",
+                "scene"
+            ]
         },
         "Pitcircle1x1": {
             "id": "Pitcircle1x1",
-            "name": "Pitcircle1x1"
+            "name": "Pitcircle1x1",
+            "tags": [
+                "hazard",
+                "scene"
+            ]
         },
         "TableCircle1x1": {
             "id": "TableCircle1x1",
-            "name": "TableCircle1x1"
+            "name": "TableCircle1x1",
+            "tags": [
+                "furniture"
+            ]
         },
         "arrow1x1": {
             "id": "arrow1x1",
-            "name": "arrow1x1"
+            "name": "arrow1x1",
+            "tags": [
+                "weapon",
+                "clutter"
+            ]
         },
         "barrel1x1": {
             "id": "barrel1x1",
-            "name": "barrel1x1"
+            "name": "barrel1x1",
+            "tags": [
+                "storage",
+                "clutter"
+            ]
         },
         "barreltwo1x1": {
             "id": "barreltwo1x1",
-            "name": "barreltwo1x1"
+            "name": "barreltwo1x1",
+            "tags": [
+                "storage",
+                "clutter"
+            ]
         },
         "bath1x2": {
             "id": "bath1x2",
             "name": "bath1x2",
+            "tags": [
+                "furniture"
+            ],
             "footprintTilesH": 2
         },
         "bed1x2": {
             "id": "bed1x2",
             "name": "bed1x2",
+            "tags": [
+                "furniture"
+            ],
             "footprintTilesH": 2
         },
         "beddouble2x2": {
             "id": "beddouble2x2",
             "name": "beddouble2x2",
+            "tags": [
+                "furniture"
+            ],
             "footprintTilesW": 2,
             "footprintTilesH": 2
         },
         "bedtwo1x2": {
             "id": "bedtwo1x2",
             "name": "bedtwo1x2",
+            "tags": [
+                "furniture"
+            ],
             "footprintTilesH": 2
         },
         "bedtwodouble2x2": {
             "id": "bedtwodouble2x2",
             "name": "bedtwodouble2x2",
+            "tags": [
+                "furniture"
+            ],
             "footprintTilesW": 2,
             "footprintTilesH": 2
         },
         "blackdot-1x1": {
             "id": "blackdot-1x1",
-            "name": "blackdot-1x1"
+            "name": "blackdot-1x1",
+            "tags": [
+                "marker"
+            ]
         },
         "book1x1": {
             "id": "book1x1",
-            "name": "book1x1"
+            "name": "book1x1",
+            "tags": [
+                "clutter"
+            ]
         },
         "bookcase1x1": {
             "id": "bookcase1x1",
-            "name": "bookcase1x1"
+            "name": "bookcase1x1",
+            "tags": [
+                "furniture",
+                "storage"
+            ]
         },
         "booktwo1x1": {
             "id": "booktwo1x1",
-            "name": "booktwo1x1"
+            "name": "booktwo1x1",
+            "tags": [
+                "clutter"
+            ]
         },
         "bow-1x1": {
             "id": "bow-1x1",
-            "name": "bow-1x1"
+            "name": "bow-1x1",
+            "tags": [
+                "weapon"
+            ]
         },
         "campfire1x1": {
             "id": "campfire1x1",
-            "name": "campfire1x1"
+            "name": "campfire1x1",
+            "tags": [
+                "camp",
+                "hazard"
+            ]
         },
         "campfiretwo1x1": {
             "id": "campfiretwo1x1",
-            "name": "campfiretwo1x1"
+            "name": "campfiretwo1x1",
+            "tags": [
+                "camp",
+                "hazard"
+            ]
         },
         "chest1x1": {
             "id": "chest1x1",
-            "name": "chest1x1"
+            "name": "chest1x1",
+            "tags": [
+                "storage",
+                "treasure"
+            ]
         },
         "chesttwo1x1": {
             "id": "chesttwo1x1",
-            "name": "chesttwo1x1"
+            "name": "chesttwo1x1",
+            "tags": [
+                "storage",
+                "treasure"
+            ]
         },
         "crack-1x1": {
             "id": "crack-1x1",
-            "name": "crack-1x1"
+            "name": "crack-1x1",
+            "tags": [
+                "hazard",
+                "scene"
+            ]
         },
         "crack-2x2": {
             "id": "crack-2x2",
             "name": "crack-2x2",
+            "tags": [
+                "hazard",
+                "scene"
+            ],
             "footprintTilesW": 2,
             "footprintTilesH": 2
         },
         "crate1x1": {
             "id": "crate1x1",
-            "name": "crate1x1"
+            "name": "crate1x1",
+            "tags": [
+                "storage",
+                "clutter"
+            ]
         },
         "cratetwo1x1": {
             "id": "cratetwo1x1",
-            "name": "cratetwo1x1"
+            "name": "cratetwo1x1",
+            "tags": [
+                "storage",
+                "clutter"
+            ]
         },
         "door1x1": {
             "id": "door1x1",
-            "name": "door1x1"
+            "name": "door1x1",
+            "tags": [
+                "structure"
+            ]
         },
         "doorflip1x1": {
             "id": "doorflip1x1",
-            "name": "doorflip1x1"
+            "name": "doorflip1x1",
+            "tags": [
+                "structure"
+            ]
         },
         "doortransparent1x1": {
             "id": "doortransparent1x1",
-            "name": "doortransparent1x1"
+            "name": "doortransparent1x1",
+            "tags": [
+                "structure"
+            ]
         },
         "doortransparentflip.1x1": {
             "id": "doortransparentflip.1x1",
-            "name": "doortransparentflip.1x1"
+            "name": "doortransparentflip.1x1",
+            "tags": [
+                "structure"
+            ]
         },
         "dresser1x1": {
             "id": "dresser1x1",
-            "name": "dresser1x1"
+            "name": "dresser1x1",
+            "tags": [
+                "furniture",
+                "storage"
+            ]
         },
         "effectsBlacksquare1x1": {
             "id": "effectsBlacksquare1x1",
-            "name": "effectsBlacksquare1x1"
+            "name": "effectsBlacksquare1x1",
+            "tags": [
+                "marker"
+            ]
         },
         "effectswhitesquare1x1": {
             "id": "effectswhitesquare1x1",
-            "name": "effectswhitesquare1x1"
+            "name": "effectswhitesquare1x1",
+            "tags": [
+                "marker"
+            ]
         },
         "goopblood-2x2": {
             "id": "goopblood-2x2",
             "name": "goopblood-2x2",
+            "tags": [
+                "hazard",
+                "scene"
+            ],
             "footprintTilesW": 2,
             "footprintTilesH": 2
         },
         "hay1x1": {
             "id": "hay1x1",
-            "name": "hay1x1"
+            "name": "hay1x1",
+            "tags": [
+                "camp",
+                "clutter"
+            ]
         },
         "hay2x2": {
             "id": "hay2x2",
             "name": "hay2x2",
+            "tags": [
+                "camp",
+                "clutter"
+            ],
             "footprintTilesW": 2,
             "footprintTilesH": 2
         },
         "opencrate1x1": {
             "id": "opencrate1x1",
-            "name": "opencrate1x1"
+            "name": "opencrate1x1",
+            "tags": [
+                "storage",
+                "clutter"
+            ]
         },
         "paper-pile1x1": {
             "id": "paper-pile1x1",
-            "name": "paper-pile1x1"
+            "name": "paper-pile1x1",
+            "tags": [
+                "clutter"
+            ]
         },
         "paper1x1": {
             "id": "paper1x1",
-            "name": "paper1x1"
+            "name": "paper1x1",
+            "tags": [
+                "clutter"
+            ]
         },
         "porticullis-1x1": {
             "id": "porticullis-1x1",
-            "name": "porticullis-1x1"
+            "name": "porticullis-1x1",
+            "tags": [
+                "structure"
+            ]
         },
         "pot1x1": {
             "id": "pot1x1",
-            "name": "pot1x1"
+            "name": "pot1x1",
+            "tags": [
+                "clutter"
+            ]
         },
         "potplant1x1": {
             "id": "potplant1x1",
-            "name": "potplant1x1"
+            "name": "potplant1x1",
+            "tags": [
+                "clutter",
+                "furniture"
+            ]
         },
         "potplanttwo1x1": {
             "id": "potplanttwo1x1",
-            "name": "potplanttwo1x1"
+            "name": "potplanttwo1x1",
+            "tags": [
+                "clutter",
+                "furniture"
+            ]
         },
         "rug-1x1": {
             "id": "rug-1x1",
-            "name": "rug-1x1"
+            "name": "rug-1x1",
+            "tags": [
+                "rug",
+                "furniture"
+            ]
         },
         "rug-2x2": {
             "id": "rug-2x2",
             "name": "rug-2x2",
+            "tags": [
+                "rug",
+                "furniture"
+            ],
             "footprintTilesW": 2,
             "footprintTilesH": 2
         },
         "rug2-1x1": {
             "id": "rug2-1x1",
-            "name": "rug2-1x1"
+            "name": "rug2-1x1",
+            "tags": [
+                "rug",
+                "furniture"
+            ]
         },
         "rug2-2x2": {
             "id": "rug2-2x2",
             "name": "rug2-2x2",
+            "tags": [
+                "rug",
+                "furniture"
+            ],
             "footprintTilesW": 2,
             "footprintTilesH": 2
         },
         "rug3-1x1": {
             "id": "rug3-1x1",
-            "name": "rug3-1x1"
+            "name": "rug3-1x1",
+            "tags": [
+                "rug",
+                "furniture"
+            ]
         },
         "rug3-2x2": {
             "id": "rug3-2x2",
             "name": "rug3-2x2",
+            "tags": [
+                "rug",
+                "furniture"
+            ],
             "footprintTilesW": 2,
             "footprintTilesH": 2
         },
         "rug4-1x1": {
             "id": "rug4-1x1",
-            "name": "rug4-1x1"
+            "name": "rug4-1x1",
+            "tags": [
+                "rug",
+                "furniture"
+            ]
         },
         "rug4-2x2": {
             "id": "rug4-2x2",
             "name": "rug4-2x2",
+            "tags": [
+                "rug",
+                "furniture"
+            ],
             "footprintTilesW": 2,
             "footprintTilesH": 2
         },
         "sack1x1": {
             "id": "sack1x1",
-            "name": "sack1x1"
+            "name": "sack1x1",
+            "tags": [
+                "storage",
+                "clutter"
+            ]
         },
         "sacktwo1x1": {
             "id": "sacktwo1x1",
-            "name": "sacktwo1x1"
+            "name": "sacktwo1x1",
+            "tags": [
+                "storage",
+                "clutter"
+            ]
         },
         "shelf1x1": {
             "id": "shelf1x1",
-            "name": "shelf1x1"
+            "name": "shelf1x1",
+            "tags": [
+                "furniture",
+                "storage"
+            ]
         },
         "shield-1x1": {
             "id": "shield-1x1",
-            "name": "shield-1x1"
+            "name": "shield-1x1",
+            "tags": [
+                "weapon"
+            ]
         },
         "shield2-1x1": {
             "id": "shield2-1x1",
-            "name": "shield2-1x1"
+            "name": "shield2-1x1",
+            "tags": [
+                "weapon"
+            ]
         },
         "silohoutte-1x1": {
             "id": "silohoutte-1x1",
-            "name": "silohoutte-1x1"
+            "name": "silohoutte-1x1",
+            "tags": [
+                "marker"
+            ]
         },
         "silohoutte2-1x1": {
             "id": "silohoutte2-1x1",
-            "name": "silohoutte2-1x1"
+            "name": "silohoutte2-1x1",
+            "tags": [
+                "marker"
+            ]
         },
         "staff-1x1": {
             "id": "staff-1x1",
-            "name": "staff-1x1"
+            "name": "staff-1x1",
+            "tags": [
+                "weapon"
+            ]
         },
         "stairs1x1": {
             "id": "stairs1x1",
-            "name": "stairs1x1"
+            "name": "stairs1x1",
+            "tags": [
+                "structure"
+            ]
         },
         "stairspiral-1x1": {
             "id": "stairspiral-1x1",
-            "name": "stairspiral-1x1"
+            "name": "stairspiral-1x1",
+            "tags": [
+                "structure"
+            ]
         },
         "stairspiral2-1x1": {
             "id": "stairspiral2-1x1",
-            "name": "stairspiral2-1x1"
+            "name": "stairspiral2-1x1",
+            "tags": [
+                "structure"
+            ]
         },
         "star-2x2": {
             "id": "star-2x2",
             "name": "star-2x2",
+            "tags": [
+                "marker"
+            ],
             "footprintTilesW": 2,
             "footprintTilesH": 2
         },
         "sword-1x1": {
             "id": "sword-1x1",
-            "name": "sword-1x1"
+            "name": "sword-1x1",
+            "tags": [
+                "weapon"
+            ]
         },
         "table1x1": {
             "id": "table1x1",
-            "name": "table1x1"
+            "name": "table1x1",
+            "tags": [
+                "furniture"
+            ]
         },
         "table1x2-rough": {
             "id": "table1x2-rough",
             "name": "table1x2-rough",
+            "tags": [
+                "furniture"
+            ],
             "footprintTilesH": 2
         },
         "table1x2": {
             "id": "table1x2",
             "name": "table1x2",
+            "tags": [
+                "furniture"
+            ],
             "footprintTilesH": 2
         },
         "tableCircleRough1x1": {
             "id": "tableCircleRough1x1",
-            "name": "tableCircleRough1x1"
+            "name": "tableCircleRough1x1",
+            "tags": [
+                "furniture"
+            ]
         },
         "tableCircleRough2x2": {
             "id": "tableCircleRough2x2",
             "name": "tableCircleRough2x2",
+            "tags": [
+                "furniture"
+            ],
             "footprintTilesW": 2,
             "footprintTilesH": 2
         },
         "tableRough1x1": {
             "id": "tableRough1x1",
-            "name": "tableRough1x1"
+            "name": "tableRough1x1",
+            "tags": [
+                "furniture"
+            ]
         },
         "toilet1x1": {
             "id": "toilet1x1",
-            "name": "toilet1x1"
+            "name": "toilet1x1",
+            "tags": [
+                "furniture"
+            ]
         },
         "treasurepile1x1": {
             "id": "treasurepile1x1",
-            "name": "treasurepile1x1"
+            "name": "treasurepile1x1",
+            "tags": [
+                "treasure"
+            ]
         },
         "treasurepile2x2": {
             "id": "treasurepile2x2",
             "name": "treasurepile2x2",
+            "tags": [
+                "treasure"
+            ],
             "footprintTilesW": 2,
             "footprintTilesH": 2
         },
         "window1x1": {
             "id": "window1x1",
-            "name": "window1x1"
+            "name": "window1x1",
+            "tags": [
+                "structure"
+            ]
         },
         "windowtwo1x1": {
             "id": "windowtwo1x1",
-            "name": "windowtwo1x1"
+            "name": "windowtwo1x1",
+            "tags": [
+                "structure"
+            ]
         },
         "chest_closed": {
             "id": "chest_closed",
-            "name": "chest_closed"
+            "name": "chest_closed",
+            "tags": [
+                "storage",
+                "treasure"
+            ]
         },
         "chest_open": {
             "id": "chest_open",
-            "name": "chest_open"
+            "name": "chest_open",
+            "tags": [
+                "storage",
+                "treasure"
+            ]
         },
         "pit": {
             "id": "pit",
             "name": "pit",
             "tags": [
-                "Scene"
+                "scene",
+                "hazard"
             ],
             "footprintTilesW": 9,
             "footprintTilesH": 5
+        },
+        "DecorAlchemistsLab00": {
+            "id": "DecorAlchemistsLab00",
+            "name": "Alchemists Lab 00",
+            "tags": [
+                "craft",
+                "decor",
+                "magic",
+                "overworld"
+            ]
+        },
+        "DecorArcheryRange00": {
+            "id": "DecorArcheryRange00",
+            "name": "Archery Range 00",
+            "tags": [
+                "decor",
+                "military",
+                "overworld"
+            ]
+        },
+        "DecorBanditCamp00": {
+            "id": "DecorBanditCamp00",
+            "name": "Bandit Camp 00",
+            "tags": [
+                "bandit",
+                "camp",
+                "decor",
+                "overworld"
+            ]
+        },
+        "DecorBarn00": {
+            "id": "DecorBarn00",
+            "name": "Barn 00",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorBarnWood00": {
+            "id": "DecorBarnWood00",
+            "name": "Barn Wood 00",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld",
+                "wooden"
+            ]
+        },
+        "DecorBarracks00": {
+            "id": "DecorBarracks00",
+            "name": "Barracks 00",
+            "tags": [
+                "decor",
+                "fortification",
+                "military",
+                "overworld"
+            ]
+        },
+        "DecorBarrels00": {
+            "id": "DecorBarrels00",
+            "name": "Barrels 00",
+            "tags": [
+                "decor",
+                "overworld",
+                "resource"
+            ]
+        },
+        "DecorBarrels01": {
+            "id": "DecorBarrels01",
+            "name": "Barrels 01",
+            "tags": [
+                "decor",
+                "overworld",
+                "resource"
+            ]
+        },
+        "DecorBarrow00": {
+            "id": "DecorBarrow00",
+            "name": "Barrow 00",
+            "tags": [
+                "ancient",
+                "burial",
+                "decor",
+                "overworld"
+            ]
+        },
+        "DecorBarrow01": {
+            "id": "DecorBarrow01",
+            "name": "Barrow 01",
+            "tags": [
+                "ancient",
+                "burial",
+                "decor",
+                "overworld"
+            ]
+        },
+        "DecorBarrow02": {
+            "id": "DecorBarrow02",
+            "name": "Barrow 02",
+            "tags": [
+                "ancient",
+                "burial",
+                "decor",
+                "overworld"
+            ]
+        },
+        "DecorBarrow03": {
+            "id": "DecorBarrow03",
+            "name": "Barrow 03",
+            "tags": [
+                "ancient",
+                "burial",
+                "decor",
+                "overworld"
+            ]
+        },
+        "DecorCastle": {
+            "id": "DecorCastle",
+            "name": "Castle",
+            "tags": [
+                "castle",
+                "decor",
+                "fortification",
+                "overworld"
+            ]
+        },
+        "DecorCastle2": {
+            "id": "DecorCastle2",
+            "name": "Castle 2",
+            "tags": [
+                "castle",
+                "decor",
+                "fortification",
+                "overworld"
+            ]
+        },
+        "DecorCastle3": {
+            "id": "DecorCastle3",
+            "name": "Castle 3",
+            "tags": [
+                "castle",
+                "decor",
+                "fortification",
+                "overworld"
+            ]
+        },
+        "DecorCastleFortified": {
+            "id": "DecorCastleFortified",
+            "name": "Castle Fortified",
+            "tags": [
+                "castle",
+                "decor",
+                "fortification",
+                "overworld"
+            ]
+        },
+        "DecorCastleRuinDirt": {
+            "id": "DecorCastleRuinDirt",
+            "name": "Castle Ruin Dirt",
+            "tags": [
+                "castle",
+                "decor",
+                "dirt",
+                "fortification",
+                "overworld",
+                "ruins"
+            ]
+        },
+        "DecorCastleRuinForest": {
+            "id": "DecorCastleRuinForest",
+            "name": "Castle Ruin Forest",
+            "tags": [
+                "castle",
+                "decor",
+                "forest",
+                "fortification",
+                "overworld",
+                "ruins"
+            ]
+        },
+        "DecorCastleRuinMarsh": {
+            "id": "DecorCastleRuinMarsh",
+            "name": "Castle Ruin Marsh",
+            "tags": [
+                "castle",
+                "decor",
+                "fortification",
+                "marsh",
+                "overworld",
+                "ruins"
+            ]
+        },
+        "DecorChickenCoop00": {
+            "id": "DecorChickenCoop00",
+            "name": "Chicken Coop 00",
+            "tags": [
+                "animal",
+                "decor",
+                "overworld"
+            ]
+        },
+        "DecorChickenCoop00Chickens": {
+            "id": "DecorChickenCoop00Chickens",
+            "name": "Chicken Coop 00 Chickens",
+            "tags": [
+                "animal",
+                "decor",
+                "overworld"
+            ]
+        },
+        "DecorChurch00": {
+            "id": "DecorChurch00",
+            "name": "Church 00",
+            "tags": [
+                "decor",
+                "overworld",
+                "religious"
+            ]
+        },
+        "DecorClayPit00": {
+            "id": "DecorClayPit00",
+            "name": "Clay Pit 00",
+            "tags": [
+                "decor",
+                "industry",
+                "overworld"
+            ]
+        },
+        "DecorClayPit01": {
+            "id": "DecorClayPit01",
+            "name": "Clay Pit 01",
+            "tags": [
+                "decor",
+                "industry",
+                "overworld"
+            ]
+        },
+        "DecorCookhouse00": {
+            "id": "DecorCookhouse00",
+            "name": "Cookhouse 00",
+            "tags": [
+                "craft",
+                "decor",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorCorral00": {
+            "id": "DecorCorral00",
+            "name": "Corral 00",
+            "tags": [
+                "animal",
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorCorral00Cows": {
+            "id": "DecorCorral00Cows",
+            "name": "Corral 00 Cows",
+            "tags": [
+                "animal",
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorCorral01": {
+            "id": "DecorCorral01",
+            "name": "Corral 01",
+            "tags": [
+                "animal",
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorCorral01Cows": {
+            "id": "DecorCorral01Cows",
+            "name": "Corral 01 Cows",
+            "tags": [
+                "animal",
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorCorral02": {
+            "id": "DecorCorral02",
+            "name": "Corral 02",
+            "tags": [
+                "animal",
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorCorral02Cows": {
+            "id": "DecorCorral02Cows",
+            "name": "Corral 02 Cows",
+            "tags": [
+                "animal",
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorDesertRuins00": {
+            "id": "DecorDesertRuins00",
+            "name": "Desert Ruins 00",
+            "tags": [
+                "decor",
+                "desert",
+                "overworld",
+                "ruins"
+            ]
+        },
+        "DecorDesertRuins01": {
+            "id": "DecorDesertRuins01",
+            "name": "Desert Ruins 01",
+            "tags": [
+                "decor",
+                "desert",
+                "overworld",
+                "ruins"
+            ]
+        },
+        "DecorDesertRuins02": {
+            "id": "DecorDesertRuins02",
+            "name": "Desert Ruins 02",
+            "tags": [
+                "decor",
+                "desert",
+                "overworld",
+                "ruins"
+            ]
+        },
+        "DecorDesertRuins03": {
+            "id": "DecorDesertRuins03",
+            "name": "Desert Ruins 03",
+            "tags": [
+                "decor",
+                "desert",
+                "overworld",
+                "ruins"
+            ]
+        },
+        "DecorDesertRuins04": {
+            "id": "DecorDesertRuins04",
+            "name": "Desert Ruins 04",
+            "tags": [
+                "decor",
+                "desert",
+                "overworld",
+                "ruins"
+            ]
+        },
+        "DecorDwarfFortress00": {
+            "id": "DecorDwarfFortress00",
+            "name": "Dwarf Fortress 00",
+            "tags": [
+                "decor",
+                "dwarf",
+                "fortification",
+                "fortress",
+                "overworld"
+            ]
+        },
+        "DecorElvenLodge": {
+            "id": "DecorElvenLodge",
+            "name": "Elven Lodge",
+            "tags": [
+                "decor",
+                "elf",
+                "overworld"
+            ]
+        },
+        "DecorFarm00": {
+            "id": "DecorFarm00",
+            "name": "Farm 00",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorFarm01": {
+            "id": "DecorFarm01",
+            "name": "Farm 01",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorFarm02": {
+            "id": "DecorFarm02",
+            "name": "Farm 02",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorFarm03": {
+            "id": "DecorFarm03",
+            "name": "Farm 03",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorFarmBarn00": {
+            "id": "DecorFarmBarn00",
+            "name": "Farm Barn 00",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorFarmSilo00": {
+            "id": "DecorFarmSilo00",
+            "name": "Farm Silo 00",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorField00": {
+            "id": "DecorField00",
+            "name": "Field 00",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorField01": {
+            "id": "DecorField01",
+            "name": "Field 01",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorField02": {
+            "id": "DecorField02",
+            "name": "Field 02",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorField03": {
+            "id": "DecorField03",
+            "name": "Field 03",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorField04": {
+            "id": "DecorField04",
+            "name": "Field 04",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorField05": {
+            "id": "DecorField05",
+            "name": "Field 05",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorField06": {
+            "id": "DecorField06",
+            "name": "Field 06",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorField07": {
+            "id": "DecorField07",
+            "name": "Field 07",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorField08": {
+            "id": "DecorField08",
+            "name": "Field 08",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorField09": {
+            "id": "DecorField09",
+            "name": "Field 09",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorField10": {
+            "id": "DecorField10",
+            "name": "Field 10",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorField11": {
+            "id": "DecorField11",
+            "name": "Field 11",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorField12": {
+            "id": "DecorField12",
+            "name": "Field 12",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorField13": {
+            "id": "DecorField13",
+            "name": "Field 13",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorField14": {
+            "id": "DecorField14",
+            "name": "Field 14",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorField15": {
+            "id": "DecorField15",
+            "name": "Field 15",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorField16": {
+            "id": "DecorField16",
+            "name": "Field 16",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorFlockChickens00": {
+            "id": "DecorFlockChickens00",
+            "name": "Flock Chickens 00",
+            "tags": [
+                "animal",
+                "decor",
+                "overworld"
+            ]
+        },
+        "DecorFlockSheep00": {
+            "id": "DecorFlockSheep00",
+            "name": "Flock Sheep 00",
+            "tags": [
+                "animal",
+                "decor",
+                "overworld"
+            ]
+        },
+        "DecorForesterHut00": {
+            "id": "DecorForesterHut00",
+            "name": "Forester Hut 00",
+            "tags": [
+                "decor",
+                "forestry",
+                "house",
+                "overworld"
+            ]
+        },
+        "DecorForesterHut01": {
+            "id": "DecorForesterHut01",
+            "name": "Forester Hut 01",
+            "tags": [
+                "decor",
+                "forestry",
+                "house",
+                "overworld"
+            ]
+        },
+        "DecorForesterHut02": {
+            "id": "DecorForesterHut02",
+            "name": "Forester Hut 02",
+            "tags": [
+                "decor",
+                "forestry",
+                "house",
+                "overworld"
+            ]
+        },
+        "DecorForesterShed00": {
+            "id": "DecorForesterShed00",
+            "name": "Forester Shed 00",
+            "tags": [
+                "decor",
+                "forestry",
+                "overworld"
+            ]
+        },
+        "DecorForesterStumps00": {
+            "id": "DecorForesterStumps00",
+            "name": "Forester Stumps 00",
+            "tags": [
+                "decor",
+                "forestry",
+                "overworld"
+            ]
+        },
+        "DecorForesterStumps01": {
+            "id": "DecorForesterStumps01",
+            "name": "Forester Stumps 01",
+            "tags": [
+                "decor",
+                "forestry",
+                "overworld"
+            ]
+        },
+        "DecorFountain00": {
+            "id": "DecorFountain00",
+            "name": "Fountain 00",
+            "tags": [
+                "decor",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorGranary00": {
+            "id": "DecorGranary00",
+            "name": "Granary 00",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorGranary01": {
+            "id": "DecorGranary01",
+            "name": "Granary 01",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorGranaryStone00": {
+            "id": "DecorGranaryStone00",
+            "name": "Granary Stone 00",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld",
+                "stone"
+            ]
+        },
+        "DecorGranaryStone01": {
+            "id": "DecorGranaryStone01",
+            "name": "Granary Stone 01",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld",
+                "stone"
+            ]
+        },
+        "DecorGranaryThatched00": {
+            "id": "DecorGranaryThatched00",
+            "name": "Granary Thatched 00",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld",
+                "thatched"
+            ]
+        },
+        "DecorGranaryWoodA00": {
+            "id": "DecorGranaryWoodA00",
+            "name": "Granary Wood A 00",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld",
+                "wooden"
+            ]
+        },
+        "DecorGranaryWoodB00": {
+            "id": "DecorGranaryWoodB00",
+            "name": "Granary Wood B 00",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld",
+                "wooden"
+            ]
+        },
+        "DecorGranaryWoodC00": {
+            "id": "DecorGranaryWoodC00",
+            "name": "Granary Wood C 00",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld",
+                "wooden"
+            ]
+        },
+        "DecorGranaryWoodC01": {
+            "id": "DecorGranaryWoodC01",
+            "name": "Granary Wood C 01",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld",
+                "wooden"
+            ]
+        },
+        "DecorGraveyard00": {
+            "id": "DecorGraveyard00",
+            "name": "Graveyard 00",
+            "tags": [
+                "decor",
+                "overworld",
+                "religious"
+            ]
+        },
+        "DecorHalflingHouse00": {
+            "id": "DecorHalflingHouse00",
+            "name": "Halfling House 00",
+            "tags": [
+                "decor",
+                "halfling",
+                "house",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorHalflingHouse01": {
+            "id": "DecorHalflingHouse01",
+            "name": "Halfling House 01",
+            "tags": [
+                "decor",
+                "halfling",
+                "house",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorHalflingHouse02": {
+            "id": "DecorHalflingHouse02",
+            "name": "Halfling House 02",
+            "tags": [
+                "decor",
+                "halfling",
+                "house",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorHalflingHouse03": {
+            "id": "DecorHalflingHouse03",
+            "name": "Halfling House 03",
+            "tags": [
+                "decor",
+                "halfling",
+                "house",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorHalflingHouse04": {
+            "id": "DecorHalflingHouse04",
+            "name": "Halfling House 04",
+            "tags": [
+                "decor",
+                "halfling",
+                "house",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorHalflingHouse05": {
+            "id": "DecorHalflingHouse05",
+            "name": "Halfling House 05",
+            "tags": [
+                "decor",
+                "halfling",
+                "house",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorHalflingVillage00": {
+            "id": "DecorHalflingVillage00",
+            "name": "Halfling Village 00",
+            "tags": [
+                "decor",
+                "halfling",
+                "overworld",
+                "settlement",
+                "village"
+            ]
+        },
+        "DecorHaystack00": {
+            "id": "DecorHaystack00",
+            "name": "Haystack 00",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorHaystack01": {
+            "id": "DecorHaystack01",
+            "name": "Haystack 01",
+            "tags": [
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorHerdCows00": {
+            "id": "DecorHerdCows00",
+            "name": "Herd Cows 00",
+            "tags": [
+                "animal",
+                "decor",
+                "overworld"
+            ]
+        },
+        "DecorHerdPigs00": {
+            "id": "DecorHerdPigs00",
+            "name": "Herd Pigs 00",
+            "tags": [
+                "animal",
+                "decor",
+                "overworld"
+            ]
+        },
+        "DecorHouse00": {
+            "id": "DecorHouse00",
+            "name": "House 00",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorHouse01": {
+            "id": "DecorHouse01",
+            "name": "House 01",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorHouse02": {
+            "id": "DecorHouse02",
+            "name": "House 02",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorHouse03": {
+            "id": "DecorHouse03",
+            "name": "House 03",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorHouse04": {
+            "id": "DecorHouse04",
+            "name": "House 04",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorHouse05": {
+            "id": "DecorHouse05",
+            "name": "House 05",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorHouse06": {
+            "id": "DecorHouse06",
+            "name": "House 06",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorHouse07": {
+            "id": "DecorHouse07",
+            "name": "House 07",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorHouse08": {
+            "id": "DecorHouse08",
+            "name": "House 08",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorHouse09": {
+            "id": "DecorHouse09",
+            "name": "House 09",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorHouse10": {
+            "id": "DecorHouse10",
+            "name": "House 10",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorHouse11": {
+            "id": "DecorHouse11",
+            "name": "House 11",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorHouse12": {
+            "id": "DecorHouse12",
+            "name": "House 12",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorHouse13": {
+            "id": "DecorHouse13",
+            "name": "House 13",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorHouse14": {
+            "id": "DecorHouse14",
+            "name": "House 14",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorHouse15": {
+            "id": "DecorHouse15",
+            "name": "House 15",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorHouseAdobe00": {
+            "id": "DecorHouseAdobe00",
+            "name": "House Adobe 00",
+            "tags": [
+                "adobe",
+                "decor",
+                "house",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorHouseLonghouse00": {
+            "id": "DecorHouseLonghouse00",
+            "name": "House Longhouse 00",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorHouseRoundHut00": {
+            "id": "DecorHouseRoundHut00",
+            "name": "House Round Hut 00",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorHouseThatched00": {
+            "id": "DecorHouseThatched00",
+            "name": "House Thatched 00",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement",
+                "thatched"
+            ]
+        },
+        "DecorHouseThatched01": {
+            "id": "DecorHouseThatched01",
+            "name": "House Thatched 01",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement",
+                "thatched"
+            ]
+        },
+        "DecorHouseThatched02": {
+            "id": "DecorHouseThatched02",
+            "name": "House Thatched 02",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement",
+                "thatched"
+            ]
+        },
+        "DecorHouseThatched03": {
+            "id": "DecorHouseThatched03",
+            "name": "House Thatched 03",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement",
+                "thatched"
+            ]
+        },
+        "DecorHouseThatched04": {
+            "id": "DecorHouseThatched04",
+            "name": "House Thatched 04",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement",
+                "thatched"
+            ]
+        },
+        "DecorHouseThatched05": {
+            "id": "DecorHouseThatched05",
+            "name": "House Thatched 05",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement",
+                "thatched"
+            ]
+        },
+        "DecorHouseThatched06": {
+            "id": "DecorHouseThatched06",
+            "name": "House Thatched 06",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement",
+                "thatched"
+            ]
+        },
+        "DecorHouseThatched07": {
+            "id": "DecorHouseThatched07",
+            "name": "House Thatched 07",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement",
+                "thatched"
+            ]
+        },
+        "DecorHouseWood00": {
+            "id": "DecorHouseWood00",
+            "name": "House Wood 00",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement",
+                "wooden"
+            ]
+        },
+        "DecorHouseWood01": {
+            "id": "DecorHouseWood01",
+            "name": "House Wood 01",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement",
+                "wooden"
+            ]
+        },
+        "DecorHouseWood02": {
+            "id": "DecorHouseWood02",
+            "name": "House Wood 02",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement",
+                "wooden"
+            ]
+        },
+        "DecorHouseWood03": {
+            "id": "DecorHouseWood03",
+            "name": "House Wood 03",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement",
+                "wooden"
+            ]
+        },
+        "DecorHouseWood04": {
+            "id": "DecorHouseWood04",
+            "name": "House Wood 04",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement",
+                "wooden"
+            ]
+        },
+        "DecorHouseWood05": {
+            "id": "DecorHouseWood05",
+            "name": "House Wood 05",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement",
+                "wooden"
+            ]
+        },
+        "DecorHouseWood06": {
+            "id": "DecorHouseWood06",
+            "name": "House Wood 06",
+            "tags": [
+                "decor",
+                "house",
+                "overworld",
+                "settlement",
+                "wooden"
+            ]
+        },
+        "DecorHouseYurt00": {
+            "id": "DecorHouseYurt00",
+            "name": "House Yurt 00",
+            "tags": [
+                "decor",
+                "house",
+                "nomad",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorInn": {
+            "id": "DecorInn",
+            "name": "Inn",
+            "tags": [
+                "commerce",
+                "decor",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorInnMossy": {
+            "id": "DecorInnMossy",
+            "name": "Inn Mossy",
+            "tags": [
+                "commerce",
+                "decor",
+                "overgrown",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorLoggingCamp00": {
+            "id": "DecorLoggingCamp00",
+            "name": "Logging Camp 00",
+            "tags": [
+                "camp",
+                "decor",
+                "forestry",
+                "overworld"
+            ]
+        },
+        "DecorLoggingCamp01": {
+            "id": "DecorLoggingCamp01",
+            "name": "Logging Camp 01",
+            "tags": [
+                "camp",
+                "decor",
+                "forestry",
+                "overworld"
+            ]
+        },
+        "DecorMarketplace00": {
+            "id": "DecorMarketplace00",
+            "name": "Marketplace 00",
+            "tags": [
+                "commerce",
+                "decor",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorMine00": {
+            "id": "DecorMine00",
+            "name": "Mine 00",
+            "tags": [
+                "decor",
+                "industry",
+                "mine",
+                "overworld"
+            ]
+        },
+        "DecorMine01": {
+            "id": "DecorMine01",
+            "name": "Mine 01",
+            "tags": [
+                "decor",
+                "industry",
+                "mine",
+                "overworld"
+            ]
+        },
+        "DecorMine02": {
+            "id": "DecorMine02",
+            "name": "Mine 02",
+            "tags": [
+                "decor",
+                "industry",
+                "mine",
+                "overworld"
+            ]
+        },
+        "DecorMine03": {
+            "id": "DecorMine03",
+            "name": "Mine 03",
+            "tags": [
+                "decor",
+                "industry",
+                "mine",
+                "overworld"
+            ]
+        },
+        "DecorMines00": {
+            "id": "DecorMines00",
+            "name": "Mines 00",
+            "tags": [
+                "decor",
+                "industry",
+                "mine",
+                "overworld"
+            ]
+        },
+        "DecorMines01": {
+            "id": "DecorMines01",
+            "name": "Mines 01",
+            "tags": [
+                "decor",
+                "industry",
+                "mine",
+                "overworld"
+            ]
+        },
+        "DecorMines02": {
+            "id": "DecorMines02",
+            "name": "Mines 02",
+            "tags": [
+                "decor",
+                "industry",
+                "mine",
+                "overworld"
+            ]
+        },
+        "DecorMines03": {
+            "id": "DecorMines03",
+            "name": "Mines 03",
+            "tags": [
+                "decor",
+                "industry",
+                "mine",
+                "overworld"
+            ]
+        },
+        "DecorMines04": {
+            "id": "DecorMines04",
+            "name": "Mines 04",
+            "tags": [
+                "decor",
+                "industry",
+                "mine",
+                "overworld"
+            ]
+        },
+        "DecorMines05": {
+            "id": "DecorMines05",
+            "name": "Mines 05",
+            "tags": [
+                "decor",
+                "industry",
+                "mine",
+                "overworld"
+            ]
+        },
+        "DecorMountainCastle00": {
+            "id": "DecorMountainCastle00",
+            "name": "Mountain Castle 00",
+            "tags": [
+                "castle",
+                "decor",
+                "fortification",
+                "mountain",
+                "overworld"
+            ]
+        },
+        "DecorMountainFortress": {
+            "id": "DecorMountainFortress",
+            "name": "Mountain Fortress",
+            "tags": [
+                "decor",
+                "fortification",
+                "fortress",
+                "mountain",
+                "overworld"
+            ]
+        },
+        "DecorNecroCastle": {
+            "id": "DecorNecroCastle",
+            "name": "Necro Castle",
+            "tags": [
+                "castle",
+                "decor",
+                "fortification",
+                "magic",
+                "overworld",
+                "undead"
+            ]
+        },
+        "DecorOasis00": {
+            "id": "DecorOasis00",
+            "name": "Oasis 00",
+            "tags": [
+                "decor",
+                "desert",
+                "overworld",
+                "water"
+            ]
+        },
+        "DecorOasis01": {
+            "id": "DecorOasis01",
+            "name": "Oasis 01",
+            "tags": [
+                "decor",
+                "desert",
+                "overworld",
+                "water"
+            ]
+        },
+        "DecorObelisk00": {
+            "id": "DecorObelisk00",
+            "name": "Obelisk 00",
+            "tags": [
+                "ancient",
+                "decor",
+                "monument",
+                "overworld"
+            ]
+        },
+        "DecorPasture00": {
+            "id": "DecorPasture00",
+            "name": "Pasture 00",
+            "tags": [
+                "animal",
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorPasture00Sheep": {
+            "id": "DecorPasture00Sheep",
+            "name": "Pasture 00 Sheep",
+            "tags": [
+                "animal",
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorPen00": {
+            "id": "DecorPen00",
+            "name": "Pen 00",
+            "tags": [
+                "animal",
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorPen00Pigs": {
+            "id": "DecorPen00Pigs",
+            "name": "Pen 00 Pigs",
+            "tags": [
+                "animal",
+                "decor",
+                "farm",
+                "overworld"
+            ]
+        },
+        "DecorPyramid00": {
+            "id": "DecorPyramid00",
+            "name": "Pyramid 00",
+            "tags": [
+                "ancient",
+                "decor",
+                "monument",
+                "overworld"
+            ]
+        },
+        "DecorPyramidSmall00": {
+            "id": "DecorPyramidSmall00",
+            "name": "Pyramid Small 00",
+            "tags": [
+                "ancient",
+                "decor",
+                "monument",
+                "overworld",
+                "small"
+            ]
+        },
+        "DecorPyramidSmall01": {
+            "id": "DecorPyramidSmall01",
+            "name": "Pyramid Small 01",
+            "tags": [
+                "ancient",
+                "decor",
+                "monument",
+                "overworld",
+                "small"
+            ]
+        },
+        "DecorScriptorium00": {
+            "id": "DecorScriptorium00",
+            "name": "Scriptorium 00",
+            "tags": [
+                "craft",
+                "decor",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorSign00": {
+            "id": "DecorSign00",
+            "name": "Sign 00",
+            "tags": [
+                "decor",
+                "overworld",
+                "sign"
+            ]
+        },
+        "DecorSign01": {
+            "id": "DecorSign01",
+            "name": "Sign 01",
+            "tags": [
+                "decor",
+                "overworld",
+                "sign"
+            ]
+        },
+        "DecorSmithy": {
+            "id": "DecorSmithy",
+            "name": "Smithy",
+            "tags": [
+                "craft",
+                "decor",
+                "industry",
+                "overworld"
+            ]
+        },
+        "DecorSphinx00": {
+            "id": "DecorSphinx00",
+            "name": "Sphinx 00",
+            "tags": [
+                "ancient",
+                "decor",
+                "monument",
+                "overworld"
+            ]
+        },
+        "DecorStandingStones": {
+            "id": "DecorStandingStones",
+            "name": "Standing Stones",
+            "tags": [
+                "ancient",
+                "decor",
+                "monument",
+                "overworld"
+            ]
+        },
+        "DecorStandingStonesMossy": {
+            "id": "DecorStandingStonesMossy",
+            "name": "Standing Stones Mossy",
+            "tags": [
+                "ancient",
+                "decor",
+                "monument",
+                "overgrown",
+                "overworld"
+            ]
+        },
+        "DecorStrongholdDarkWood00": {
+            "id": "DecorStrongholdDarkWood00",
+            "name": "Stronghold Dark Wood 00",
+            "tags": [
+                "decor",
+                "fortification",
+                "overworld",
+                "stronghold",
+                "wooden"
+            ]
+        },
+        "DecorStrongholdStakes00": {
+            "id": "DecorStrongholdStakes00",
+            "name": "Stronghold Stakes 00",
+            "tags": [
+                "decor",
+                "fortification",
+                "overworld",
+                "stronghold"
+            ]
+        },
+        "DecorStrongholdThatched00": {
+            "id": "DecorStrongholdThatched00",
+            "name": "Stronghold Thatched 00",
+            "tags": [
+                "decor",
+                "fortification",
+                "overworld",
+                "stronghold",
+                "thatched"
+            ]
+        },
+        "DecorStrongholdWood00": {
+            "id": "DecorStrongholdWood00",
+            "name": "Stronghold Wood 00",
+            "tags": [
+                "decor",
+                "fortification",
+                "overworld",
+                "stronghold",
+                "wooden"
+            ]
+        },
+        "DecorTeleportMachine00": {
+            "id": "DecorTeleportMachine00",
+            "name": "Teleport Machine 00",
+            "tags": [
+                "decor",
+                "magic",
+                "overworld"
+            ]
+        },
+        "DecorTeleportMachine00Blue": {
+            "id": "DecorTeleportMachine00Blue",
+            "name": "Teleport Machine 00 Blue",
+            "tags": [
+                "decor",
+                "magic",
+                "overworld"
+            ]
+        },
+        "DecorTeleportMachine00Green": {
+            "id": "DecorTeleportMachine00Green",
+            "name": "Teleport Machine 00 Green",
+            "tags": [
+                "decor",
+                "magic",
+                "overworld"
+            ]
+        },
+        "DecorTeleportMachine00Red": {
+            "id": "DecorTeleportMachine00Red",
+            "name": "Teleport Machine 00 Red",
+            "tags": [
+                "decor",
+                "magic",
+                "overworld"
+            ]
+        },
+        "DecorTeleportationCircle00": {
+            "id": "DecorTeleportationCircle00",
+            "name": "Teleportation Circle 00",
+            "tags": [
+                "decor",
+                "magic",
+                "overworld"
+            ]
+        },
+        "DecorTeleportationCircle00Blue": {
+            "id": "DecorTeleportationCircle00Blue",
+            "name": "Teleportation Circle 00 Blue",
+            "tags": [
+                "decor",
+                "magic",
+                "overworld"
+            ]
+        },
+        "DecorTeleportationCircle00Green": {
+            "id": "DecorTeleportationCircle00Green",
+            "name": "Teleportation Circle 00 Green",
+            "tags": [
+                "decor",
+                "magic",
+                "overworld"
+            ]
+        },
+        "DecorTeleportationCircle00Red": {
+            "id": "DecorTeleportationCircle00Red",
+            "name": "Teleportation Circle 00 Red",
+            "tags": [
+                "decor",
+                "magic",
+                "overworld"
+            ]
+        },
+        "DecorTemple": {
+            "id": "DecorTemple",
+            "name": "Temple",
+            "tags": [
+                "decor",
+                "overworld",
+                "religious"
+            ]
+        },
+        "DecorTempleRuins": {
+            "id": "DecorTempleRuins",
+            "name": "Temple Ruins",
+            "tags": [
+                "decor",
+                "overworld",
+                "religious",
+                "ruins"
+            ]
+        },
+        "DecorTent00": {
+            "id": "DecorTent00",
+            "name": "Tent 00",
+            "tags": [
+                "camp",
+                "decor",
+                "overworld"
+            ]
+        },
+        "DecorTreeA00": {
+            "id": "DecorTreeA00",
+            "name": "Tree A 00",
+            "tags": [
+                "decor",
+                "overworld",
+                "tree",
+                "vegetation"
+            ]
+        },
+        "DecorTreeA01": {
+            "id": "DecorTreeA01",
+            "name": "Tree A 01",
+            "tags": [
+                "decor",
+                "overworld",
+                "tree",
+                "vegetation"
+            ]
+        },
+        "DecorTreeA02": {
+            "id": "DecorTreeA02",
+            "name": "Tree A 02",
+            "tags": [
+                "decor",
+                "overworld",
+                "tree",
+                "vegetation"
+            ]
+        },
+        "DecorTreesACluster00": {
+            "id": "DecorTreesACluster00",
+            "name": "Trees A Cluster 00",
+            "tags": [
+                "decor",
+                "overworld",
+                "tree",
+                "vegetation"
+            ]
+        },
+        "DecorTreesACluster01": {
+            "id": "DecorTreesACluster01",
+            "name": "Trees A Cluster 01",
+            "tags": [
+                "decor",
+                "overworld",
+                "tree",
+                "vegetation"
+            ]
+        },
+        "DecorTreesALine00": {
+            "id": "DecorTreesALine00",
+            "name": "Trees A Line 00",
+            "tags": [
+                "decor",
+                "overworld",
+                "tree",
+                "vegetation"
+            ]
+        },
+        "DecorTreesALine01": {
+            "id": "DecorTreesALine01",
+            "name": "Trees A Line 01",
+            "tags": [
+                "decor",
+                "overworld",
+                "tree",
+                "vegetation"
+            ]
+        },
+        "DecorTreesALine02": {
+            "id": "DecorTreesALine02",
+            "name": "Trees A Line 02",
+            "tags": [
+                "decor",
+                "overworld",
+                "tree",
+                "vegetation"
+            ]
+        },
+        "DecorTreesALine03": {
+            "id": "DecorTreesALine03",
+            "name": "Trees A Line 03",
+            "tags": [
+                "decor",
+                "overworld",
+                "tree",
+                "vegetation"
+            ]
+        },
+        "DecorTreesALine04": {
+            "id": "DecorTreesALine04",
+            "name": "Trees A Line 04",
+            "tags": [
+                "decor",
+                "overworld",
+                "tree",
+                "vegetation"
+            ]
+        },
+        "DecorTreesALine05": {
+            "id": "DecorTreesALine05",
+            "name": "Trees A Line 05",
+            "tags": [
+                "decor",
+                "overworld",
+                "tree",
+                "vegetation"
+            ]
+        },
+        "DecorUndergroundPassage00": {
+            "id": "DecorUndergroundPassage00",
+            "name": "Underground Passage 00",
+            "tags": [
+                "decor",
+                "overworld",
+                "underground"
+            ]
+        },
+        "DecorUndergroundPassageClosed00": {
+            "id": "DecorUndergroundPassageClosed00",
+            "name": "Underground Passage Closed 00",
+            "tags": [
+                "decor",
+                "overworld",
+                "underground"
+            ]
+        },
+        "DecorUndergroundPassageOpen00": {
+            "id": "DecorUndergroundPassageOpen00",
+            "name": "Underground Passage Open 00",
+            "tags": [
+                "decor",
+                "overworld",
+                "underground"
+            ]
+        },
+        "DecorVillage00": {
+            "id": "DecorVillage00",
+            "name": "Village 00",
+            "tags": [
+                "decor",
+                "overworld",
+                "settlement",
+                "village"
+            ]
+        },
+        "DecorVillage01": {
+            "id": "DecorVillage01",
+            "name": "Village 01",
+            "tags": [
+                "decor",
+                "overworld",
+                "settlement",
+                "village"
+            ]
+        },
+        "DecorVillage02": {
+            "id": "DecorVillage02",
+            "name": "Village 02",
+            "tags": [
+                "decor",
+                "overworld",
+                "settlement",
+                "village"
+            ]
+        },
+        "DecorVillage03": {
+            "id": "DecorVillage03",
+            "name": "Village 03",
+            "tags": [
+                "decor",
+                "overworld",
+                "settlement",
+                "village"
+            ]
+        },
+        "DecorVillageHalflingDecor00": {
+            "id": "DecorVillageHalflingDecor00",
+            "name": "Village Halfling Decor 00",
+            "tags": [
+                "decor",
+                "halfling",
+                "overworld",
+                "settlement",
+                "village"
+            ]
+        },
+        "DecorVillageRuin00": {
+            "id": "DecorVillageRuin00",
+            "name": "Village Ruin 00",
+            "tags": [
+                "decor",
+                "overworld",
+                "ruins",
+                "settlement",
+                "village"
+            ]
+        },
+        "DecorVillageRuin01": {
+            "id": "DecorVillageRuin01",
+            "name": "Village Ruin 01",
+            "tags": [
+                "decor",
+                "overworld",
+                "ruins",
+                "settlement",
+                "village"
+            ]
+        },
+        "DecorVillageRuin02": {
+            "id": "DecorVillageRuin02",
+            "name": "Village Ruin 02",
+            "tags": [
+                "decor",
+                "overworld",
+                "ruins",
+                "settlement",
+                "village"
+            ]
+        },
+        "DecorVillageRuin03": {
+            "id": "DecorVillageRuin03",
+            "name": "Village Ruin 03",
+            "tags": [
+                "decor",
+                "overworld",
+                "ruins",
+                "settlement",
+                "village"
+            ]
+        },
+        "DecorVillageSmall00": {
+            "id": "DecorVillageSmall00",
+            "name": "Village Small 00",
+            "tags": [
+                "decor",
+                "overworld",
+                "settlement",
+                "small",
+                "village"
+            ]
+        },
+        "DecorVillageSmall01": {
+            "id": "DecorVillageSmall01",
+            "name": "Village Small 01",
+            "tags": [
+                "decor",
+                "overworld",
+                "settlement",
+                "small",
+                "village"
+            ]
+        },
+        "DecorVillageSmall02": {
+            "id": "DecorVillageSmall02",
+            "name": "Village Small 02",
+            "tags": [
+                "decor",
+                "overworld",
+                "settlement",
+                "small",
+                "village"
+            ]
+        },
+        "DecorVillageSmall03": {
+            "id": "DecorVillageSmall03",
+            "name": "Village Small 03",
+            "tags": [
+                "decor",
+                "overworld",
+                "settlement",
+                "small",
+                "village"
+            ]
+        },
+        "DecorVillageThatched00": {
+            "id": "DecorVillageThatched00",
+            "name": "Village Thatched 00",
+            "tags": [
+                "decor",
+                "overworld",
+                "settlement",
+                "thatched",
+                "village"
+            ]
+        },
+        "DecorVillageThatched01": {
+            "id": "DecorVillageThatched01",
+            "name": "Village Thatched 01",
+            "tags": [
+                "decor",
+                "overworld",
+                "settlement",
+                "thatched",
+                "village"
+            ]
+        },
+        "DecorVillageThatched02": {
+            "id": "DecorVillageThatched02",
+            "name": "Village Thatched 02",
+            "tags": [
+                "decor",
+                "overworld",
+                "settlement",
+                "thatched",
+                "village"
+            ]
+        },
+        "DecorVillageThatched03": {
+            "id": "DecorVillageThatched03",
+            "name": "Village Thatched 03",
+            "tags": [
+                "decor",
+                "overworld",
+                "settlement",
+                "thatched",
+                "village"
+            ]
+        },
+        "DecorVillageWood00": {
+            "id": "DecorVillageWood00",
+            "name": "Village Wood 00",
+            "tags": [
+                "decor",
+                "overworld",
+                "settlement",
+                "village",
+                "wooden"
+            ]
+        },
+        "DecorVillageWood01": {
+            "id": "DecorVillageWood01",
+            "name": "Village Wood 01",
+            "tags": [
+                "decor",
+                "overworld",
+                "settlement",
+                "village",
+                "wooden"
+            ]
+        },
+        "DecorVillageWood02": {
+            "id": "DecorVillageWood02",
+            "name": "Village Wood 02",
+            "tags": [
+                "decor",
+                "overworld",
+                "settlement",
+                "village",
+                "wooden"
+            ]
+        },
+        "DecorVillageWood03": {
+            "id": "DecorVillageWood03",
+            "name": "Village Wood 03",
+            "tags": [
+                "decor",
+                "overworld",
+                "settlement",
+                "village",
+                "wooden"
+            ]
+        },
+        "DecorVolcanoCave": {
+            "id": "DecorVolcanoCave",
+            "name": "Volcano Cave",
+            "tags": [
+                "cave",
+                "decor",
+                "overworld",
+                "underground",
+                "volcanic"
+            ]
+        },
+        "DecorWalledCity": {
+            "id": "DecorWalledCity",
+            "name": "Walled City",
+            "tags": [
+                "decor",
+                "fortification",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorWalledCityMossy": {
+            "id": "DecorWalledCityMossy",
+            "name": "Walled City Mossy",
+            "tags": [
+                "decor",
+                "fortification",
+                "overgrown",
+                "overworld",
+                "settlement"
+            ]
+        },
+        "DecorWarehouse00": {
+            "id": "DecorWarehouse00",
+            "name": "Warehouse 00",
+            "tags": [
+                "decor",
+                "industry",
+                "overworld"
+            ]
+        },
+        "DecorWell00": {
+            "id": "DecorWell00",
+            "name": "Well 00",
+            "tags": [
+                "decor",
+                "overworld",
+                "well"
+            ]
+        },
+        "DecorWell01": {
+            "id": "DecorWell01",
+            "name": "Well 01",
+            "tags": [
+                "decor",
+                "overworld",
+                "well"
+            ]
+        },
+        "DecorWell02": {
+            "id": "DecorWell02",
+            "name": "Well 02",
+            "tags": [
+                "decor",
+                "overworld",
+                "well"
+            ]
+        },
+        "DecorWell03": {
+            "id": "DecorWell03",
+            "name": "Well 03",
+            "tags": [
+                "decor",
+                "overworld",
+                "well"
+            ]
+        },
+        "DecorWell04": {
+            "id": "DecorWell04",
+            "name": "Well 04",
+            "tags": [
+                "decor",
+                "overworld",
+                "well"
+            ]
+        },
+        "DecorWell05": {
+            "id": "DecorWell05",
+            "name": "Well 05",
+            "tags": [
+                "decor",
+                "overworld",
+                "well"
+            ]
+        },
+        "DecorWellPig00": {
+            "id": "DecorWellPig00",
+            "name": "Well Pig 00",
+            "tags": [
+                "animal",
+                "decor",
+                "overworld",
+                "well"
+            ]
+        },
+        "DecorWindmill00": {
+            "id": "DecorWindmill00",
+            "name": "Windmill 00",
+            "tags": [
+                "decor",
+                "farm",
+                "industry",
+                "overworld"
+            ]
+        },
+        "DecorWindmillFields00": {
+            "id": "DecorWindmillFields00",
+            "name": "Windmill Fields 00",
+            "tags": [
+                "decor",
+                "farm",
+                "industry",
+                "overworld"
+            ]
+        },
+        "DecorWizardTower00": {
+            "id": "DecorWizardTower00",
+            "name": "Wizard Tower 00",
+            "tags": [
+                "decor",
+                "magic",
+                "overworld",
+                "tower"
+            ]
+        },
+        "DecorWizardTowerDark00": {
+            "id": "DecorWizardTowerDark00",
+            "name": "Wizard Tower Dark 00",
+            "tags": [
+                "decor",
+                "magic",
+                "overworld",
+                "tower"
+            ]
+        },
+        "DecorWizardTowerDark00B": {
+            "id": "DecorWizardTowerDark00B",
+            "name": "Wizard Tower Dark 00 B",
+            "tags": [
+                "decor",
+                "magic",
+                "overworld",
+                "tower"
+            ]
+        },
+        "DecorWizardTowerRuins00": {
+            "id": "DecorWizardTowerRuins00",
+            "name": "Wizard Tower Ruins 00",
+            "tags": [
+                "decor",
+                "magic",
+                "overworld",
+                "ruins",
+                "tower"
+            ]
+        }
+    },
+    "guidePages": {
+        "guide1": {
+            "id": "guide1",
+            "title": "Damage Types & Resistance",
+            "category": "Combat",
+            "body": "Every attack and effect deals one of a handful of damage types — Piercing, Slashing, Bludgeoning, Fire, Poison, and so on.\n\nSome enemies (and some statuses) resist or are vulnerable to specific types: Resistant halves the damage, Vulnerable doubles it, and Immune blocks it outright. None of that shows up in the numbers on your action bar — check an enemy's Bestiary entry to see what it shrugs off before you commit to a plan built around it."
+        },
+        "guide2": {
+            "id": "guide2",
+            "title": "Action Points & Movement",
+            "category": "Combat",
+            "body": "Every turn, an entity refills two separate pools: Action Points (AP) and movement.\n\nAP pays for using an action — most attacks and abilities cost 1 AP, so a typical turn is one meaningful action. Movement is tracked separately, in tiles, and is spent by actually walking — it doesn't cost AP at all. That means moving and acting in the same turn is normal, not a bonus: you can walk up to an enemy and still swing at them, as long as you have the movement to cover the distance and the AP to pay for the swing.\n\nNeither pool carries over — whatever's left unspent at the end of your turn is gone, and both refill fully at the start of your next one.",
+            "order": 1
+        },
+        "guide3": {
+            "id": "guide3",
+            "title": "Line of Sight & Range",
+            "category": "Combat",
+            "body": "Most actions need a clear line of sight to their target — if a wall or obstruction sits between you and the tile you're aiming at, you can't target it, full stop.\n\nRange is measured in tiles from the caster, and every action has its own reach: Melee means adjacent only, while a numbered range (e.g. \"6 tiles\") reaches that far in any direction. An action that ignores line of sight (some movement, for instance) will say so explicitly — it's the exception, not the rule.",
+            "order": 2
+        },
+        "guide4": {
+            "id": "guide4",
+            "title": "Saving Throws",
+            "category": "Combat",
+            "body": "Some effects don't roll to hit — they force the target to roll a saving throw instead. Roll a d20, add the relevant ability modifier, and compare against a Difficulty Class (DC).\n\nThe DC isn't fixed on the action — it's built from whoever cast it: 10 plus their own modifier in that same ability. A caster with a high Constitution, say, forces a harder Constitution save than one who doesn't. Meeting or beating the DC is a success; falling short is a failure — and most save-based actions do something different depending on which one you get, so a save is rarely all-or-nothing.",
+            "order": 3
+        },
+        "guide5": {
+            "id": "guide5",
+            "title": "Stacks, Duration & Expiry",
+            "category": "Statuses",
+            "body": "A status can carry multiple stacks, and different statuses handle a fresh application differently: some simply add another stack, some refresh their duration without stacking, and some just keep whichever application is strongest.\n\nSome statuses also decay on their own — losing a stack automatically at the end of the bearer's turn, win or lose. Duration itself is separate from stacks entirely: a status might last a fixed number of turns, persist until a specific trigger (like the caster losing concentration), or last until something removes it outright. Check a status's own Guide entry for exactly how it behaves — the mechanics differ status to status, on purpose."
+        }
+    },
+    "actionUpgrades": {
+        "actionUpgrade1": {
+            "id": "actionUpgrade1",
+            "actionId": "action4",
+            "name": "Crippling Blow",
+            "description": "Every failed save leaves a bleeding wound, wall or no wall.",
+            "patches": [
+                {
+                    "type": "appendStatusOnHit",
+                    "status": "status1",
+                    "stacks": 2,
+                    "expiry": {
+                        "type": "permanent"
+                    }
+                }
+            ]
+        },
+        "actionUpgrade2": {
+            "id": "actionUpgrade2",
+            "actionId": "action8",
+            "name": "Guard Breaker",
+            "description": "Shoves what it hits one tile further.",
+            "patches": [
+                {
+                    "type": "increasePushDistance",
+                    "tiles": 1
+                }
+            ]
+        },
+        "actionUpgrade3": {
+            "id": "actionUpgrade3",
+            "actionId": "action9",
+            "name": "Piercing Shot",
+            "description": "Arrows that connect leave a bleeding wound.",
+            "patches": [
+                {
+                    "type": "appendStatusOnHit",
+                    "status": "status1",
+                    "expiry": {
+                        "type": "turns",
+                        "n": 2
+                    }
+                }
+            ]
+        }
+    },
+    "overworldMaps": {
+        "overworld1": {
+            "id": "overworld1",
+            "name": "The Outskirts",
+            "width": 8,
+            "height": 8,
+            "partyStart": {
+                "col": 0,
+                "row": 0
+            },
+            "tileTextures": [
+                {
+                    "col": 1,
+                    "row": 0
+                },
+                "TerrainHills00",
+                {
+                    "col": 1,
+                    "row": 1
+                },
+                "TerrainHills00",
+                {
+                    "col": 1,
+                    "row": 2
+                },
+                "TerrainHills00",
+                {
+                    "col": 0,
+                    "row": 0
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 0,
+                    "row": 1
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 0,
+                    "row": 2
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 0,
+                    "row": 3
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 1,
+                    "row": 3
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 2,
+                    "row": 3
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 2,
+                    "row": 2
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 2,
+                    "row": 1
+                },
+                "LocationDirtClayPit00",
+                {
+                    "col": 2,
+                    "row": 0
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 3,
+                    "row": 0
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 3,
+                    "row": 1
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 4,
+                    "row": 1
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 4,
+                    "row": 0
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 5,
+                    "row": 0
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 6,
+                    "row": 0
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 7,
+                    "row": 0
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 7,
+                    "row": 1
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 6,
+                    "row": 1
+                },
+                "LocationDirtHenge00",
+                {
+                    "col": 5,
+                    "row": 1
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 6,
+                    "row": 3
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 6,
+                    "row": 2
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 7,
+                    "row": 2
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 7,
+                    "row": 3
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 5,
+                    "row": 3
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 5,
+                    "row": 2
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 4,
+                    "row": 2
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 3,
+                    "row": 2
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 3,
+                    "row": 3
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 4,
+                    "row": 3
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 3,
+                    "row": 4
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 4,
+                    "row": 4
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 2,
+                    "row": 4
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 2,
+                    "row": 5
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 1,
+                    "row": 5
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 0,
+                    "row": 4
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 1,
+                    "row": 4
+                },
+                "LocationDirtCastleRuins00",
+                {
+                    "col": 0,
+                    "row": 5
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 0,
+                    "row": 6
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 0,
+                    "row": 7
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 1,
+                    "row": 7
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 1,
+                    "row": 6
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 2,
+                    "row": 6
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 2,
+                    "row": 7
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 3,
+                    "row": 7
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 3,
+                    "row": 6
+                },
+                "LocationDirtVillage00",
+                {
+                    "col": 3,
+                    "row": 5
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 4,
+                    "row": 5
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 4,
+                    "row": 6
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 4,
+                    "row": 7
+                },
+                "TerrainScrubland00",
+                {
+                    "col": 5,
+                    "row": 7
+                },
+                "LocationDesertDunesSphinx00",
+                {
+                    "col": 5,
+                    "row": 6
+                },
+                "LocationDesertDunesSphinx00",
+                {
+                    "col": 5,
+                    "row": 5
+                },
+                "LocationDesertDunesSphinx00",
+                {
+                    "col": 5,
+                    "row": 4
+                },
+                "LocationDesertDunesSphinx00",
+                {
+                    "col": 6,
+                    "row": 4
+                },
+                "LocationDesertDunesSphinx00",
+                {
+                    "col": 7,
+                    "row": 4
+                },
+                "LocationDesertDunesSphinx00",
+                {
+                    "col": 7,
+                    "row": 5
+                },
+                "LocationDesertDunesSphinx00",
+                {
+                    "col": 6,
+                    "row": 5
+                },
+                "LocationForestBurnedAshNecroCastle",
+                {
+                    "col": 6,
+                    "row": 6
+                },
+                "LocationDesertDunesSphinx00",
+                {
+                    "col": 7,
+                    "row": 6
+                },
+                "LocationDesertDunesSphinx00",
+                {
+                    "col": 6,
+                    "row": 7
+                },
+                "LocationDesertDunesSphinx00",
+                {
+                    "col": 7,
+                    "row": 7
+                },
+                "LocationDirtWalledCity00"
+            ],
+            "markerZones": [
+                {
+                    "triggerZone": "genericCombat",
+                    "tiles": [
+                        {
+                            "col": 2,
+                            "row": 1
+                        },
+                        {
+                            "col": 5,
+                            "row": 2
+                        }
+                    ]
+                },
+                {
+                    "triggerZone": "genericElite",
+                    "tiles": [
+                        {
+                            "col": 6,
+                            "row": 5
+                        }
+                    ]
+                },
+                {
+                    "triggerZone": "genericUpgrade",
+                    "tiles": [
+                        {
+                            "col": 1,
+                            "row": 4
+                        }
+                    ]
+                },
+                {
+                    "triggerZone": "genericRest",
+                    "tiles": [
+                        {
+                            "col": 3,
+                            "row": 6
+                        }
+                    ]
+                },
+                {
+                    "triggerZone": "genericShop",
+                    "tiles": [
+                        {
+                            "col": 6,
+                            "row": 1
+                        }
+                    ]
+                },
+                {
+                    "triggerZone": "theBoss",
+                    "tiles": [
+                        {
+                            "col": 7,
+                            "row": 7
+                        }
+                    ]
+                }
+            ]
+        },
+        "overworld2": {
+            "id": "overworld2",
+            "name": "The Old Road",
+            "width": 10,
+            "height": 10,
+            "partyStart": {
+                "col": 0,
+                "row": 0
+            },
+            "markerZones": [
+                {
+                    "triggerZone": "genericCombat",
+                    "tiles": [
+                        {
+                            "col": 2,
+                            "row": 1
+                        },
+                        {
+                            "col": 6,
+                            "row": 3
+                        },
+                        {
+                            "col": 3,
+                            "row": 6
+                        }
+                    ]
+                },
+                {
+                    "triggerZone": "genericElite",
+                    "tiles": [
+                        {
+                            "col": 7,
+                            "row": 5
+                        }
+                    ]
+                },
+                {
+                    "triggerZone": "genericEvent",
+                    "tiles": [
+                        {
+                            "col": 1,
+                            "row": 5
+                        }
+                    ]
+                },
+                {
+                    "triggerZone": "genericRest",
+                    "tiles": [
+                        {
+                            "col": 4,
+                            "row": 7
+                        }
+                    ]
+                },
+                {
+                    "triggerZone": "genericShop",
+                    "tiles": [
+                        {
+                            "col": 8,
+                            "row": 2
+                        }
+                    ]
+                },
+                {
+                    "triggerZone": "theBoss",
+                    "tiles": [
+                        {
+                            "col": 9,
+                            "row": 9
+                        }
+                    ]
+                }
+            ]
+        },
+        "overworld3": {
+            "id": "overworld3",
+            "name": "The Deep Ruins",
+            "width": 10,
+            "height": 10,
+            "partyStart": {
+                "col": 0,
+                "row": 0
+            },
+            "markerZones": [
+                {
+                    "triggerZone": "genericCombat",
+                    "tiles": [
+                        {
+                            "col": 2,
+                            "row": 1
+                        },
+                        {
+                            "col": 5,
+                            "row": 4
+                        },
+                        {
+                            "col": 7,
+                            "row": 2
+                        }
+                    ]
+                },
+                {
+                    "triggerZone": "genericElite",
+                    "tiles": [
+                        {
+                            "col": 3,
+                            "row": 6
+                        },
+                        {
+                            "col": 8,
+                            "row": 6
+                        }
+                    ]
+                },
+                {
+                    "triggerZone": "genericEvent",
+                    "tiles": [
+                        {
+                            "col": 1,
+                            "row": 6
+                        }
+                    ]
+                },
+                {
+                    "triggerZone": "genericRest",
+                    "tiles": [
+                        {
+                            "col": 5,
+                            "row": 8
+                        }
+                    ]
+                },
+                {
+                    "triggerZone": "genericShop",
+                    "tiles": [
+                        {
+                            "col": 2,
+                            "row": 8
+                        }
+                    ]
+                },
+                {
+                    "triggerZone": "theBoss",
+                    "tiles": [
+                        {
+                            "col": 9,
+                            "row": 9
+                        }
+                    ]
+                }
+            ]
+        }
+    },
+    "actOverworldMaps": {
+        "1": "overworld1",
+        "2": "overworld2",
+        "3": "overworld3"
+    },
+    "triggerZones": {
+        "genericCombat": {
+            "id": "genericCombat",
+            "name": "Generic Combat",
+            "content": {
+                "type": "encounter"
+            }
+        },
+        "genericElite": {
+            "id": "genericElite",
+            "name": "Generic Elite",
+            "content": {
+                "type": "encounter",
+                "tier": "Elite"
+            }
+        },
+        "theBoss": {
+            "id": "theBoss",
+            "name": "The Boss",
+            "content": {
+                "type": "encounter",
+                "tier": "Boss"
+            }
+        },
+        "genericEvent": {
+            "id": "genericEvent",
+            "name": "Generic Event",
+            "content": {
+                "type": "event"
+            }
+        },
+        "genericRest": {
+            "id": "genericRest",
+            "name": "Generic Rest",
+            "content": {
+                "type": "rest"
+            }
+        },
+        "genericShop": {
+            "id": "genericShop",
+            "name": "Generic Shop",
+            "content": {
+                "type": "shop"
+            }
+        },
+        "genericUpgrade": {
+            "id": "genericUpgrade",
+            "name": "Generic Upgrade",
+            "content": {
+                "type": "upgrade"
+            }
         }
     }
 }

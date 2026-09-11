@@ -34,6 +34,8 @@ sealed interface Effect {
         val source: EntityId? = null,
         val tags: Set<DamageTag> = emptySet(),
         val fromReflect: Boolean = false,
+        /** docs/62-effect-cause-trace.md: purely presentational (battle log), never read by resolution logic — see [EffectCause]'s own doc comment. */
+        val cause: EffectCause = EffectCause.Unknown,
     ) : Effect
 
     /**
@@ -102,6 +104,8 @@ sealed interface Effect {
         val who: EntityId,
         val ap: Int = 0,
         val mana: Int = 0,
+        /** docs/55-movement-resource-refactor.md: a move's resolved path cost — spent from `Resources.movement`, never `ap`. Every non-move `SpendCost` leaves this at 0 (a no-op), same shared-handler shape `ap`/`mana` already have. */
+        val movement: Int = 0,
         val markQuickUsed: Boolean = false,
         val markReactionUsed: Boolean = false,
     ) : Effect
@@ -114,6 +118,8 @@ sealed interface Effect {
         val expiry: Expiry,
         val sourceId: EntityId? = null,
         val linkId: LinkId? = null,
+        /** docs/62-effect-cause-trace.md: purely presentational (battle log) — see [EffectCause]'s own doc comment. */
+        val cause: EffectCause = EffectCause.Unknown,
     ) : Effect
 
     /**
@@ -132,6 +138,17 @@ sealed interface Effect {
         val damageType: DamageType,
         val tags: Set<DamageTag> = emptySet(),
         val ability: Ability = Ability.Str,
+        /**
+         * docs/Knight-rework: multi-hit weapons ("3 quick jabs, 1d4 each") — each hit is its own
+         * independent d20 roll (can crit/miss independently of the others), not one roll multiplied.
+         * The handler self-continues (same `index + 1` shape [MoveAlong] already uses) by spawning
+         * a copy of itself with `hits - 1` after resolving THIS hit, whether it landed or not — a
+         * miss on hit 1 doesn't cancel hits 2/3. 1 (default) is an ordinary single-hit attack,
+         * unchanged from before this field existed.
+         */
+        val hits: Int = 1,
+        /** docs/62-effect-cause-trace.md: carried across into the DealDamage this handler spawns on a landed hit, and across the `hits`-driven self-continuation copy — see [EffectCause]'s own doc comment. */
+        val cause: EffectCause = EffectCause.Unknown,
     ) : Effect
 
     /** d20 + ability modifier vs dc. Spawns whichever branch wins — see docs/05's Slot example; this is the simpler direct-branch shape. */
@@ -169,7 +186,13 @@ sealed interface Effect {
 
     /** DealDamage's inverse — clamps at derived maxHp rather than 0. */
     @Serializable @SerialName("heal")
-    data class Heal(val target: EntityId, val amount: Int, val source: EntityId? = null) : Effect
+    data class Heal(
+        val target: EntityId,
+        val amount: Int,
+        val source: EntityId? = null,
+        /** docs/62-effect-cause-trace.md: purely presentational (battle log) — see [EffectCause]'s own doc comment. */
+        val cause: EffectCause = EffectCause.Unknown,
+    ) : Effect
 
     /** No-op (not a Fizzled precondition failure) if the status isn't present — mirrors ApplyStatus's KeepStrongest drop case. */
     @Serializable @SerialName("removeStatus")

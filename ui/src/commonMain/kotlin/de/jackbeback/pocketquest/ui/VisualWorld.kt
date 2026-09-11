@@ -11,7 +11,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import de.jackbeback.pocketquest.core.model.DamageType
 import de.jackbeback.pocketquest.core.model.EntityId
 import de.jackbeback.pocketquest.core.model.Faction
 import de.jackbeback.pocketquest.core.model.GameState
@@ -39,8 +38,18 @@ class VisualEntity(pos: Offset, hp: Float) {
     val alpha = Animatable(1f)
 }
 
-/** A floating damage/heal number — doc07's "projectiles, numbers, areas" overlay category, numbers only so far. */
-data class Overlay(val id: Long, val entityId: EntityId, val amount: Int, val damageType: DamageType?, val pos: Offset)
+/**
+ * A floating damage/heal number — doc07's "projectiles, numbers, areas" overlay category, numbers
+ * only so far. Rises and fades exactly like [TelegraphVisual] (same `Animatable pos`/`alpha`
+ * pattern, driven by `Director.kt`'s `floatNumber`) — [text] is the already-signed amount
+ * ("-8"/"+5") and [color] is already resolved (red for damage, green for heal), both decided by
+ * the caller, same division of responsibility [addTelegraph] already has.
+ */
+@Stable
+class OverlayVisual(startPos: Offset, val text: String, val color: Color) {
+    val pos = Animatable(startPos, Offset.VectorConverter)
+    val alpha = Animatable(1f)
+}
 
 /**
  * doc15's "things the engine emits that need a visual": a redirect arc
@@ -68,10 +77,23 @@ class ProjectileVisual(startPos: Offset, val bitmap: ImageBitmap, val rotationDe
 }
 
 /**
+ * "You resisted this" — a successful save's icon-fizzle beat (`Director.kt`'s `showResistedStatus`,
+ * driven by `GameEvent.SaveRolled.resistedStatuses`): the status's own icon ([bitmap], the same
+ * sprite `loadStatusIcons` already resolves for the status badge row) pops in over the target, then
+ * shrinks/fades/drifts up as it fizzles out — same 3-`Animatable` shape [ProjectileVisual] uses,
+ * plus [scale] for the pop-then-shrink.
+ */
+@Stable
+class IconFizzleVisual(startPos: Offset, val bitmap: ImageBitmap) {
+    val pos = Animatable(startPos, Offset.VectorConverter)
+    val alpha = Animatable(1f)
+    val scale = Animatable(0.5f)
+}
+
+/**
  * docs/30-hit-telegraph-text.md: "HIT"/"MISS"/"SAVED"/"FAILED" floating over the entity a roll
- * resolved against. [pos] rises and [alpha] fades together (driven by `Director.kt`'s
- * `showTelegraph`), not a static hold like [Overlay]'s damage-number squares — the user asked for
- * "animated," not just "on screen for a moment."
+ * resolved against. [pos] rises and [alpha] fades together, driven by `Director.kt`'s
+ * `showTelegraph` — the same rise-and-fade pattern [OverlayVisual]'s damage/heal numbers now use.
  */
 @Stable
 class TelegraphVisual(startPos: Offset, val text: String, val color: Color) {
@@ -122,11 +144,12 @@ private fun initialCameraFocus(state: GameState, tilePx: Float): Offset {
  */
 class VisualWorld(initial: GameState, val tilePx: Float) {
     val entities = mutableStateMapOf<EntityId, VisualEntity>()
-    val overlays = mutableStateListOf<Overlay>()
+    val overlays = mutableStateMapOf<Long, OverlayVisual>()
     val markers = mutableStateListOf<MarkerOverlay>()
     val diceRolls = mutableStateListOf<DiceRollOverlay>()
     val projectiles = mutableStateMapOf<Long, ProjectileVisual>()
     val telegraphs = mutableStateMapOf<Long, TelegraphVisual>()
+    val iconFizzles = mutableStateMapOf<Long, IconFizzleVisual>()
 
     /**
      * World-px point (same unscaled space [VisualEntity.pos] lives in) centered in the viewport.
@@ -154,6 +177,7 @@ class VisualWorld(initial: GameState, val tilePx: Float) {
     private var nextDiceRollId = 0L
     private var nextProjectileId = 0L
     private var nextTelegraphId = 0L
+    private var nextIconFizzleId = 0L
 
     init {
         // doc02: pos == null means "not on the map" (reserve, dead) — nothing to draw at any
@@ -164,14 +188,14 @@ class VisualWorld(initial: GameState, val tilePx: Float) {
         }
     }
 
-    fun addOverlay(entityId: EntityId, amount: Int, damageType: DamageType?, pos: Offset): Long {
+    fun addOverlay(startPos: Offset, text: String, color: Color): Long {
         val id = nextOverlayId++
-        overlays += Overlay(id, entityId, amount, damageType, pos)
+        overlays[id] = OverlayVisual(startPos, text, color)
         return id
     }
 
     fun removeOverlay(id: Long) {
-        overlays.removeAll { it.id == id }
+        overlays.remove(id)
     }
 
     fun addMarker(marker: Marker): Long {
@@ -221,6 +245,16 @@ class VisualWorld(initial: GameState, val tilePx: Float) {
 
     fun removeTelegraph(id: Long) {
         telegraphs.remove(id)
+    }
+
+    fun addIconFizzle(startPos: Offset, bitmap: ImageBitmap): Long {
+        val id = nextIconFizzleId++
+        iconFizzles[id] = IconFizzleVisual(startPos, bitmap)
+        return id
+    }
+
+    fun removeIconFizzle(id: Long) {
+        iconFizzles.remove(id)
     }
 
     /**

@@ -41,6 +41,7 @@ fun ChampionRecord.toFreshPartyMember(cat: Catalog): PartyMember {
     val member = PartyMember(
         memberId = MemberId(id.raw), name = name, archetype = archetype,
         hp = 0, mana = 0, equipment = equipment, abilityBonuses = abilityBonuses, controller = Controller.Human,
+        actionPatches = actionPatches,
     )
     return member.atFullHealth(cat)
 }

@@ -1,19 +1,20 @@
 package de.jackbeback.pocketquest.core.run
 
 import de.jackbeback.pocketquest.core.model.AbilityScores
+import de.jackbeback.pocketquest.core.model.ActionId
+import de.jackbeback.pocketquest.core.model.ActionPatch
 import de.jackbeback.pocketquest.core.model.ArchetypeId
 import de.jackbeback.pocketquest.core.model.Controller
 import de.jackbeback.pocketquest.core.model.EncounterSpec
 import de.jackbeback.pocketquest.core.model.EntityId
 import de.jackbeback.pocketquest.core.model.Equipment
-import de.jackbeback.pocketquest.core.model.GraphNode
-import de.jackbeback.pocketquest.core.model.ItemId
-import de.jackbeback.pocketquest.core.model.NodeGraph
+import de.jackbeback.pocketquest.core.model.OverworldMapId
 import de.jackbeback.pocketquest.core.model.RngState
 import de.jackbeback.pocketquest.core.model.GridPos
 import de.jackbeback.pocketquest.core.model.Inventory
+import de.jackbeback.pocketquest.core.model.ItemId
 import de.jackbeback.pocketquest.core.model.LootId
-import de.jackbeback.pocketquest.core.model.NodeId
+import de.jackbeback.pocketquest.core.model.TriggerZoneId
 import de.jackbeback.pocketquest.core.rules.resolver.Resolver
 import kotlinx.serialization.Serializable
 import kotlin.jvm.JvmInline
@@ -44,9 +45,24 @@ data class RunState(
     val seed: Long,
     val rng: RngState,
     val act: Int,
-    val graph: NodeGraph,
-    val position: NodeId,
-    val visited: Set<NodeId> = emptySet(),
+    /** docs/60-overworld-exploration.md: which [de.jackbeback.pocketquest.core.model.OverworldMapDef] this act is currently playing on. */
+    val overworldMap: OverworldMapId,
+    /** Where the party token currently stands on [overworldMap]. */
+    val partyPos: GridPos,
+    /** Every marker this act's map generated (`core/run/OverworldGeneration.kt`'s `placeMarkers`), keyed by tile — resolved once, remembered, never re-rolled by a later visit to the same tile. */
+    val markers: Map<GridPos, OverworldMarker> = emptyMap(),
+    /** Combat/Elite/Boss/Event/Upgrade tiles that have already resolved and go inert — Rest/Shop are deliberately never added here (revisitable), see `RunState.markCleared()`'s own doc comment. */
+    val clearedMarkers: Set<GridPos> = emptySet(),
+    /** Fog of war — same `BattleMap.revealedTiles` concept, reused at the overworld layer. */
+    val revealedTiles: Set<GridPos> = emptySet(),
+    /**
+     * docs/61-flexible-encounters-and-trigger-zones.md: per-run terrain-skin overlay, checked
+     * BEFORE `OverworldMapDef.tileTextures` when rendering a cell — written by `finishEncounter`
+     * when the resolved trigger zone's `TriggerContent.Encounter.winTexture` is set (a burned-down
+     * village, a cleared-out ruin). Never written back to the authored catalog map; the next run
+     * on the same map starts with none of these.
+     */
+    val tileTextureOverrides: Map<GridPos, String> = emptyMap(),
     val party: List<PartyMember>,
     val inventory: Inventory = Inventory(),
     /** Held run-side only — deposited into `:core:meta`'s permanent bank on `RunOutcome.Success`, forfeited on `Failure` (docs/10-game-loop.md's Permadeath section). */
@@ -57,11 +73,26 @@ data class RunState(
     /**
      * docs/38-loot-reveal-screen.md: set by `finishEncounter` — one [PendingLoot] per opened
      * container, already rolled but not yet granted. Non-empty gates `:ui`'s `RunScreen` into the
-     * loot-reveal screen ahead of the node picker; cleared back to empty once every entry is
+     * loot-reveal screen ahead of the overworld, cleared back to empty once every entry is
      * `revealed` and the player continues.
      */
     val pendingLootReveal: List<PendingLoot> = emptyList(),
 )
+
+/**
+ * docs/60-overworld-exploration.md: one tile's marker, keyed by [GridPos] in `RunState.markers` —
+ * just [triggerZone] (docs/61: replaces the old bare `kind: NodeType`), fixed at generation time
+ * (from the `OverworldMarkerZone` it was rolled into). What that tile actually resolves TO (which
+ * `EncounterSpec`/`EventDef`/`ShopDef`, whether it's pinned or rolled from a pool, its skip check/
+ * win texture) lives on the referenced `TriggerZoneDef` — deliberately not duplicated here.
+ * `resolveEncounterNode`/`resolveEventNode`/`resolveShopNode` roll fresh each time a tile is
+ * arrived at, wrapped in Compose's `remember(run.partyPos)` by the screen that calls them (exactly
+ * the pattern `ShopScreen.kt`'s `ShopNodeScreen` already used under the old graph model — a roll
+ * only actually happens once per arrival, since `remember` doesn't re-key on recomposition, only on
+ * `partyPos` actually changing).
+ */
+@Serializable
+data class OverworldMarker(val triggerZone: TriggerZoneId)
 
 /**
  * docs/38-loot-reveal-screen.md: one opened container's outcome, mid-reveal. [at] (the placement's
@@ -92,6 +123,15 @@ data class PartyMember(
     val abilityBonuses: AbilityScores = AbilityScores.ZERO,
     val controller: Controller,
     val condition: MemberCondition = MemberCondition.Healthy,
+    /**
+     * docs/59-action-upgrades.md: base `ActionId` -> patches earned from Upgrade-node events this
+     * run, keyed so a second upgrade on the same action just appends to that key's list (no cap —
+     * see that doc's Non-goals). Mid-run only; synced into `ChampionRecord.actionPatches` on
+     * `RunOutcome.Success`, same "two pools, no runtime crossover" rule doc47 established for
+     * equipment/inventory. Never read directly by combat — `core/run/ActionUpgrades.kt`'s
+     * `effectiveCatalog` materializes it into real `ActionDef`s once, at run-setup time.
+     */
+    val actionPatches: Map<ActionId, List<ActionPatch>> = emptyMap(),
 )
 
 @Serializable

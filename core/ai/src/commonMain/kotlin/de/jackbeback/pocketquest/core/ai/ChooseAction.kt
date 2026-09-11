@@ -7,6 +7,7 @@ import de.jackbeback.pocketquest.core.model.AiActionCategory
 import de.jackbeback.pocketquest.core.model.AiCondition
 import de.jackbeback.pocketquest.core.model.AiGoal
 import de.jackbeback.pocketquest.core.model.AiTargetPreference
+import de.jackbeback.pocketquest.core.model.AiTargetRelation
 import de.jackbeback.pocketquest.core.model.Catalog
 import de.jackbeback.pocketquest.core.model.Entity
 import de.jackbeback.pocketquest.core.model.EntityId
@@ -24,6 +25,7 @@ import de.jackbeback.pocketquest.core.rules.action.tauntedBy
 import de.jackbeback.pocketquest.core.rules.stat.stats
 import de.jackbeback.pocketquest.core.rules.targeting.affectedBy
 import de.jackbeback.pocketquest.core.rules.targeting.findPath
+import de.jackbeback.pocketquest.core.rules.targeting.hasLineOfSight
 import de.jackbeback.pocketquest.core.rules.targeting.legalTargets
 import de.jackbeback.pocketquest.core.rules.targeting.pathCost
 import de.jackbeback.pocketquest.core.rules.targeting.rangeInTiles
@@ -63,10 +65,12 @@ fun chooseAction(state: GameState, entityId: EntityId, cat: Catalog): AiDecision
  * through `canPerform`, scores each candidate with [preview] in `Expected` mode, returns the best.
  * Returns null if nothing is legal — the caller passes the turn.
  *
- * Deliberately out of scope: `TargetMode.Point`/`Direction`/`Path` (movement, ground-targeted AoE)
- * are not enumerated — nothing in the demo catalog uses them, and picking a movement destination is
- * a pathfinding/positioning problem, not a same-shape extension of this one. [AiGoal.Retreat] is
- * the tiered system's own answer to the movement half of that gap.
+ * Deliberately still out of scope: `TargetMode.Point`/`Path` (ground-targeted AoE, movement) are not
+ * enumerated — picking a movement destination is a pathfinding/positioning problem, not a same-shape
+ * extension of this one; [AiGoal.Retreat]/[AiGoal.Approach] are the tiered system's own answer to
+ * that. `TargetMode.Direction` — a real content need once (`Basic Arrow`) — IS now enumerated, in
+ * [candidateContexts] itself (aims at each other entity's own position, keeps whatever the real
+ * `affectedBy()` actually connects to).
  */
 private fun defaultScoredChoice(state: GameState, entityId: EntityId, cat: Catalog): AiDecision? {
     val entity = state.byId[entityId] ?: return null
@@ -98,7 +102,20 @@ private fun candidateContexts(state: GameState, caster: EntityId, def: ActionDef
         TargetMode.SingleEntity -> narrowedByTaunt(state, casterEntity, legalTargets(state, caster, def, cat), cat).map { point ->
             ActionCtx(caster, targets = affectedBy(state, def, caster, point), point = point)
         }
-        TargetMode.Point, TargetMode.Direction, TargetMode.Path -> emptyList()
+        // `legalTargets` for Direction mode is every VISIBLE tile in range (matching what a human's
+        // aim-picker offers), not just occupied ones — far too broad to enumerate one candidate per
+        // tile here. Instead aim at each OTHER entity's own position (same set SingleEntity narrows
+        // via taunt from) and let the real affectedBy() decide what a shot aimed there actually hits
+        // — correct for both Shape.Single ("hits exactly that tile") and Shape.Line (8-way compass
+        // snap from origin toward the aim point, per Shapes.kt) without this file reimplementing
+        // either. A candidate that hits nothing (blocked LoS, out of the traced line entirely) is
+        // dropped rather than offered as an empty-target ActionCtx.
+        TargetMode.Direction -> narrowedByTaunt(state, casterEntity, state.entities.filter { it.id != caster }.mapNotNull { it.pos }.toSet(), cat)
+            .mapNotNull { point ->
+                val targets = affectedBy(state, def, caster, point)
+                if (targets.isEmpty()) null else ActionCtx(caster, targets = targets, point = point)
+            }
+        TargetMode.Point, TargetMode.Path -> emptyList()
     }
 }
 
@@ -151,6 +168,33 @@ private fun hpPercent(entity: Entity, cat: Catalog): Int? {
     return if (max <= 0) 0 else (hp * 100) / max
 }
 
+/** Shared by [resolveMoveRelativeToNearestEnemy] and [AiCondition.HasLineOfSightToNearestEnemy] — same "nearest by Chebyshev distance" notion of "the" nearest enemy everywhere in this file. */
+private fun nearestEnemyPos(state: GameState, pos: GridPos, faction: Faction?): GridPos? =
+    state.entities
+        .filter { it.actor?.faction != faction }
+        .mapNotNull { it.pos }
+        .minByOrNull { it.chebyshevDistanceTo(pos) }
+
+/**
+ * Whether [entityId] has any legal target for [actionId]/[category] right now — the same
+ * `candidateContexts`/`canPerform` enumeration [resolveUseAction]/[defaultScoredChoice] use, not a
+ * reimplementation. Backs [AiCondition.CanUseAction]; factored out so that condition and
+ * [resolveUseAction] can never disagree about what "legal" means.
+ */
+private fun hasLegalUseActionTarget(state: GameState, entityId: EntityId, cat: Catalog, actionId: ActionId?, category: AiActionCategory?): Boolean {
+    val entity = state.byId[entityId] ?: return false
+    val faction = entity.actor?.faction
+    for (candidateId in entity.allActions(cat)) {
+        if (actionId != null && candidateId != actionId) continue
+        val def = cat.actionDef(candidateId)
+        if (category != null && categoryOf(def, faction, cat) != category) continue
+        for (ctx in candidateContexts(state, entityId, def, cat)) {
+            if (canPerform(state, entityId, def, ctx, cat).isEmpty()) return true
+        }
+    }
+    return false
+}
+
 /** "Ally"/"enemy" match `defaultScoredChoice`'s own `score()` notion of hostility: any different faction counts as an enemy, same faction (excluding self) counts as an ally. */
 private fun holds(condition: AiCondition, state: GameState, entityId: EntityId, cat: Catalog): Boolean {
     val self = state.byId[entityId] ?: return false
@@ -173,6 +217,41 @@ private fun holds(condition: AiCondition, state: GameState, entityId: EntityId, 
             }
             count >= condition.atLeast
         }
+        is AiCondition.Not -> !holds(condition.condition, state, entityId, cat)
+        is AiCondition.SelfManaBelow -> {
+            val max = self.stats(cat).maxMana
+            val current = self.resources?.mana ?: 0
+            val percent = if (max <= 0) 0 else (current * 100) / max
+            percent < condition.percent
+        }
+        is AiCondition.SelfManaAtLeast -> (self.resources?.mana ?: 0) >= condition.amount
+        AiCondition.ReactionAvailable -> self.resources?.reactionUsed == false
+        AiCondition.HasLineOfSightToNearestEnemy -> {
+            val pos = self.pos ?: return false
+            val enemy = nearestEnemyPos(state, pos, faction) ?: return false
+            hasLineOfSight(pos, enemy, state.map)
+        }
+        AiCondition.IsAdjacentToAlly -> {
+            val pos = self.pos ?: return false
+            state.entities.any { it.id != entityId && it.actor?.faction == faction && it.pos?.let { p -> p.chebyshevDistanceTo(pos) <= 1 } == true }
+        }
+        is AiCondition.AllyCountInRange -> {
+            val pos = self.pos ?: return false
+            val count = state.entities.count { other ->
+                other.id != entityId && other.actor?.faction == faction && other.pos?.let { it.chebyshevDistanceTo(pos) <= condition.range } == true
+            }
+            count >= condition.atLeast
+        }
+        AiCondition.SelfConcentrating -> self.concentrating != null
+        is AiCondition.AnyAllyHasStatus -> state.entities.any {
+            it.id != entityId && it.actor?.faction == faction && it.statuses.any { s -> s.def == condition.status }
+        }
+        is AiCondition.AnyEnemyHasStatus -> state.entities.any {
+            it.actor?.faction != faction && it.statuses.any { s -> s.def == condition.status }
+        }
+        AiCondition.AnyEnemyConcentrating -> state.entities.any { it.actor?.faction != faction && it.concentrating != null }
+        is AiCondition.RoundAtLeast -> state.turn.round >= condition.round
+        is AiCondition.CanUseAction -> hasLegalUseActionTarget(state, entityId, cat, condition.actionId, condition.category)
     }
 }
 
@@ -192,12 +271,16 @@ private fun resolveUseAction(goal: AiGoal.UseAction, state: GameState, entityId:
     val entity = state.byId[entityId] ?: return null
     val faction = entity.actor?.faction
 
+    val targetRelation = goal.targetRelation
+    val pinnedActionId = goal.actionId
     val candidates = mutableListOf<Pair<ActionId, ActionCtx>>()
     for (actionId in entity.allActions(cat)) {
+        if (pinnedActionId != null && actionId != pinnedActionId) continue
         val def = cat.actionDef(actionId)
         if (goal.category != null && categoryOf(def, faction, cat) != goal.category) continue
         for (ctx in candidateContexts(state, entityId, def, cat)) {
             if (canPerform(state, entityId, def, ctx, cat).isNotEmpty()) continue
+            if (targetRelation != null && !matchesRelation(state, ctx, faction, targetRelation)) continue
             candidates += actionId to ctx
         }
     }
@@ -205,11 +288,31 @@ private fun resolveUseAction(goal: AiGoal.UseAction, state: GameState, entityId:
     return AiDecision(actionId, ctx, score = 0)
 }
 
+/**
+ * Real bug found live: an archer with a `category: Damage` tier pinned to its own save-then-damage
+ * arrow ("roll a Dex save, deal damage on fail" — the exact shape Bleed-style content already uses
+ * everywhere) never fired it, silently falling through to a lower "retreat" tier instead, every
+ * turn. `def.effects` only ever holding [EffectTemplate.RollSave] at the top level (the actual
+ * `DealDamage`/`ApplyStatus` live nested in [EffectTemplate.RollSave.onSuccess]/`.onFail`) meant
+ * every check below only ever saw the RollSave wrapper, never what's inside it. Flattening a save's
+ * branches into the scanned list first — same recursion [de.jackbeback.pocketquest.ui.describeEffects]
+ * and [de.jackbeback.pocketquest.core.content.CatalogValidator]'s own `checkEffectTemplate` already
+ * do for RollSave — fixes every category, not just Damage: Bloody Slice/Shield Bash/Big Swing's own
+ * "on fail: apply Bleed" was equally invisible to the Buff/Debuff branch below.
+ */
+private fun List<EffectTemplate>.flattenSaveBranches(): List<EffectTemplate> = flatMap { effect ->
+    when (effect) {
+        is EffectTemplate.RollSave -> listOf(effect) + effect.onSuccess.flattenSaveBranches() + effect.onFail.flattenSaveBranches()
+        else -> listOf(effect)
+    }
+}
+
 /** Damage/Heal are derivable straight from effect kinds; Buff/Debuff need [de.jackbeback.pocketquest.core.model.StatusDef.beneficial] plus the action's own target faction compared against the caster's, to tell "buffing my own side" from "debuffing the other side." Content that's beneficial-but-targets-the-enemy (or the reverse) doesn't cleanly fit either bucket and returns null rather than guessing. */
 private fun categoryOf(def: ActionDef, casterFaction: Faction?, cat: Catalog): AiActionCategory? {
-    if (def.effects.any { it is EffectTemplate.DealDamage || it is EffectTemplate.RollAttack }) return AiActionCategory.Damage
-    if (def.effects.any { it is EffectTemplate.Heal }) return AiActionCategory.Heal
-    val applyStatus = def.effects.filterIsInstance<EffectTemplate.ApplyStatus>().firstOrNull() ?: return null
+    val effects = def.effects.flattenSaveBranches()
+    if (effects.any { it is EffectTemplate.DealDamage || it is EffectTemplate.RollAttack }) return AiActionCategory.Damage
+    if (effects.any { it is EffectTemplate.Heal }) return AiActionCategory.Heal
+    val applyStatus = effects.filterIsInstance<EffectTemplate.ApplyStatus>().firstOrNull() ?: return null
     val beneficial = cat.statuses[applyStatus.status]?.beneficial ?: true
     val targetFaction = def.targeting.filter.faction
     val targetsOwnSide = targetFaction == null || targetFaction == casterFaction
@@ -220,6 +323,25 @@ private fun categoryOf(def: ActionDef, casterFaction: Faction?, cat: Catalog): A
     }
 }
 
+/**
+ * Requires EVERY entity [ctx] would actually hit to match [relation] relative to [casterFaction] —
+ * not just one of them. A candidate that clips even one wrong-side entity (an AoE catching an ally
+ * standing next to the intended enemy target, say) is rejected outright rather than accepted because
+ * most of its targets are fine; `resolveUseAction`'s caller has no way to partially perform an
+ * action against a subset of its own resolved target list, so "mostly legal" isn't actually an
+ * option here. `ctx.targets` empty (a Point/Direction/Path-mode ctx, none of which
+ * `candidateContexts` currently enumerates, or a legitimately targetless effect) trivially passes —
+ * nothing to object to.
+ */
+private fun matchesRelation(state: GameState, ctx: ActionCtx, casterFaction: Faction?, relation: AiTargetRelation): Boolean =
+    ctx.targets.all { targetId ->
+        val targetFaction = state.byId[targetId]?.actor?.faction
+        when (relation) {
+            AiTargetRelation.EnemyOnly -> targetFaction != casterFaction
+            AiTargetRelation.AllyOnly -> targetFaction == casterFaction
+        }
+    }
+
 private fun preferenceScore(preference: AiTargetPreference, ctx: ActionCtx, state: GameState, cat: Catalog): Int {
     val casterPos = state.byId[ctx.caster]?.pos
     val targetPos = ctx.point
@@ -229,6 +351,10 @@ private fun preferenceScore(preference: AiTargetPreference, ctx: ActionCtx, stat
         AiTargetPreference.HighestHpPercent -> targetEntity?.let { hpPercent(it, cat) ?: 0 } ?: Int.MIN_VALUE
         AiTargetPreference.Nearest -> if (casterPos != null && targetPos != null) -casterPos.chebyshevDistanceTo(targetPos) else Int.MIN_VALUE
         AiTargetPreference.Farthest -> if (casterPos != null && targetPos != null) casterPos.chebyshevDistanceTo(targetPos) else Int.MIN_VALUE
+        // Binary, not a distance/percent metric — a concentrating target outranks a non-concentrating
+        // one, ties (multiple concentrating candidates, or none at all) broken arbitrarily by
+        // maxByOrNull's stable "first wins" order, same as every other preference already does.
+        AiTargetPreference.Concentrating -> if (targetEntity?.concentrating != null) 1 else 0
     }
 }
 
@@ -250,21 +376,21 @@ private fun resolveMoveRelativeToNearestEnemy(state: GameState, entityId: Entity
     val pos = entity.pos ?: return null
     val faction = entity.actor?.faction
 
-    val nearestEnemy = state.entities
-        .filter { it.actor?.faction != faction }
-        .mapNotNull { it.pos }
-        .minByOrNull { it.chebyshevDistanceTo(pos) } ?: return null
+    val nearestEnemy = nearestEnemyPos(state, pos, faction) ?: return null
 
     val moveActionId = entity.allActions(cat).firstOrNull { cat.actionDef(it).targeting.mode == TargetMode.Path } ?: return null
-    // Budget must mirror `legalTargets`' own Path-mode formula exactly (`minOf(maxRange, ap)`) — not
-    // reinvent it from `speedTiles`. A move action's authored `range` is itself a ceiling (same as any
-    // other action), so an entity with plenty of speed/AP left can still be capped short by a small
-    // range; computing budget from `speedTiles` instead let the AI aim at a destination `canPerform`
-    // would always reject, returning null every turn no matter how much closer it should be able to
-    // get (found live: a goblin whose move action's range was smaller than its speed never moved at
-    // all, since every candidate destination past that range was rejected).
+    // Budget must mirror `legalTargets`' own Path-mode formula exactly (`minOf(maxRange,
+    // remainingMovement)`) — not reinvent it from the archetype's flat `speedTiles` baseline. A move
+    // action's authored `range` is itself a ceiling (same as any other action), so plenty of
+    // movement left can still be capped short by a small range; using the flat baseline instead of
+    // whatever's actually LEFT this turn let the AI aim at a destination `canPerform` would always
+    // reject, returning null every turn no matter how much closer it should be able to get (found
+    // live: a goblin whose move action's range was smaller than its speed never moved at all, since
+    // every candidate destination past that range was rejected). docs/55-movement-resource-refactor.md:
+    // `resources.movement` (tiles remaining THIS turn) replaces `resources.ap` here — same shape,
+    // separate pool, not a reversion to the flat-baseline bug this comment describes.
     val moveDef = cat.actionDef(moveActionId)
-    val budget = minOf(rangeInTiles(moveDef.targeting.range), entity.resources?.ap ?: 0)
+    val budget = minOf(rangeInTiles(moveDef.targeting.range), entity.resources?.movement ?: 0)
     val destination = if (toward) {
         approachDestination(pos, nearestEnemy, budget, state)
     } else {
@@ -322,7 +448,7 @@ private fun resolveWander(state: GameState, entityId: EntityId, cat: Catalog): A
 
     val moveActionId = entity.allActions(cat).firstOrNull { cat.actionDef(it).targeting.mode == TargetMode.Path } ?: return null
     val moveDef = cat.actionDef(moveActionId)
-    val budget = minOf(rangeInTiles(moveDef.targeting.range), entity.resources?.ap ?: 0)
+    val budget = minOf(rangeInTiles(moveDef.targeting.range), entity.resources?.movement ?: 0)
 
     val candidates = reachableTiles(pos, budget, state.map, state.blockingOccupancy, state.openGates).toList()
     if (candidates.isEmpty()) return null

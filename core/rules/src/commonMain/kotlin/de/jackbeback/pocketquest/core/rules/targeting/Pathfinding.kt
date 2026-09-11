@@ -25,8 +25,14 @@ fun findPath(
     openGates: Set<GateId> = emptySet(),
 ): List<GridPos>? {
     fun blocked(pos: GridPos) = !map.isWalkable(pos) || occupancy.containsKey(pos)
-    if (blocked(to)) return null
+    // Real bug found live: querying "the trivial zero-length path to my own current tile" (e.g.
+    // core/ai's approachDestination, ranking candidate adjacent-to-target tiles that happen to
+    // include the mover's OWN tile when it's already adjacent) always returned null instead of
+    // emptyList() — `occupancy` has no way to say "blocked by something other than the entity this
+    // path is FOR," so `blocked(to)` sees the mover's own tile as occupied by itself. `from == to`
+    // must win regardless: you're already legally standing there, nothing can "block" that.
     if (from == to) return emptyList()
+    if (blocked(to)) return null
 
     data class Node(val pos: GridPos, val g: Int, val f: Int)
 

@@ -26,3 +26,11 @@ import kotlin.jvm.JvmInline
 @JvmInline @Serializable value class DecorationId(val raw: String)
 /** docs/49-campaign-authoring.md: moved here from `:core:run` (was defined alongside `GraphNode`/`NodeGraph` there) so `Catalog.campaigns` can reference it — same "Catalog is :core:model, :core:run depends on it, never the reverse" reasoning [NodeType] itself already documents in Pools.kt. */
 @JvmInline @Serializable value class NodeId(val raw: String)
+/** docs/58-guide-system.md's Guide screen — hand-authored, non-entity-bound rules pages (Line of Sight, AP vs. movement, damage types, etc). */
+@JvmInline @Serializable value class GuidePageId(val raw: String)
+/** docs/59-action-upgrades.md's hand-authored bonus-pool entries — see [ActionUpgradeDef]. */
+@JvmInline @Serializable value class ActionUpgradeId(val raw: String)
+/** docs/60-overworld-exploration.md's per-act walkable run map — see [OverworldMapDef]. */
+@JvmInline @Serializable value class OverworldMapId(val raw: String)
+/** docs/61-flexible-encounters-and-trigger-zones.md's reusable, centralized marker-zone content — see [TriggerZoneDef]. */
+@JvmInline @Serializable value class TriggerZoneId(val raw: String)

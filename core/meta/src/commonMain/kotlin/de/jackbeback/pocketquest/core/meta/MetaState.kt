@@ -1,6 +1,8 @@
 package de.jackbeback.pocketquest.core.meta
 
 import de.jackbeback.pocketquest.core.model.AbilityScores
+import de.jackbeback.pocketquest.core.model.ActionId
+import de.jackbeback.pocketquest.core.model.ActionPatch
 import de.jackbeback.pocketquest.core.model.ArchetypeId
 import de.jackbeback.pocketquest.core.model.Equipment
 import de.jackbeback.pocketquest.core.model.Inventory
@@ -50,6 +52,8 @@ data class ChampionRecord(
     val status: ChampionStatus = ChampionStatus.Available,
     /** Epoch millis; idle-accrual income is computed from the elapsed time since this, once on app open — never a live clock read inside a deterministic layer. */
     val lastAccrualAt: Long = 0L,
+    /** docs/59-action-upgrades.md: permanent action upgrades earned on past successful runs — synced from `PartyMember.actionPatches` on `RunOutcome.Success`, same two-pool shape as [equipment]/the Hub stash. Carried into a fresh `PartyMember` by `toFreshPartyMember`. */
+    val actionPatches: Map<ActionId, List<ActionPatch>> = emptyMap(),
 )
 
 @Serializable

@@ -2,8 +2,9 @@ package de.jackbeback.pocketquest.core.run
 
 import de.jackbeback.pocketquest.core.model.Catalog
 import de.jackbeback.pocketquest.core.model.EncounterSpec
+import de.jackbeback.pocketquest.core.model.EncounterTier
 import de.jackbeback.pocketquest.core.model.GameState
-import de.jackbeback.pocketquest.core.model.NodeType
+import de.jackbeback.pocketquest.core.model.TriggerContent
 import de.jackbeback.pocketquest.core.rules.content.startEncounterWithParty
 import de.jackbeback.pocketquest.core.rules.pickWeighted
 import de.jackbeback.pocketquest.core.rules.rollRange
@@ -64,16 +65,34 @@ fun finishEncounter(run: RunState, final: GameState, cat: Catalog): RunState {
     val (advancedRng, goldReward) = rng.rollRange(handle.spec.goldMin, handle.spec.goldMax)
     rng = advancedRng
 
-    // docs/10-game-loop.md: "Run ends on: Act 3 boss defeated (success...)" — winning the encounter
-    // at the graph's Boss node (`run.position`, unchanged since `startEncounter`) IS the run's win
-    // condition; nothing else sets RunOutcome.Success.
-    val wonTheBoss = run.graph.nodes.getValue(run.position).type == NodeType.Boss
+    // docs/60-overworld-exploration.md: Encounter tiles go inert once cleared — done here, not left
+    // to the `:ui` call site, so `finishEncounter` is the one place "did this fight end the run" and
+    // "is this tile spent" get decided together (they're the same event: this fight just ended).
+    val clearedMarkers = run.clearedMarkers + run.partyPos
+
+    // docs/61-flexible-encounters-and-trigger-zones.md: the resolved marker's TriggerZoneDef, looked
+    // up once and reused for both the win-texture mutation and the boss/final-act check below —
+    // replaces the old bare `marker.kind == NodeType.Boss` read.
+    val resolvedContent = run.markers[run.partyPos]?.let { cat.triggerZoneDef(it.triggerZone).content } as? TriggerContent.Encounter
+
+    // docs/61: a won Encounter whose TriggerContent carries a winTexture switches this tile's
+    // appearance for the rest of the run (a burned-down village, a cleared-out ruin) — per-run only,
+    // never written back to the authored OverworldMapDef.
+    val tileTextureOverrides = resolvedContent?.winTexture?.let { run.tileTextureOverrides + (run.partyPos to it) } ?: run.tileTextureOverrides
+
+    // docs/10-game-loop.md: "Run ends on: Act 3 boss defeated (success...)" — generalized from "the
+    // graph's one Boss node" to "this act's Boss tile, and this was the LAST act" now that every
+    // act has its own Boss tile (docs/60) rather than only the final one.
+    val wonTheBoss = resolvedContent?.tier == EncounterTier.Boss
+    val isFinalAct = wonTheBoss && cat.actOverworldMaps.keys.maxOrNull() == run.act
 
     return run.copy(
         party = updatedParty,
         gold = run.gold + goldReward,
         encounter = null,
-        outcome = if (wonTheBoss) RunOutcome.Success else null,
+        clearedMarkers = clearedMarkers,
+        tileTextureOverrides = tileTextureOverrides,
+        outcome = if (isFinalAct) RunOutcome.Success else null,
         rng = rng,
         pendingLootReveal = pendingLootReveal,
     )

@@ -20,7 +20,7 @@ fun resolveRunOutcome(meta: MetaState, run: RunState): MetaState {
             for (member in run.party) {
                 val championId = ChampionId(member.memberId.raw)
                 val record = roster.getValue(championId)
-                roster = roster + (championId to record.copy(equipment = member.equipment, status = ChampionStatus.Available))
+                roster = roster + (championId to record.copy(equipment = member.equipment, status = ChampionStatus.Available, actionPatches = member.actionPatches))
             }
             // Idempotent past the first grant — doc12's "Unlocking Party mode" only actually fires
             // this for the solo pre-roster run, but re-adding an already-present Unlock on every

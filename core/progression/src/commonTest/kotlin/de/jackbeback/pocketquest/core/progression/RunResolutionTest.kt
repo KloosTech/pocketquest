@@ -8,12 +8,10 @@ import de.jackbeback.pocketquest.core.meta.Unlock
 import de.jackbeback.pocketquest.core.model.ArchetypeId
 import de.jackbeback.pocketquest.core.model.Controller
 import de.jackbeback.pocketquest.core.model.Equipment
-import de.jackbeback.pocketquest.core.model.NodeType
+import de.jackbeback.pocketquest.core.model.GridPos
+import de.jackbeback.pocketquest.core.model.OverworldMapId
 import de.jackbeback.pocketquest.core.model.Slot
-import de.jackbeback.pocketquest.core.model.GraphNode
 import de.jackbeback.pocketquest.core.run.MemberId
-import de.jackbeback.pocketquest.core.model.NodeGraph
-import de.jackbeback.pocketquest.core.model.NodeId
 import de.jackbeback.pocketquest.core.run.PartyMember
 import de.jackbeback.pocketquest.core.run.RunId
 import de.jackbeback.pocketquest.core.run.RunOutcome
@@ -36,8 +34,7 @@ class RunResolutionTest {
 
     private fun run(vararg memberIds: String, outcome: RunOutcome?, gold: Int = 0, equipment: Equipment = Equipment.EMPTY, inventory: Inventory = Inventory()) = RunState(
         runId = RunId("run1"), seed = 1L, rng = RngState(seed = 1L), act = 1,
-        graph = NodeGraph(mapOf(NodeId("n1") to GraphNode(NodeId("n1"), act = 1, type = NodeType.Combat)), start = NodeId("n1")),
-        position = NodeId("n1"),
+        overworldMap = OverworldMapId("m1"), partyPos = GridPos(0, 0),
         party = memberIds.map { PartyMember(MemberId(it), it, ArchetypeId("hero"), hp = 20, mana = 5, equipment = equipment, controller = Controller.Human) },
         gold = gold, outcome = outcome, inventory = inventory,
     )

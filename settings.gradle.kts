@@ -15,6 +15,12 @@ pluginManagement {
     }
 }
 
+plugins {
+    // Auto-provisions the JetBrains Runtime (JBR) that Compose Hot Reload's :designer:hotRun
+    // task needs for enhanced class redefinition — without this, JBR must be installed manually.
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
+
 dependencyResolutionManagement {
     repositories {
         google {

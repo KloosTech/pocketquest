@@ -40,7 +40,7 @@ fun startEncounter(catalog: Catalog, encounter: EncounterSpec, party: List<Arche
     val partyEntities = party.map { archetype ->
         val preliminary = Entity(EntityId(0), archetype, pos = null, health = null, resources = null, actor = Actor(Faction.Player, Controller.Human))
         val stats = preliminary.stats(catalog)
-        preliminary.copy(health = Health(stats.maxHp), resources = Resources(ap = stats.maxAp, mana = stats.maxMana))
+        preliminary.copy(health = Health(stats.maxHp), resources = Resources(ap = stats.maxAp, mana = stats.maxMana, movement = stats.speedTiles))
     }
     return buildEncounterState(catalog, encounter, RngState(seed = seed), partyEntities).first
 }
@@ -88,14 +88,20 @@ private fun buildEncounterState(
         val pos = partyTiles.getOrNull(i) ?: return@forEachIndexed
         val id = EntityId(nextId++)
         val spawned = member.copy(id = id, pos = pos)
-        // PartyMember.toEntity hardcodes ap = 0 (relies on this loop, mirroring the enemy loop's
-        // own explicit stats.maxAp seed below, rather than the per-turn EndTurn->TurnStarted reset
-        // — that only fires once a turn actually cycles to an entity, so whoever wins initiative
-        // and goes first would otherwise start combat stuck at 0 AP). Only ap resets — hp/mana stay
-        // exactly as carried on the PartyMember (persisted HP, per-encounter-refilled mana already
-        // correct), unlike the enemy loop which has no persisted state to preserve.
+        // PartyMember.toEntity hardcodes ap = 0/movement = 0 (relies on this loop, mirroring the
+        // enemy loop's own explicit stats.maxAp/speedTiles seed below, rather than the per-turn
+        // EndTurn->TurnStarted reset — that only fires once a turn actually cycles to an entity, so
+        // whoever wins initiative and goes first would otherwise start combat stuck at 0 AP/0
+        // movement). Only ap/movement reset — hp/mana stay exactly as carried on the PartyMember
+        // (persisted HP, per-encounter-refilled mana already correct), unlike the enemy loop which
+        // has no persisted state to preserve.
         val resources = spawned.resources
-        entities += if (resources != null) spawned.copy(resources = resources.copy(ap = spawned.stats(catalog).maxAp)) else spawned
+        entities += if (resources != null) {
+            val stats = spawned.stats(catalog)
+            spawned.copy(resources = resources.copy(ap = stats.maxAp, movement = stats.speedTiles))
+        } else {
+            spawned
+        }
         partySpawnIds[i] = id
         rollInitiative(id)
     }
@@ -111,7 +117,7 @@ private fun buildEncounterState(
             val id = EntityId(nextId++)
             val preliminary = Entity(id, enemySpawn.archetype, pos, health = null, resources = null, actor = Actor(Faction.Enemy, Controller.Ai(profile)))
             val stats = preliminary.stats(catalog)
-            entities += preliminary.copy(health = Health(stats.maxHp), resources = Resources(ap = stats.maxAp, mana = stats.maxMana))
+            entities += preliminary.copy(health = Health(stats.maxHp), resources = Resources(ap = stats.maxAp, mana = stats.maxMana, movement = stats.speedTiles))
             rollInitiative(id)
         }
     }

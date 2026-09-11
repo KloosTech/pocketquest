@@ -65,6 +65,22 @@ class PathfindingTest {
         assertNull(findPath(GridPos(0, 0), GridPos(3, 0), map, occupancy))
     }
 
+    /**
+     * Real bug found live: an enemy AI adjacent to its target never attacked — always chose "move"
+     * instead, every single turn. Root cause: `core/ai`'s `approachDestination` ranks candidate
+     * "tiles adjacent to the target" via `findPath`, and one of those candidates is routinely the
+     * mover's OWN current tile (it's already standing adjacent) — `occupancy` has no way to say
+     * "occupied by the entity this path is FOR, not a real obstacle," so `from == to` querying its
+     * own occupied tile used to fall through to the occupancy-blocked check and return null instead
+     * of the trivial empty path, making the AI treat "I'm already there" as "I can't get there."
+     */
+    @Test
+    fun fromEqualsToIsNeverBlockedByTheMoversOwnOccupiedTile() {
+        val map = BattleMap(10, 10)
+        val occupancy = mapOf(GridPos(3, 0) to EntityId(1)) // the very entity findPath's from/to both name
+        assertEquals(emptyList(), findPath(GridPos(3, 0), GridPos(3, 0), map, occupancy))
+    }
+
     @Test
     fun fullyEnclosedDestinationIsUnreachable() {
         val map = BattleMap(10, 10, terrain = walls(GridPos(4, 3), GridPos(5, 3), GridPos(6, 3), GridPos(4, 4), GridPos(6, 4), GridPos(4, 5), GridPos(5, 5), GridPos(6, 5)))

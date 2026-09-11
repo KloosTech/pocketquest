@@ -27,11 +27,19 @@ fun PartyMember.toEntity(cat: Catalog, id: EntityId = EntityId(0)): Entity {
         archetype = archetype,
         pos = null,
         health = Health(hp),
-        resources = Resources(ap = 0, mana = mana),
+        // ap/movement start at 0 — StartEncounter.kt's own spawn loop reseeds both from derived
+        // stats right before combat begins (docs/55-movement-resource-refactor.md); this throwaway
+        // Entity only exists to derive stats in the first place, so its own resources are never
+        // actually used for a real turn.
+        resources = Resources(ap = 0, mana = mana, movement = 0),
         actor = Actor(Faction.Player, controller),
         equipment = equipment,
         features = grantedFeatures,
         abilityBonuses = abilityBonuses,
+        // docs/59-action-upgrades.md: ids must match exactly what effectiveCatalog(cat) materialized
+        // for this same memberId — both are derived from actionPatches.keys in lockstep, so this is
+        // never a dangling id as long as the Catalog handed to combat is the effective one.
+        actionOverrides = actionPatches.keys.associateWith { baseId -> upgradedActionId(memberId, baseId) },
     )
 }
 

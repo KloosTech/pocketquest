@@ -1,18 +1,15 @@
 package de.jackbeback.pocketquest.core.run
 
-import de.jackbeback.pocketquest.core.model.GraphNode
-import de.jackbeback.pocketquest.core.model.NodeGraph
-import de.jackbeback.pocketquest.core.model.NodeId
-
 import de.jackbeback.pocketquest.core.model.AbilityScores
 import de.jackbeback.pocketquest.core.model.Archetype
 import de.jackbeback.pocketquest.core.model.ArchetypeId
 import de.jackbeback.pocketquest.core.model.Catalog
 import de.jackbeback.pocketquest.core.model.Controller
+import de.jackbeback.pocketquest.core.model.GridPos
 import de.jackbeback.pocketquest.core.model.ItemDef
 import de.jackbeback.pocketquest.core.model.Inventory
 import de.jackbeback.pocketquest.core.model.ItemId
-import de.jackbeback.pocketquest.core.model.NodeType
+import de.jackbeback.pocketquest.core.model.OverworldMapId
 import de.jackbeback.pocketquest.core.model.RngState
 import de.jackbeback.pocketquest.core.model.ShopDef
 import de.jackbeback.pocketquest.core.model.ShopEntry
@@ -34,8 +31,7 @@ class ShopTest {
 
     private fun run(party: List<PartyMember>, gold: Int = 100, inventory: Inventory = Inventory()) = RunState(
         runId = RunId("run1"), seed = 1L, rng = RngState(seed = 1L), act = 1,
-        graph = NodeGraph(mapOf(NodeId("n1") to GraphNode(NodeId("n1"), act = 1, type = NodeType.Shop)), start = NodeId("n1")),
-        position = NodeId("n1"), party = party, gold = gold, inventory = inventory,
+        overworldMap = OverworldMapId("m1"), partyPos = GridPos(0, 0), party = party, gold = gold, inventory = inventory,
     )
 
     @Test

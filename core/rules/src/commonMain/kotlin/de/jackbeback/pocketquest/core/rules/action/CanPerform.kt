@@ -18,10 +18,11 @@ import de.jackbeback.pocketquest.core.rules.targeting.rangeInTiles
 /**
  * The resource/turn-state checks from [canPerform] that need no [ActionCtx] — no target has to be
  * picked yet to know whether the caster is downed, whether it's even their turn, or whether they
- * have enough mana/AP for anything but a Path-targeted move (that one's true AP cost depends on
- * the actual resolved route to a destination that doesn't exist yet — see [canPerform]'s own
- * comment). Split out for the combat UI to gray out an unaffordable action in the grid, before the
- * player has picked a target at all (docs: "gray out actions... when not enough resources").
+ * have enough mana/AP/movement for anything but a Path-targeted move (that one's true movement
+ * cost depends on the actual resolved route to a destination that doesn't exist yet — see
+ * [canPerform]'s own comment). Split out for the combat UI to gray out an unaffordable action in
+ * the grid, before the player has picked a target at all (docs: "gray out actions... when not
+ * enough resources").
  */
 fun canAffordAction(state: GameState, caster: EntityId, def: ActionDef, cat: Catalog): List<Rejection> {
     val casterEntity = state.byId[caster] ?: return listOf(Rejection.NoLegalTarget)
@@ -48,15 +49,16 @@ fun canAffordAction(state: GameState, caster: EntityId, def: ActionDef, cat: Cat
     // 1.3), not the ActionDef's static `tiles` — that field only still means something for a
     // flat movement-budget cost with no destination to path to (SelfOnly Movement, e.g. "dash").
     val movement = def.cost.action as? ActionCost.Movement
-    // Non-Movement actions charge `Cost.apCost` flat against the same AP pool Movement already
-    // draws from (Movement prices itself below instead — see Cost.apCost's own doc comment on why
-    // authoring both would double-charge).
+    // docs/55-movement-resource-refactor.md: Movement charges `Resources.movement`, a separate
+    // per-turn tiles budget — never AP at all anymore. Every other action still charges
+    // `Cost.apCost` flat against AP (see Cost.apCost's own doc comment on why authoring both on one
+    // ActionDef would double-charge the same pool).
     if (movement == null) {
         val ap = resources?.ap ?: 0
         if (ap < def.cost.apCost) rejections += Rejection.NotEnoughAp(def.cost.apCost, ap)
     } else if (def.targeting.mode != TargetMode.Path) {
-        val ap = resources?.ap ?: 0
-        if (ap < movement.tiles) rejections += Rejection.NotEnoughAp(movement.tiles, ap)
+        val movementLeft = resources?.movement ?: 0
+        if (movementLeft < movement.tiles) rejections += Rejection.NotEnoughMovement(movement.tiles, movementLeft)
     }
 
     return rejections
@@ -83,9 +85,9 @@ fun canPerform(state: GameState, caster: EntityId, def: ActionDef, ctx: ActionCt
             if (path == null) {
                 rejections += Rejection.Blocked(point)
             } else {
-                val ap = casterEntity.resources?.ap ?: 0
+                val movementLeft = casterEntity.resources?.movement ?: 0
                 val cost = path.pathCost(state.map)
-                if (ap < cost) rejections += Rejection.NotEnoughAp(cost, ap)
+                if (movementLeft < cost) rejections += Rejection.NotEnoughMovement(cost, movementLeft)
             }
         }
     }

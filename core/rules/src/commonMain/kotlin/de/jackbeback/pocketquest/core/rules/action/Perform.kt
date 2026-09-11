@@ -5,6 +5,7 @@ import de.jackbeback.pocketquest.core.model.ActionCtx
 import de.jackbeback.pocketquest.core.model.ActionId
 import de.jackbeback.pocketquest.core.model.Catalog
 import de.jackbeback.pocketquest.core.model.Effect
+import de.jackbeback.pocketquest.core.model.EffectCause
 import de.jackbeback.pocketquest.core.model.EntityId
 import de.jackbeback.pocketquest.core.model.GameEvent
 import de.jackbeback.pocketquest.core.model.GameState
@@ -38,14 +39,22 @@ private fun initialStack(state: GameState, caster: EntityId, actionId: ActionId,
     // Cost is the FIRST effect on the stack, not applied before the loop: an action interrupted
     // by e.g. a counterspell must still have paid, and the mana-bar animation drives off the
     // ResourcesSpent event rather than an out-of-band deduction — see docs/05-actions-and-effects.md.
+    // docs/55-movement-resource-refactor.md: a Movement action spends ONLY `movement` (never `ap`
+    // at all anymore) — priced off the resolved route same as before, falling back to the
+    // ActionDef's static `tiles` only when there's no path to resolve (the SelfOnly/"dash" case, or
+    // preview() bypassing canPerform's own path-existence guarantee).
     val spendCost = Effect.SpendCost(
         who = caster,
-        ap = path?.pathCost(state.map) ?: (movement?.tiles ?: def.cost.apCost),
+        ap = if (movement != null) 0 else def.cost.apCost,
         mana = def.cost.mana,
+        movement = if (movement != null) (path?.pathCost(state.map) ?: movement.tiles) else 0,
         markQuickUsed = def.cost.action == ActionCost.Quick,
     )
     val moveEffect = if (path != null) listOf(Effect.MoveAlong(caster, path)) else emptyList()
-    return listOf(spendCost) + moveEffect + def.effects.flatMap { it.instantiate(state, ctx, cat) }
+    // docs/62-effect-cause-trace.md: every effect this cast's own top-level effect list spawns is
+    // attributed to this action + caster — the battle log's "why" for the ordinary case.
+    val cause = EffectCause.FromAction(actionId, caster)
+    return listOf(spendCost) + moveEffect + def.effects.flatMap { it.instantiate(state, ctx, cat, def.targeting.shape, cause) }
 }
 
 /**

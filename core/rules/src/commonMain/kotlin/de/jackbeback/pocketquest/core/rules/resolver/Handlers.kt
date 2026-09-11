@@ -15,6 +15,8 @@ import de.jackbeback.pocketquest.core.model.DecisionId
 import de.jackbeback.pocketquest.core.model.DecisionRequest
 import de.jackbeback.pocketquest.core.model.DiceSpec
 import de.jackbeback.pocketquest.core.model.Effect
+import de.jackbeback.pocketquest.core.model.EffectCause
+import de.jackbeback.pocketquest.core.model.EffectTemplate
 import de.jackbeback.pocketquest.core.model.Entity
 import de.jackbeback.pocketquest.core.model.EntityId
 import de.jackbeback.pocketquest.core.model.Expiry
@@ -31,6 +33,7 @@ import de.jackbeback.pocketquest.core.model.RollContext
 import de.jackbeback.pocketquest.core.model.RollMode
 import de.jackbeback.pocketquest.core.model.SlotValue
 import de.jackbeback.pocketquest.core.model.StackPolicy
+import de.jackbeback.pocketquest.core.model.StatusDef
 import de.jackbeback.pocketquest.core.model.TurnPhase
 import de.jackbeback.pocketquest.core.rules.TurnMoment
 import de.jackbeback.pocketquest.core.rules.abilityModifier
@@ -193,7 +196,7 @@ private fun heal(state: GameState, effect: Effect.Heal, cat: Catalog): HandlerOu
         it.copy(health = it.health!!.copy(current = newCurrent), blocksMovement = newCurrent > 0)
     }
     val actualHealed = newCurrent - health.current
-    val events = mutableListOf<GameEvent>(GameEvent.Healed(target.id, actualHealed, effect.source))
+    val events = mutableListOf<GameEvent>(GameEvent.Healed(target.id, actualHealed, effect.source, cause = effect.cause))
     if (health.current == 0 && newCurrent > 0) events += GameEvent.Revived(target.id)
     return HandlerOutcome(newState, events)
 }
@@ -273,7 +276,7 @@ private fun dealDamage(state: GameState, effect: Effect.DealDamage, cat: Catalog
             // not "hand it off entirely."
             val splitAmount = (amount * splitFraction).roundToInt()
             if (splitAmount > 0) {
-                spawn += Effect.DealDamage(refId, splitAmount, type, source = effect.source, tags = effect.tags)
+                spawn += Effect.DealDamage(refId, splitAmount, type, source = effect.source, tags = effect.tags, cause = effect.cause)
                 amount -= splitAmount
             }
             break
@@ -345,10 +348,13 @@ private fun dealDamage(state: GameState, effect: Effect.DealDamage, cat: Catalog
     var newState = state.withEntity(finalTarget.id) {
         it.copy(health = it.health!!.copy(current = newCurrent, temp = temp), blocksMovement = newCurrent > 0)
     }
-    events += GameEvent.DamageTaken(finalTarget.id, remaining, type)
+    events += GameEvent.DamageTaken(finalTarget.id, remaining, type, cause = effect.cause)
     if (newCurrent == 0) {
         events += GameEvent.Died(finalTarget.id)
         events += GameEvent.Downed(finalTarget.id)
+        // docs/Knight-rework: "bleed spreads to nearby enemies on death" content. ctx.caster is the
+        // dying entity itself (not the status's sourceId) — see statusTickEffects's own doc comment.
+        spawn += statusTickEffects(newState, finalTarget.id, cat, caster = { finalTarget.id }) { it.onDeath }
     }
 
     // Damage triggers a CON save (or breaks unconditionally on death) for whichever entity is
@@ -370,13 +376,50 @@ private fun dealDamage(state: GameState, effect: Effect.DealDamage, cat: Catalog
                 val step = sourced.step as? DamageStep.Reflect ?: return@forEach
                 val reflectAmount = (remaining * step.fraction).roundToInt()
                 if (reflectAmount > 0) {
-                    spawn += Effect.DealDamage(reflectSource, reflectAmount, step.type ?: type, source = finalTarget.id, tags = effect.tags, fromReflect = true)
+                    // docs/62-effect-cause-trace.md non-goal: reflected damage keeps the pre-reflect
+                    // cause unchanged rather than inventing a "FromReflect" wrapper — see the doc.
+                    spawn += Effect.DealDamage(reflectSource, reflectAmount, step.type ?: type, source = finalTarget.id, tags = effect.tags, fromReflect = true, cause = effect.cause)
                 }
             }
         }
     }
 
     return HandlerOutcome(newState, events, spawn)
+}
+
+/**
+ * Shared by [Effect.MoveAlong]'s onMoved tick and [dealDamage]'s onDeath tick — same
+ * STATUS_STACKS_SLOT-via-ctx shape endTurn's own onTurnStart tick (below) established, generalized
+ * over which hook list on [StatusDef] to read and who plays `ctx.caster` for a status whose
+ * `sourceId` shouldn't apply (onDeath wants the dying entity itself, so a templated
+ * [de.jackbeback.pocketquest.core.model.Ref.AdjacentEnemies] resolves relative to where the bearer
+ * died — see [StatusDef.onDeath]'s own doc comment).
+ */
+private fun statusTickEffects(
+    state: GameState,
+    entityId: EntityId,
+    cat: Catalog,
+    caster: (ActiveStatus) -> EntityId = { it.sourceId ?: entityId },
+    hook: (StatusDef) -> List<EffectTemplate>,
+): List<Effect> {
+    val entity = state.byId[entityId] ?: return emptyList()
+    return entity.statuses.flatMap { status ->
+        val templates = hook(cat.statusDef(status.def))
+        if (templates.isEmpty()) {
+            emptyList()
+        } else {
+            val ctx = ActionCtx(
+                caster = caster(status),
+                targets = listOf(entityId),
+                slots = mapOf(STATUS_STACKS_SLOT to SlotValue.IntSlot(status.stacks)),
+            )
+            // docs/62-effect-cause-trace.md: [entityId] is the bearer regardless of which entity
+            // plays ctx.caster above (onDeath deliberately uses the dying entity as caster, not
+            // status.sourceId — this cause still correctly names the ORIGINAL applier either way).
+            val cause = EffectCause.FromStatus(status.def, bearerId = entityId, sourceId = status.sourceId)
+            templates.flatMap { it.instantiate(state, ctx, cat, cause = cause) }
+        }
+    }
 }
 
 private fun moveAlong(state: GameState, effect: Effect.MoveAlong, cat: Catalog): HandlerOutcome {
@@ -389,21 +432,25 @@ private fun moveAlong(state: GameState, effect: Effect.MoveAlong, cat: Catalog):
         // docs/29-push-on-wall-hit.md: still fizzles (the log line/Rejection event is unchanged),
         // but now also spawns onWallHit — empty for ordinary movement, populated only when this
         // MoveAlong came from a Push that authored one.
-        return fizzle(state, effect, Rejection.Blocked(to)).copy(spawn = effect.onWallHit)
+        return fizzle(state, effect, Rejection.Blocked(to, who = effect.who)).copy(spawn = effect.onWallHit)
     }
 
     var newState = state.withEntity(who.id) { it.copy(pos = to) }
     val nextIndex = effect.index + 1
     val continuation = if (nextIndex < effect.path.size) listOf(effect.copy(index = nextIndex)) else emptyList()
 
+    // docs/Knight-rework: bleed-style "reopens on movement" content — one tick per tile stepped,
+    // not once per whole move action, so a forced multi-tile push ticks it multiple times too.
+    val onMovedTick = statusTickEffects(newState, who.id, cat) { it.onMoved }
+
     // docs/36-map-triggers.md: same "stop mid-path, fire extra effects, then resume" shape
     // onWallHit already established — the trigger's own effects run before the walk continues.
     val triggerFire = fireTriggerIfAny(newState, who.id, to, cat)
     val spawn = if (triggerFire != null) {
         newState = triggerFire.first
-        triggerFire.second + continuation
+        triggerFire.second + continuation + onMovedTick
     } else {
-        continuation
+        continuation + onMovedTick
     }
 
     // docs/37-lootable-containers.md: pure state flip, no effects to push — only an event, for the log line.
@@ -445,7 +492,7 @@ private fun teleport(state: GameState, effect: Effect.Teleport): HandlerOutcome 
     val who = state.byId[effect.who] ?: return fizzle(state, effect, Rejection.TargetMissing(effect.who))
     val from = who.pos ?: return fizzle(state, effect, Rejection.TargetMissing(effect.who))
     if (!state.map.isWalkable(effect.to) || state.blockingOccupancy.containsKey(effect.to)) {
-        return fizzle(state, effect, Rejection.Blocked(effect.to))
+        return fizzle(state, effect, Rejection.Blocked(effect.to, who = effect.who))
     }
 
     val newState = state.withEntity(who.id) { it.copy(pos = effect.to) }
@@ -466,7 +513,7 @@ private fun spawnEntity(state: GameState, effect: Effect.SpawnEntity, cat: Catal
     val id = EntityId(state.nextEntityId)
     val preliminary = Entity(id, effect.archetype, effect.pos, health = null, resources = null, actor = Actor(effect.faction, effect.controller))
     val stats = preliminary.stats(cat)
-    val spawned = preliminary.copy(health = Health(stats.maxHp), resources = Resources(ap = stats.maxAp, mana = stats.maxMana))
+    val spawned = preliminary.copy(health = Health(stats.maxHp), resources = Resources(ap = stats.maxAp, mana = stats.maxMana, movement = stats.speedTiles))
 
     val newState = state.copy(
         entities = state.entities + spawned,
@@ -518,6 +565,7 @@ private fun spendCost(state: GameState, effect: Effect.SpendCost): HandlerOutcom
     val resources = who.resources ?: return fizzle(state, effect, Rejection.TargetMissing(effect.who))
     if (resources.ap < effect.ap) return fizzle(state, effect, Rejection.NotEnoughAp(effect.ap, resources.ap))
     if (resources.mana < effect.mana) return fizzle(state, effect, Rejection.NotEnoughMana(effect.mana, resources.mana))
+    if (resources.movement < effect.movement) return fizzle(state, effect, Rejection.NotEnoughMovement(effect.movement, resources.movement))
 
     val newState = state.withEntity(who.id) { entity ->
         val current = entity.resources!!
@@ -525,12 +573,13 @@ private fun spendCost(state: GameState, effect: Effect.SpendCost): HandlerOutcom
             resources = current.copy(
                 ap = current.ap - effect.ap,
                 mana = current.mana - effect.mana,
+                movement = current.movement - effect.movement,
                 quickUsed = current.quickUsed || effect.markQuickUsed,
                 reactionUsed = current.reactionUsed || effect.markReactionUsed,
             ),
         )
     }
-    return HandlerOutcome(newState, listOf(GameEvent.ResourcesSpent(who.id, effect.ap, effect.mana)))
+    return HandlerOutcome(newState, listOf(GameEvent.ResourcesSpent(who.id, effect.ap, effect.mana, effect.movement)))
 }
 
 private fun applyStatus(state: GameState, effect: Effect.ApplyStatus, cat: Catalog): HandlerOutcome {
@@ -558,7 +607,7 @@ private fun applyStatus(state: GameState, effect: Effect.ApplyStatus, cat: Catal
         val without = target.statuses.filterNot { it.def == effect.status }
         val applied = incoming.copy(stacks = stacks, expiry = resolvedExpiry)
         val newState = state.withEntity(target.id) { it.copy(statuses = without + applied) }
-        return HandlerOutcome(newState, listOf(GameEvent.StatusApplied(target.id, effect.status, stacks, resolvedExpiry)))
+        return HandlerOutcome(newState, listOf(GameEvent.StatusApplied(target.id, effect.status, stacks, resolvedExpiry, cause = effect.cause)))
     }
 
     return when (def.stackPolicy) {
@@ -572,7 +621,7 @@ private fun applyStatus(state: GameState, effect: Effect.ApplyStatus, cat: Catal
             }
         StackPolicy.Independent -> {
             val newState = state.withEntity(target.id) { it.copy(statuses = it.statuses + incoming) }
-            HandlerOutcome(newState, listOf(GameEvent.StatusApplied(target.id, effect.status, effect.stacks, expiry)))
+            HandlerOutcome(newState, listOf(GameEvent.StatusApplied(target.id, effect.status, effect.stacks, expiry, cause = effect.cause)))
         }
     }
 }
@@ -618,7 +667,12 @@ private fun rollAttack(state: GameState, effect: Effect.RollAttack, cat: Catalog
         breakdown = breakdown,
         otherD20 = otherD20,
     )
-    if (!hit) return HandlerOutcome(afterD20, listOf(rolledEvent))
+    // docs/Knight-rework: multi-hit self-continuation — each remaining hit is its own independent
+    // roll, spawned regardless of whether THIS hit landed (a miss on hit 1 doesn't cancel hits
+    // 2/3), same "index + 1" shape MoveAlong already established for a self-continuing effect.
+    val continuation = if (effect.hits > 1) listOf(effect.copy(hits = effect.hits - 1)) else emptyList()
+
+    if (!hit) return HandlerOutcome(afterD20, listOf(rolledEvent), continuation)
 
     // doc18-damage-pipeline.md already reserves a Critical DamageTag for exactly this — a content-
     // authored DamageStep can key off it (e.g. Vulnerable-to-crits) without this handler knowing
@@ -627,7 +681,13 @@ private fun rollAttack(state: GameState, effect: Effect.RollAttack, cat: Catalog
     val damageSpec = if (critical) effect.damage.copy(count = effect.damage.count * 2) else effect.damage
     val damageRoll = rollDice(afterD20, mode, damageSpec)
     val tags = if (critical) effect.tags + DamageTag.Critical else effect.tags
-    val spawn = listOf(Effect.DealDamage(effect.target, damageRoll.total.roundToInt(), effect.damageType, source = effect.attacker, tags = tags))
+    // docs/Knight-rework: a status the TARGET is already carrying can react to being struck (Bleed
+    // "reopens when hit") — keyed to a landed attack roll specifically, not any DealDamage
+    // regardless of source, same distinction onMoved/onTurnStart/onDeath already draw for their
+    // own trigger. Read before DealDamage is actually applied (still just spawned below), same as
+    // every other statusTickEffects call site.
+    val onHitTick = statusTickEffects(damageRoll.state, target.id, cat) { it.onHitByAttack }
+    val spawn = listOf(Effect.DealDamage(effect.target, damageRoll.total.roundToInt(), effect.damageType, source = effect.attacker, tags = tags, cause = effect.cause)) + onHitTick + continuation
     val damageRolledEvent = if (damageRoll.rolls.isNotEmpty()) {
         listOf(GameEvent.DamageRolled(attacker.id, target.id, damageRoll.rolls, damageSpec.modifier, effect.damageType))
     } else {
@@ -663,6 +723,11 @@ private fun rollSave(state: GameState, effect: Effect.RollSave, cat: Catalog, mo
     val (rollValue, otherD20, afterD20) = rollD20(state, mode, advantageMode)
     val success = rollValue + mod >= dc
 
+    // The branch that did NOT fire — an ApplyStatus in there is a status this save resisted, purely
+    // for Director.kt's icon-fizzle beat (see SaveRolled.resistedStatuses' own doc comment).
+    val skippedBranch = if (success) effect.onFail else effect.onSuccess
+    val resisted = skippedBranch.filterIsInstance<Effect.ApplyStatus>().map { it.status }
+
     val rolledEvent = GameEvent.SaveRolled(
         target = target.id,
         ability = effect.ability,
@@ -673,6 +738,7 @@ private fun rollSave(state: GameState, effect: Effect.RollSave, cat: Catalog, mo
         breakdown = breakdown,
         otherD20 = otherD20,
         source = effect.source,
+        resistedStatuses = resisted,
     )
     val spawn = if (success) effect.onSuccess else effect.onFail
     return HandlerOutcome(afterD20, listOf(rolledEvent), spawn)
@@ -725,7 +791,9 @@ private fun acceptReaction(state: GameState, who: EntityId, actionId: ActionId, 
     if (available < def.cost.mana) return fizzle(state, spend, Rejection.NotEnoughMana(def.cost.mana, available))
 
     val ctx = ActionCtx(who, targetsFor(trigger))
-    val instantiated = def.effects.flatMap { it.instantiate(state, ctx, cat) }
+    // docs/62-effect-cause-trace.md: same FromAction shape Perform.kt's own top-level cast uses.
+    val cause = EffectCause.FromAction(actionId, who)
+    val instantiated = def.effects.flatMap { it.instantiate(state, ctx, cat, def.targeting.shape, cause) }
     return HandlerOutcome(state, spawn = listOf(spend) + instantiated)
 }
 
@@ -886,19 +954,21 @@ private fun endTurn(state: GameState, effect: Effect.EndTurn, cat: Catalog): Han
 
     val nextActive = working.byId.getValue(nextActiveId)
     val stats = nextActive.stats(cat)
-    // AP/Quick/Reaction reset every turn — a per-turn tactical budget. Mana does NOT: it's a
-    // per-ENCOUNTER pool (doc10-game-loop.md), refilled only by Effect.RefillMana, not here.
+    // AP/Movement/Quick/Reaction reset every turn — per-turn tactical budgets. Mana does NOT: it's
+    // a per-ENCOUNTER pool (doc10-game-loop.md), refilled only by Effect.RefillMana, not here.
     // Resetting it every turn made it indistinguishable from AP and removed any reason to ration a
-    // spell across a fight — see KNOWN_ISSUES.md/doc17 1.1.
+    // spell across a fight — see KNOWN_ISSUES.md/doc17 1.1. Movement (docs/55) joins AP/Quick/
+    // Reaction in this same reset, not mana's — it's "how far can I go THIS turn," not a pool that
+    // persists or gets rationed across the whole encounter.
     working = working.withEntity(nextActiveId) { entity ->
         val resources = entity.resources
-        if (resources == null) entity else entity.copy(resources = resources.copy(ap = stats.maxAp, quickUsed = false, reactionUsed = false))
+        if (resources == null) entity else entity.copy(resources = resources.copy(ap = stats.maxAp, movement = stats.speedTiles, quickUsed = false, reactionUsed = false))
     }
     // mana here is nextActive's PRE-reset (i.e. current, unchanged) value — this event reports the
     // full resource state after the boundary for UI/animation purposes, it does not claim mana was
     // reset.
     val preResetResources = nextActive.resources
-    if (preResetResources != null) events += GameEvent.ResourcesReset(nextActiveId, stats.maxAp, preResetResources.mana)
+    if (preResetResources != null) events += GameEvent.ResourcesReset(nextActiveId, stats.maxAp, preResetResources.mana, stats.speedTiles)
 
     // step 4 — docs/42-status-stack-scaling.md: STATUS_STACKS_SLOT carries the ticking status's own
     // current stack count, so an onTurnStart DealDamage can scale off it (Bleed's "2 per stack").
@@ -912,7 +982,9 @@ private fun endTurn(state: GameState, effect: Effect.EndTurn, cat: Catalog): Han
                 targets = listOf(nextActiveId),
                 slots = mapOf(STATUS_STACKS_SLOT to SlotValue.IntSlot(status.stacks)),
             )
-            def.onTurnStart.flatMap { it.instantiate(working, ctx, cat) }
+            // docs/62-effect-cause-trace.md: same shape statusTickEffects() builds for its own hooks.
+            val cause = EffectCause.FromStatus(status.def, bearerId = nextActiveId, sourceId = status.sourceId)
+            def.onTurnStart.flatMap { it.instantiate(working, ctx, cat, cause = cause) }
         }
     }
 

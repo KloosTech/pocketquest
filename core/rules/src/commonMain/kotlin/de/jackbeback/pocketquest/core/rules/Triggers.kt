@@ -4,6 +4,7 @@ import de.jackbeback.pocketquest.core.model.ActionCtx
 import de.jackbeback.pocketquest.core.model.Catalog
 import de.jackbeback.pocketquest.core.model.Controller
 import de.jackbeback.pocketquest.core.model.Effect
+import de.jackbeback.pocketquest.core.model.EffectCause
 import de.jackbeback.pocketquest.core.model.EntityId
 import de.jackbeback.pocketquest.core.model.Faction
 import de.jackbeback.pocketquest.core.model.GameState
@@ -30,7 +31,9 @@ fun fireTriggerIfAny(state: GameState, entityId: EntityId, at: GridPos, cat: Cat
         .filter { it.actor?.faction == Faction.Player && (it.health?.current ?: 0) > 0 }
         .map { it.id }
     val ctx = ActionCtx(caster = entityId, targets = party, point = at)
-    val effects = trigger.effects.flatMap { it.instantiate(fired, ctx, cat) }
+    // docs/62-effect-cause-trace.md
+    val cause = EffectCause.FromMapTrigger(trigger.id)
+    val effects = trigger.effects.flatMap { it.instantiate(fired, ctx, cat, cause = cause) }
     return fired to (effects + newlySatisfiedGateOpens(fired))
 }
 

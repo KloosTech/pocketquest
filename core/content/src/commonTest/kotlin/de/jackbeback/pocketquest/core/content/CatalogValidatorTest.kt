@@ -31,8 +31,15 @@ import de.jackbeback.pocketquest.core.model.FeatureId
 import de.jackbeback.pocketquest.core.model.GridPos
 import de.jackbeback.pocketquest.core.model.ItemDef
 import de.jackbeback.pocketquest.core.model.ItemId
+import de.jackbeback.pocketquest.core.model.EncounterTier
 import de.jackbeback.pocketquest.core.model.MapId
+import de.jackbeback.pocketquest.core.model.OverworldMapDef
+import de.jackbeback.pocketquest.core.model.OverworldMapId
+import de.jackbeback.pocketquest.core.model.OverworldMarkerZone
 import de.jackbeback.pocketquest.core.model.Range
+import de.jackbeback.pocketquest.core.model.TriggerContent
+import de.jackbeback.pocketquest.core.model.TriggerZoneDef
+import de.jackbeback.pocketquest.core.model.TriggerZoneId
 import de.jackbeback.pocketquest.core.model.RunEffect
 import de.jackbeback.pocketquest.core.model.Ref
 import de.jackbeback.pocketquest.core.model.Shape
@@ -129,6 +136,17 @@ class CatalogValidatorTest {
     @Test
     fun aiProfileTierCheckingAnUndefinedStatusFailsValidation() {
         val tier = AiTier(condition = AiCondition.HasStatus(StatusId("poisoned")), goal = AiGoal.UseAction(targetPreference = AiTargetPreference.LowestHpPercent))
+        val profile = AiProfileDef(AiProfileId("cautious"), "Cautious", tiers = listOf(tier))
+        val catalog = Catalog(aiProfiles = mapOf(profile.id to profile))
+        val e = assertFailsWith<CatalogValidationException> { CatalogValidator.validate(catalog) }
+        assertTrue(e.problems.single().contains("unknown status 'poisoned'"))
+    }
+
+    @Test
+    fun aiProfileTierCheckingAnUndefinedStatusInsideNotStillFailsValidation() {
+        // Not(...) is the one condition that nests another — a flat `is AiCondition.HasStatus`
+        // check that never unwraps it would silently miss this exact case.
+        val tier = AiTier(condition = AiCondition.Not(AiCondition.HasStatus(StatusId("poisoned"))), goal = AiGoal.UseAction(targetPreference = AiTargetPreference.LowestHpPercent))
         val profile = AiProfileDef(AiProfileId("cautious"), "Cautious", tiers = listOf(tier))
         val catalog = Catalog(aiProfiles = mapOf(profile.id to profile))
         val e = assertFailsWith<CatalogValidationException> { CatalogValidator.validate(catalog) }
@@ -325,7 +343,7 @@ class CatalogValidatorTest {
     @Test
     fun encounterPoolReferencingAnUndefinedEncounterFailsValidation() {
         val pool = de.jackbeback.pocketquest.core.model.EncounterPool(
-            act = 1, kind = de.jackbeback.pocketquest.core.model.NodeType.Combat,
+            act = 1, tier = EncounterTier.Normal,
             entries = listOf(EncounterId("ghost")),
         )
         val e = assertFailsWith<CatalogValidationException> { CatalogValidator.validate(Catalog(encounterPools = listOf(pool))) }
@@ -366,7 +384,7 @@ class CatalogValidatorTest {
                 encounters = mapOf(encounter.id to encounter),
                 events = mapOf(event.id to event),
                 shops = mapOf(shop.id to shop),
-                encounterPools = listOf(de.jackbeback.pocketquest.core.model.EncounterPool(1, de.jackbeback.pocketquest.core.model.NodeType.Combat, listOf(encounter.id))),
+                encounterPools = listOf(de.jackbeback.pocketquest.core.model.EncounterPool(1, EncounterTier.Normal, listOf(encounter.id))),
                 eventPools = listOf(de.jackbeback.pocketquest.core.model.EventPool(1, listOf(event.id))),
                 shopPools = listOf(de.jackbeback.pocketquest.core.model.ShopPool(1, listOf(shop.id))),
             ),
@@ -414,5 +432,101 @@ class CatalogValidatorTest {
         )
         val e = assertFailsWith<CatalogValidationException> { CatalogValidator.validate(catalog) }
         assertTrue(e.problems.size == 2, "expected 2 problems, got: ${e.problems}")
+    }
+
+    private val overworldMapId = OverworldMapId("m1")
+    private fun overworldMap(
+        partyStart: GridPos = GridPos(0, 0),
+        markerZones: List<OverworldMarkerZone> = emptyList(),
+        tileTextures: Map<GridPos, String> = emptyMap(),
+    ) = OverworldMapDef(id = overworldMapId, width = 3, height = 3, partyStart = partyStart, markerZones = markerZones, tileTextures = tileTextures)
+
+    @Test
+    fun overworldMapWithPartyStartOutsideItsBoundsFailsValidation() {
+        val catalog = Catalog(overworldMaps = mapOf(overworldMapId to overworldMap(partyStart = GridPos(9, 9))))
+        val e = assertFailsWith<CatalogValidationException> { CatalogValidator.validate(catalog) }
+        assertTrue(e.problems.any { it.contains("partyStart") && it.contains("outside") })
+    }
+
+    @Test
+    fun overworldMapWithAMarkerZoneTileOutsideItsBoundsFailsValidation() {
+        val zoneId = TriggerZoneId("z1")
+        val zone = OverworldMarkerZone(zoneId, listOf(GridPos(9, 9)))
+        val catalog = Catalog(
+            overworldMaps = mapOf(overworldMapId to overworldMap(markerZones = listOf(zone))),
+            triggerZones = mapOf(zoneId to TriggerZoneDef(zoneId, content = TriggerContent.Event())),
+        )
+        val e = assertFailsWith<CatalogValidationException> { CatalogValidator.validate(catalog) }
+        assertTrue(e.problems.any { it.contains("marker zone tile") && it.contains("outside") })
+    }
+
+    @Test
+    fun markerZoneReferencingAnUnknownTriggerZoneFailsValidation() {
+        val zone = OverworldMarkerZone(TriggerZoneId("ghost"), listOf(GridPos(0, 0)))
+        val catalog = Catalog(overworldMaps = mapOf(overworldMapId to overworldMap(markerZones = listOf(zone))))
+        val e = assertFailsWith<CatalogValidationException> { CatalogValidator.validate(catalog) }
+        assertTrue(e.problems.any { it.contains("unknown trigger zone") })
+    }
+
+    @Test
+    fun overworldMapWithMoreThanOneBossTileFailsValidation() {
+        val zoneId = TriggerZoneId("boss")
+        val zone = OverworldMarkerZone(zoneId, listOf(GridPos(0, 0), GridPos(1, 1)))
+        val catalog = Catalog(
+            overworldMaps = mapOf(overworldMapId to overworldMap(markerZones = listOf(zone))),
+            triggerZones = mapOf(zoneId to TriggerZoneDef(zoneId, content = TriggerContent.Encounter(tier = EncounterTier.Boss))),
+        )
+        val e = assertFailsWith<CatalogValidationException> { CatalogValidator.validate(catalog) }
+        assertTrue(e.problems.any { it.contains("Boss-tier tiles") })
+    }
+
+    @Test
+    fun overworldMapWithATileTextureOutsideItsBoundsFailsValidation() {
+        val catalog = Catalog(overworldMaps = mapOf(overworldMapId to overworldMap(tileTextures = mapOf(GridPos(9, 9) to "TerrainPlains00"))))
+        val e = assertFailsWith<CatalogValidationException> { CatalogValidator.validate(catalog) }
+        assertTrue(e.problems.any { it.contains("tileTextures entry") && it.contains("outside") })
+    }
+
+    @Test
+    fun actOverworldMapsReferencingAnUndefinedMapFailsValidation() {
+        val catalog = Catalog(actOverworldMaps = mapOf(1 to overworldMapId))
+        val e = assertFailsWith<CatalogValidationException> { CatalogValidator.validate(catalog) }
+        assertTrue(e.problems.any { it.contains("actOverworldMaps") && it.contains("unknown overworld map") })
+    }
+
+    @Test
+    fun triggerZoneDefPinningAnUnknownEncounterFailsValidation() {
+        val zoneId = TriggerZoneId("z1")
+        val catalog = Catalog(triggerZones = mapOf(zoneId to TriggerZoneDef(zoneId, content = TriggerContent.Encounter(pinned = EncounterId("ghost")))))
+        val e = assertFailsWith<CatalogValidationException> { CatalogValidator.validate(catalog) }
+        assertTrue(e.problems.any { it.contains("pins unknown encounter") })
+    }
+
+    @Test
+    fun triggerZoneDefPinningAnUnknownEventFailsValidation() {
+        val zoneId = TriggerZoneId("z1")
+        val catalog = Catalog(triggerZones = mapOf(zoneId to TriggerZoneDef(zoneId, content = TriggerContent.Event(pinned = EventId("ghost")))))
+        val e = assertFailsWith<CatalogValidationException> { CatalogValidator.validate(catalog) }
+        assertTrue(e.problems.any { it.contains("pins unknown event") })
+    }
+
+    @Test
+    fun triggerZoneDefPinningAnUnknownShopFailsValidation() {
+        val zoneId = TriggerZoneId("z1")
+        val catalog = Catalog(triggerZones = mapOf(zoneId to TriggerZoneDef(zoneId, content = TriggerContent.Shop(pinned = de.jackbeback.pocketquest.core.model.ShopId("ghost")))))
+        val e = assertFailsWith<CatalogValidationException> { CatalogValidator.validate(catalog) }
+        assertTrue(e.problems.any { it.contains("pins unknown shop") })
+    }
+
+    @Test
+    fun aWellFormedOverworldMapPassesValidation() {
+        val zoneId = TriggerZoneId("boss")
+        val zone = OverworldMarkerZone(zoneId, listOf(GridPos(2, 2)))
+        val catalog = Catalog(
+            overworldMaps = mapOf(overworldMapId to overworldMap(markerZones = listOf(zone), tileTextures = mapOf(GridPos(1, 1) to "TerrainPlains00"))),
+            triggerZones = mapOf(zoneId to TriggerZoneDef(zoneId, content = TriggerContent.Encounter(tier = EncounterTier.Boss))),
+            actOverworldMaps = mapOf(1 to overworldMapId),
+        )
+        CatalogValidator.validate(catalog)
     }
 }

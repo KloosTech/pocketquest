@@ -8,6 +8,7 @@ import de.jackbeback.pocketquest.core.model.ActiveStatus
 import de.jackbeback.pocketquest.core.model.DamageType
 import de.jackbeback.pocketquest.core.model.DiceSpec
 import de.jackbeback.pocketquest.core.model.Effect
+import de.jackbeback.pocketquest.core.model.EffectCause
 import de.jackbeback.pocketquest.core.model.EffectTemplate
 import de.jackbeback.pocketquest.core.model.Expiry
 import de.jackbeback.pocketquest.core.model.GameEvent
@@ -123,7 +124,7 @@ class FlagshipScenarioTest {
                 GameEvent.TurnEnded(s.id("gobB")),
                 GameEvent.TurnStarted(s.id("lyra"), 3),
                 GameEvent.StatusExpired(s.id("lyra"), StatusId("hasted")),
-                GameEvent.ResourcesReset(s.id("lyra"), ap = 2, mana = 9),
+                GameEvent.ResourcesReset(s.id("lyra"), ap = 2, mana = 9, movement = 6),
             ),
             afterBoundary.resolver.emitted,
         )
@@ -165,7 +166,10 @@ class FlagshipScenarioTest {
         assertTrue(saveA.success, "gobA's +4 dex must beat dc 14 in Expected mode (10.5+4=14.5)")
         assertEquals(s.id("gobB"), saveB.target)
         assertTrue(!saveB.success, "gobB's +0 dex must fail dc 14 in Expected mode (10.5+0=10.5)")
-        assertEquals(GameEvent.StatusApplied(s.id("gobB"), StatusId("restrained"), 1, Expiry.Permanent), castEvents[4])
+        assertEquals(
+            GameEvent.StatusApplied(s.id("gobB"), StatusId("restrained"), 1, Expiry.Permanent, cause = EffectCause.FromAction(ActionId("web"), s.id("lyra"))),
+            castEvents[4],
+        )
         assertTrue(afterCast.resolver.state.byId.getValue(s.id("gobA")).statuses.none { it.def == StatusId("restrained") }, "only the goblin that failed gets restrained")
         state = afterCast.resolver.state
 

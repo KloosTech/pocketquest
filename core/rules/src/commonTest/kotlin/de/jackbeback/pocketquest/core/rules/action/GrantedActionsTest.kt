@@ -55,4 +55,25 @@ class GrantedActionsTest {
         }
         assertEquals(emptyList<ActionId>(), s.entity("hero").grantedActions(s.catalog))
     }
+
+    /**
+     * docs/59-action-upgrades.md: an upgraded action REPLACES the base one in this entity's own
+     * action bar (not a second action alongside it) — Entity.actionOverrides is the substitution
+     * hook `PartyMember.toEntity` populates; nothing else on Entity/Catalog needs to know upgrades
+     * exist as a concept.
+     */
+    @Test
+    fun anActionOverrideSubstitutesForTheBaseActionNotAlongsideIt() {
+        val s = scenario {
+            archetype("dummy") { hp = 10; actions("strike", "guard") }
+            actionDef("strike") { cost(ActionCost.Main) }
+            actionDef("guard") { cost(ActionCost.Main) }
+            actionDef("strike+") { cost(ActionCost.Main) }
+            entity("hero") { archetype("dummy"); at(0, 0); hp(10) }
+        }
+        val overridden = s.entity("hero").copy(actionOverrides = mapOf(ActionId("strike") to ActionId("strike+")))
+        assertEquals(listOf(ActionId("strike+"), ActionId("guard")), overridden.allActions(s.catalog))
+        // Every other entity of the same archetype with no override still sees the plain base action.
+        assertEquals(listOf(ActionId("strike"), ActionId("guard")), s.entity("hero").allActions(s.catalog))
+    }
 }

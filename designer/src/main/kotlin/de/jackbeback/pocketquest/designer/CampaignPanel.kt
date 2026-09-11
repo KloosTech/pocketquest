@@ -83,7 +83,7 @@ fun CampaignPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modifier
                     while (CampaignId("campaign$n") in catalog.campaigns) n++
                     val id = CampaignId("campaign$n")
                     val startId = NodeId("node1")
-                    val start = GraphNode(id = startId, act = 1, type = NodeType.Combat)
+                    val start = GraphNode(id = startId, act = 1, type = NodeType.Encounter)
                     onCatalogChange(catalog.copy(campaigns = catalog.campaigns + (id to CampaignDef(id, "New Campaign $n", listOf(start), startId))))
                     selectedId = id
                 },
@@ -140,7 +140,7 @@ private fun CampaignEditor(campaign: CampaignDef, catalog: Catalog, onChange: (C
             onClick = {
                 var n = campaign.nodes.size + 1
                 while (campaign.nodes.any { it.id == NodeId("node$n") }) n++
-                val fresh = GraphNode(id = NodeId("node$n"), act = 1, type = NodeType.Combat)
+                val fresh = GraphNode(id = NodeId("node$n"), act = 1, type = NodeType.Encounter)
                 onChange(campaign.copy(nodes = campaign.nodes + fresh))
             },
         )
@@ -167,7 +167,8 @@ private fun campaignProblems(campaign: CampaignDef): List<String> {
         for (next in node.next) {
             if (next !in ids) problems += "Node '${node.id.raw}' points at unknown next node '${next.raw}'."
         }
-        val needsPin = node.type != NodeType.Rest
+        // docs/59-action-upgrades.md: Upgrade needs no pinned content either — same "no pool, no pinning" shape Rest already has.
+        val needsPin = node.type != NodeType.Rest && node.type != NodeType.Upgrade
         if (needsPin && node.pinned == null) problems += "Node '${node.id.raw}' (${node.type}) has no content picked yet."
         val reachable = node.id == campaign.start || campaign.nodes.any { it.next.contains(node.id) }
         if (!reachable) problems += "Node '${node.id.raw}' is unreachable — nothing points at it and it isn't the start."
@@ -226,6 +227,7 @@ private fun NodeRow(
 private fun PinnedContentPicker(node: GraphNode, catalog: Catalog, onChange: (GraphNode) -> Unit) {
     when (node.type) {
         NodeType.Rest -> InkLabel("(Rest needs no content)")
+        NodeType.Upgrade -> InkLabel("(Upgrade needs no content — docs/59-action-upgrades.md)")
         NodeType.Event -> {
             val options = catalog.events.values.toList()
             if (options.isEmpty()) {
@@ -244,7 +246,7 @@ private fun PinnedContentPicker(node: GraphNode, catalog: Catalog, onChange: (Gr
                 InkSelect(selected, options, { it.id.raw }, { onChange(node.copy(pinned = PinnedContent.Shop(it.id))) })
             }
         }
-        NodeType.Combat, NodeType.Elite, NodeType.Boss -> {
+        NodeType.Encounter -> {
             val options = catalog.encounters.values.toList()
             if (options.isEmpty()) {
                 InkLabel("no encounters in the working catalog yet")

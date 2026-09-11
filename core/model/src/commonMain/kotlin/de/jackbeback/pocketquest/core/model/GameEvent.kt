@@ -6,11 +6,13 @@ import kotlinx.serialization.Serializable
 /** Only the events pass 2's handlers actually emit — see [Effect]. */
 @Serializable
 sealed interface GameEvent {
-    @Serializable @SerialName("damageTaken") data class DamageTaken(val target: EntityId, val amount: Int, val damageType: DamageType) : GameEvent
+    /** [cause] (docs/62-effect-cause-trace.md) is purely presentational (battle log attribution), never read by resolution logic — see [EffectCause]'s own doc comment. */
+    @Serializable @SerialName("damageTaken") data class DamageTaken(val target: EntityId, val amount: Int, val damageType: DamageType, val cause: EffectCause = EffectCause.Unknown) : GameEvent
     @Serializable @SerialName("died") data class Died(val target: EntityId) : GameEvent
     @Serializable @SerialName("moveStepped") data class MoveStepped(val who: EntityId, val from: GridPos, val to: GridPos) : GameEvent
-    @Serializable @SerialName("resourcesSpent") data class ResourcesSpent(val who: EntityId, val ap: Int, val mana: Int) : GameEvent
-    @Serializable @SerialName("statusApplied") data class StatusApplied(val target: EntityId, val status: StatusId, val stacks: Int, val expiry: Expiry) : GameEvent
+    @Serializable @SerialName("resourcesSpent") data class ResourcesSpent(val who: EntityId, val ap: Int, val mana: Int, val movement: Int = 0) : GameEvent
+    /** [cause] (docs/62-effect-cause-trace.md) is this status application's first attribution mechanism at all — purely presentational, never read by resolution logic. */
+    @Serializable @SerialName("statusApplied") data class StatusApplied(val target: EntityId, val status: StatusId, val stacks: Int, val expiry: Expiry, val cause: EffectCause = EffectCause.Unknown) : GameEvent
     @Serializable @SerialName("statusExpired") data class StatusExpired(val target: EntityId, val status: StatusId) : GameEvent
     /**
      * docs/17-engine-gaps.md 3.6: [critical] is a natural 20 — always a hit, doubled damage dice. A
@@ -24,10 +26,11 @@ sealed interface GameEvent {
     /** The individual damage-dice results behind a [DamageTaken]'s final `amount` — found live: two hits with the same weapon landed for different totals and there was no way to tell dice variance from a resistance/modifier swing without this. Emitted only for a real (`RngMode.Live`) roll; `RngMode.Expected`'s averaged preview/AI-scoring rolls have no discrete dice to show. */
     @Serializable @SerialName("damageRolled") data class DamageRolled(val attacker: EntityId, val target: EntityId, val rolls: List<Int>, val modifier: Int, val damageType: DamageType) : GameEvent
     /** [breakdown]/[otherD20] (docs/22) mirror [AttackRolled.breakdown]/[AttackRolled.otherD20]. */
-    @Serializable @SerialName("saveRolled") data class SaveRolled(val target: EntityId, val ability: Ability, val d20: Int, val mod: Int, val dc: Int, val success: Boolean, val breakdown: RollBreakdown = RollBreakdown(emptyList()), val otherD20: Int? = null, val source: EntityId? = null) : GameEvent
+    /** [resistedStatuses]: the `ApplyStatus`(es) from whichever of `onSuccess`/`onFail` did NOT fire — e.g. Bleed authored on `onFail`, a successful save means it's in here. Purely presentational (`Director.kt`'s icon-fizzle beat, "you resisted this"), never read by resolution logic — the actual apply/skip already happened correctly via `Effect.RollSave.onSuccess`/`onFail` before this event is even built. */
+    @Serializable @SerialName("saveRolled") data class SaveRolled(val target: EntityId, val ability: Ability, val d20: Int, val mod: Int, val dc: Int, val success: Boolean, val breakdown: RollBreakdown = RollBreakdown(emptyList()), val otherD20: Int? = null, val source: EntityId? = null, val resistedStatuses: List<StatusId> = emptyList()) : GameEvent
     @Serializable @SerialName("turnStarted") data class TurnStarted(val who: EntityId, val round: Int) : GameEvent
     @Serializable @SerialName("turnEnded") data class TurnEnded(val who: EntityId) : GameEvent
-    @Serializable @SerialName("resourcesReset") data class ResourcesReset(val who: EntityId, val ap: Int, val mana: Int) : GameEvent
+    @Serializable @SerialName("resourcesReset") data class ResourcesReset(val who: EntityId, val ap: Int, val mana: Int, val movement: Int = 0) : GameEvent
     @Serializable @SerialName("reactionTriggered") data class ReactionTriggered(val who: EntityId, val actionId: ActionId) : GameEvent
     /**
      * [point]/[targets] (docs/24-projectile-travel-animation.md) mirror the [ActionCtx] `perform()`
@@ -39,7 +42,8 @@ sealed interface GameEvent {
     @Serializable @SerialName("concentrationStarted") data class ConcentrationStarted(val who: EntityId, val linkId: LinkId) : GameEvent
     @Serializable @SerialName("concentrationBroken") data class ConcentrationBroken(val who: EntityId, val linkId: LinkId) : GameEvent
     @Serializable @SerialName("concentrationCheckRolled") data class ConcentrationCheckRolled(val who: EntityId, val dc: Int, val roll: Int, val mod: Int, val success: Boolean) : GameEvent
-    @Serializable @SerialName("healed") data class Healed(val target: EntityId, val amount: Int, val source: EntityId? = null) : GameEvent
+    /** [cause] (docs/62-effect-cause-trace.md) is additive alongside [source] — both purely presentational, never read by resolution logic. */
+    @Serializable @SerialName("healed") data class Healed(val target: EntityId, val amount: Int, val source: EntityId? = null, val cause: EffectCause = EffectCause.Unknown) : GameEvent
     @Serializable @SerialName("manaRefilled") data class ManaRefilled(val who: EntityId, val mana: Int) : GameEvent
 
     /**

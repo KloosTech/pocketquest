@@ -22,7 +22,11 @@ val MOVE_ACTION_DEF = ActionDef(
     cost = Cost(action = ActionCost.Movement(tiles = 6)),
     targeting = Targeting(
         mode = TargetMode.Path,
-        range = Range.Tiles(8),
+        // docs/55-movement-resource-refactor.md: a generous ceiling above any authored speedTiles —
+        // the `movement` resource is meant to be the real cap on reach, not this range. Content that
+        // grants a faster-than-usual archetype should never find its highlighted tiles silently
+        // truncated by this number.
+        range = Range.Tiles(12),
         shape = Shape.Single,
         filter = TargetFilter(requireAlive = true),
         requiresLoS = false,

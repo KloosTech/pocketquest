@@ -11,12 +11,13 @@ import de.jackbeback.pocketquest.core.model.SlotKey
 import de.jackbeback.pocketquest.ui.ink.InkSelect
 import de.jackbeback.pocketquest.ui.ink.InkTextField
 
-private enum class RefKind { Caster, EachTarget, Slot }
+private enum class RefKind { Caster, EachTarget, Slot, AdjacentEnemies }
 
 private fun Ref.kind(): RefKind = when (this) {
     is Ref.Caster -> RefKind.Caster
     is Ref.EachTarget -> RefKind.EachTarget
     is Ref.Slot -> RefKind.Slot
+    is Ref.AdjacentEnemies -> RefKind.AdjacentEnemies
 }
 
 /**
@@ -37,6 +38,7 @@ fun RefPicker(ref: Ref, onChange: (Ref) -> Unit, modifier: Modifier = Modifier) 
                         RefKind.Caster -> Ref.Caster
                         RefKind.EachTarget -> Ref.EachTarget
                         RefKind.Slot -> Ref.Slot((ref as? Ref.Slot)?.key ?: SlotKey(""))
+                        RefKind.AdjacentEnemies -> Ref.AdjacentEnemies
                     },
                 )
             },

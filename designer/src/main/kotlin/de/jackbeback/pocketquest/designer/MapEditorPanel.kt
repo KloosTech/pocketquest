@@ -4,10 +4,12 @@ package de.jackbeback.pocketquest.designer
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,7 +25,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -590,126 +595,22 @@ fun MapEditorPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modifie
         // MapCanvas's own gesture block (tap-to-select, or right after placing a fresh one).
         var selectedDecorationId by remember(map.id) { mutableStateOf<DecorationId?>(null) }
 
-        Box(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-            // docs: MapCanvas fills this whole pane (not just the space left over below the
-            // palette) so its click hit-box matches where it's actually drawn — Compose doesn't
-            // clip a Canvas's draw to its layout bounds, so a panned/zoomed map already bled
-            // upward past a smaller box into the palette rows' area; that area looked clickable
-            // but wasn't. Palette now overlays on top instead of pushing the canvas down.
-            MapCanvas(
-                map = map,
-                tool = tool,
-                onPaintCell = { pos ->
-                    if (tool == PaintTool.Trigger) {
-                        // docs/36-map-triggers.md: click an existing trigger cell to open its
-                        // editor; click an empty cell to place a fresh one (id generated once,
-                        // here — never author-typed) and open it immediately.
-                        val existing = map.triggers.firstOrNull { it.at == pos }
-                        if (existing != null) {
-                            editingTriggerId = existing.id
-                        } else {
-                            val fresh = TriggerPlacement(id = TriggerId(java.util.UUID.randomUUID().toString()), at = pos)
-                            updateMap { it.copy(triggers = it.triggers + fresh) }
-                            editingTriggerId = fresh.id
-                        }
-                    } else if (tool.let { it is PaintTool.Prop }) {
-                        // docs/51-props-catalog-and-placement.md: Erase mode always removes whatever
-                        // covers this cell; otherwise an already-placed footprint opens its editor,
-                        // an empty cell places a fresh instance of the tool's selected PropDef.
-                        val propTool = tool as PaintTool.Prop
-                        val existing = propAt(map.props, catalog, pos)
-                        val def = propTool.propDef
-                        if (def == null) {
-                            if (existing != null) updateMap { it.copy(props = it.props.filterNot { p -> p.at == existing.at }) }
-                        } else if (existing != null) {
-                            editingPropAt = existing.at
-                        } else {
-                            updateMap { it.copy(props = it.props + PropPlacement(def.id, pos, PropLayer.Object)) }
-                        }
-                    } else {
-                        updateMap { paintCell(it, pos, tool) }
-                    }
-                },
-                onToggleWall = { pos, side ->
-                    if (tool == PaintTool.Gate) {
-                        // docs/48-gates-and-wander-ai.md: an edge already owned by a gate opens
-                        // that gate's editor; an unclaimed edge extends an adjacent gate or starts
-                        // a fresh one — mirrors PaintTool.Trigger's "click existing = edit" pattern.
-                        val existing = gateAt(map.gates, pos, side)
-                        if (existing != null) {
-                            editingGateId = existing.id
-                        } else {
-                            updateMap { it.copy(gates = addGateEdge(it.gates, pos, side)) }
-                        }
-                    } else {
-                        updateMap { it.copy(wallEdges = toggleWallEdge(it.wallEdges, pos, side)) }
-                    }
-                },
-                editingTriggerId = editingTriggerId,
-                editingGateId = editingGateId,
-                selectedDecorationId = selectedDecorationId,
-                onSelectDecoration = { selectedDecorationId = it },
-                onDecorationsChange = { updated -> updateMap { it.copy(decorations = updated) } },
-            )
-            val editing = map.triggers.firstOrNull { it.id == editingTriggerId }
-            if (editing != null) {
-                TriggerEditorPanel(
-                    trigger = editing,
-                    catalog = catalog,
-                    gateIds = map.gates.map { it.id },
-                    onChange = { updated -> updateMap { m -> m.copy(triggers = m.triggers.map { if (it.id == updated.id) updated else it }) } },
-                    onDelete = {
-                        updateMap { m -> m.copy(triggers = m.triggers.filterNot { it.id == editing.id }) }
-                        editingTriggerId = null
-                    },
-                    onClose = { editingTriggerId = null },
-                    modifier = Modifier.align(Alignment.CenterEnd),
-                )
-            }
-            val editingGate = map.gates.firstOrNull { it.id == editingGateId }
-            if (editingGate != null) {
-                GateEditorPanel(
-                    gate = editingGate,
-                    triggerIds = map.triggers.map { it.id },
-                    onChange = { updated -> updateMap { m -> m.copy(gates = m.gates.map { if (it.id == updated.id) updated else it }) } },
-                    onDelete = {
-                        updateMap { m -> m.copy(gates = m.gates.filterNot { it.id == editingGate.id }) }
-                        editingGateId = null
-                    },
-                    onClose = { editingGateId = null },
-                    modifier = Modifier.align(Alignment.CenterEnd),
-                )
-            }
-            val editingProp = editingPropAt?.let { at -> map.props.firstOrNull { it.at == at } }
-            if (editingProp != null) {
-                PropInstanceEditorPanel(
-                    placement = editingProp,
-                    propDef = catalog.props[editingProp.prop],
-                    onChange = { updated -> updateMap { m -> m.copy(props = m.props.map { if (it.at == editingProp.at) updated else it }) } },
-                    onDelete = {
-                        updateMap { m -> m.copy(props = m.props.filterNot { it.at == editingProp.at }) }
-                        editingPropAt = null
-                    },
-                    onClose = { editingPropAt = null },
-                    modifier = Modifier.align(Alignment.CenterEnd),
-                )
-            }
-            val selectedDecoration = map.decorations.firstOrNull { it.id == selectedDecorationId }
-            if (selectedDecoration != null) {
-                DecorationEditorPanel(
-                    placement = selectedDecoration,
-                    propDef = catalog.props[selectedDecoration.prop],
-                    onChange = { updated -> updateMap { m -> m.copy(decorations = m.decorations.map { if (it.id == updated.id) updated else it }) } },
-                    onDelete = {
-                        updateMap { m -> m.copy(decorations = m.decorations.filterNot { it.id == selectedDecoration.id }) }
-                        selectedDecorationId = null
-                    },
-                    onClose = { selectedDecorationId = null },
-                    modifier = Modifier.align(Alignment.CenterEnd),
-                )
-            }
-
-            Column {
+        // docs: on an ultrawide monitor, a tall stack of full-width palette rows above a small
+        // centered canvas wastes exactly the dimension (width) there's plenty of and eats exactly
+        // the one (height) the canvas actually needs — a narrow scrollable column beside the canvas
+        // instead, same restructuring as OverworldMapPanel's own. MapCanvas below still gets a real,
+        // fully-sized Box of its own (via weight(1f)) rather than a reduced one squeezed below
+        // rows — that symmetric Row split is what the original "palette overlays on top instead of
+        // pushing the canvas down" fix (see below) was actually protecting against, not the general
+        // shape of splitting space with a sibling.
+        Row(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+            Column(
+                modifier = Modifier
+                    .width(300.dp)
+                    .fillMaxHeight()
+                    .verticalScroll(rememberScrollState())
+                    .padding(end = 12.dp),
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     InkLabel("NAME", modifier = Modifier.padding(end = 8.dp))
                     InkTextField(map.name, onValueChange = { updateMap { m -> m.copy(name = it) } }, modifier = Modifier.width(220.dp))
@@ -723,15 +624,15 @@ fun MapEditorPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modifie
                         onSelect = { id -> updateMap { it.copy(floorTexture = id) } },
                         modifier = Modifier.padding(start = 8.dp),
                     )
-                    InkButton(
-                        "Remove Map",
-                        modifier = Modifier.padding(start = 16.dp),
-                        onClick = {
-                            onCatalogChange(catalog.copy(maps = catalog.maps - map.id))
-                            selectedId = catalog.maps.keys.firstOrNull { it != map.id }
-                        },
-                    )
                 }
+                InkButton(
+                    "Remove Map",
+                    modifier = Modifier.padding(top = 4.dp),
+                    onClick = {
+                        onCatalogChange(catalog.copy(maps = catalog.maps - map.id))
+                        selectedId = catalog.maps.keys.firstOrNull { it != map.id }
+                    },
+                )
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
                     InkLabel("WALL TEXTURE")
                     // docs/32-wall-hatch-osr-style.md: Hatch draws live (drawWallHatch, shared with
@@ -753,33 +654,35 @@ fun MapEditorPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modifie
                         onSelect = { style -> updateMap { it.copy(wallStyle = style) } },
                         modifier = Modifier.padding(start = 8.dp),
                     )
-                    if (map.wallStyle == WallStyle.Osr) {
-                        // docs/33-wall-hatch-osr-packing.md: painting walls never auto-regenerates —
-                        // this button (or Save, for a map that has no bake yet at all) is the only
-                        // trigger. A fresh random seed each click is the whole point: "don't like this
-                        // roll, try another."
-                        InkButton(
-                            "Regenerate Hatch",
-                            modifier = Modifier.padding(start = 8.dp),
-                            onClick = {
-                                val tiles = expandTerrainRuns(map.terrain)
-                                val seed = Random.nextLong()
-                                val lines = generateWallHatchOsr(
-                                    isWall = { (tiles[it] ?: TileType.Floor) == TileType.Wall },
-                                    cols = 0 until map.width,
-                                    rows = 0 until map.height,
-                                    seed = seed,
-                                    params = map.wallHatchOsrParams,
-                                )
-                                updateMap { it.copy(wallHatchOsr = lines, wallHatchOsrSeed = seed) }
-                            },
-                        )
-                    }
-                    if (map.wallStyle == WallStyle.Background) {
-                        // docs/35-wall-background-punch-through.md: how far past the map's own edge
-                        // the tiled background still extends before stopping — resolved: bounded to
-                        // the map + a margin, not the whole pannable viewport.
-                        InkLabel("margin (tiles)", modifier = Modifier.padding(start = 12.dp, end = 4.dp))
+                }
+                if (map.wallStyle == WallStyle.Osr) {
+                    // docs/33-wall-hatch-osr-packing.md: painting walls never auto-regenerates —
+                    // this button (or Save, for a map that has no bake yet at all) is the only
+                    // trigger. A fresh random seed each click is the whole point: "don't like this
+                    // roll, try another."
+                    InkButton(
+                        "Regenerate Hatch",
+                        modifier = Modifier.padding(top = 4.dp),
+                        onClick = {
+                            val tiles = expandTerrainRuns(map.terrain)
+                            val seed = Random.nextLong()
+                            val lines = generateWallHatchOsr(
+                                isWall = { (tiles[it] ?: TileType.Floor) == TileType.Wall },
+                                cols = 0 until map.width,
+                                rows = 0 until map.height,
+                                seed = seed,
+                                params = map.wallHatchOsrParams,
+                            )
+                            updateMap { it.copy(wallHatchOsr = lines, wallHatchOsrSeed = seed) }
+                        },
+                    )
+                }
+                if (map.wallStyle == WallStyle.Background) {
+                    // docs/35-wall-background-punch-through.md: how far past the map's own edge
+                    // the tiled background still extends before stopping — resolved: bounded to
+                    // the map + a margin, not the whole pannable viewport.
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                        InkLabel("margin (tiles)", modifier = Modifier.padding(end = 4.dp))
                         InkStepper(map.backgroundMarginTiles, min = 0, onValueChange = { updateMap { m -> m.copy(backgroundMarginTiles = it) } })
                     }
                 }
@@ -812,59 +715,36 @@ fun MapEditorPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modifie
                 // editable in the Props tab) instead of the raw manifest list directly — the sprite
                 // thumbnail still resolves through AssetManifest.prop(propDef.id.raw), unchanged.
                 InkLabel("PROPS", modifier = Modifier.padding(top = 8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    val currentDef = (tool as? PaintTool.Prop)?.propDef
-                    val propOptions = remember(catalog.props) { catalog.props.values.sortedBy { it.id.raw } }
-                    fun spriteOf(def: PropDef): ManifestAsset? = AssetManifest.prop(def.id.raw)
-                    InkSelect(
-                        selected = currentDef,
-                        options = listOf<PropDef?>(null) + propOptions,
-                        label = { it?.let { d -> d.name.ifBlank { d.id.raw } } ?: "Erase" },
-                        onSelect = { def -> tool = PaintTool.Prop(def) },
-                        modifier = Modifier.width(200.dp),
-                        itemContent = { def ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                val asset = def?.let { spriteOf(it) }
-                                val bmp = asset?.let { remember(it.file) { SpriteLoader.load(PROPS_DIR + it.file) } }
-                                if (bmp != null) PropThumbnail(bmp, modifier = Modifier.padding(end = 6.dp))
-                                BasicText(
-                                    def?.let { d -> d.name.ifBlank { d.id.raw } } ?: "Erase",
-                                    style = TextStyle(color = INK, fontSize = 13.sp),
-                                )
-                            }
-                        },
-                    )
-                    if (currentDef != null) {
-                        val asset = spriteOf(currentDef)
-                        val bmp = asset?.let { remember(it.file) { SpriteLoader.load(PROPS_DIR + it.file) } }
-                        if (bmp != null) PropThumbnail(bmp, modifier = Modifier.padding(start = 8.dp))
-                    }
+                val currentDef = (tool as? PaintTool.Prop)?.propDef
+                val propOptions = remember(catalog.props) { catalog.props.values.sortedBy { it.id.raw } }
+                fun spriteOf(def: PropDef): ManifestAsset? = AssetManifest.prop(def.id.raw)
+                PropPicker(
+                    props = propOptions,
+                    selected = currentDef,
+                    onSelect = { def -> tool = PaintTool.Prop(def) },
+                    modifier = Modifier.fillMaxWidth(),
+                    eraseLabel = "Erase",
+                )
+                if (currentDef != null) {
+                    val asset = spriteOf(currentDef)
+                    val bmp = asset?.let { remember(it.file) { SpriteLoader.load(PROPS_DIR + it.file) } }
+                    if (bmp != null) PropThumbnail(bmp, modifier = Modifier.padding(top = 4.dp))
                 }
                 // docs/52-organic-decoration-placement.md: same PropDef pool as PROPS above, but
                 // placed free-floating (no grid snap) via MapCanvas's own dedicated gesture block —
                 // tap empty space to place, tap/drag an existing one to select/move/rotate.
                 InkLabel("DECORATIONS (free placement, no grid snap)", modifier = Modifier.padding(top = 8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    val decoOptions = remember(catalog.props) { catalog.props.values.sortedBy { it.id.raw } }
-                    val currentDecoDef = (tool as? PaintTool.Decoration)?.propDef ?: decoOptions.firstOrNull()
-                    fun spriteOfDeco(def: PropDef): ManifestAsset? = AssetManifest.prop(def.id.raw)
-                    InkSelect(
-                        selected = currentDecoDef ?: return@Row,
-                        options = decoOptions,
-                        label = { it.name.ifBlank { it.id.raw } },
-                        onSelect = { def -> tool = PaintTool.Decoration(def) },
-                        modifier = Modifier.width(200.dp),
-                        itemContent = { def ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                val bmp = spriteOfDeco(def)?.let { remember(it.file) { SpriteLoader.load(PROPS_DIR + it.file) } }
-                                if (bmp != null) PropThumbnail(bmp, modifier = Modifier.padding(end = 6.dp))
-                                BasicText(def.name.ifBlank { def.id.raw }, style = TextStyle(color = INK, fontSize = 13.sp))
-                            }
-                        },
-                    )
+                val decoOptions = remember(catalog.props) { catalog.props.values.sortedBy { it.id.raw } }
+                val currentDecoDef = (tool as? PaintTool.Decoration)?.propDef ?: decoOptions.firstOrNull()
+                PropPicker(
+                    props = decoOptions,
+                    selected = currentDecoDef,
+                    onSelect = { def -> if (def != null) tool = PaintTool.Decoration(def) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(modifier = Modifier.padding(top = 4.dp)) {
                     InkButton(
                         "Decoration tool",
-                        modifier = Modifier.padding(start = 8.dp),
                         emphasized = tool is PaintTool.Decoration,
                         onClick = { tool = PaintTool.Decoration((tool as? PaintTool.Decoration)?.propDef ?: decoOptions.firstOrNull()) },
                     )
@@ -882,6 +762,126 @@ fun MapEditorPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modifie
                             selectedDecorationId = fresh.id
                             tool = PaintTool.Decoration(def)
                         },
+                    )
+                }
+            }
+
+            Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                // docs: MapCanvas fills this whole pane (the entire Box passed to it above) so its
+                // click hit-box matches where it's actually drawn — Compose doesn't clip a Canvas's
+                // draw to its layout bounds, so a panned/zoomed map drawn past a too-small box used to
+                // bleed into space that looked clickable but wasn't. This Box is real, fully-sized
+                // space (via the Row's weight(1f) above), not a reduced one squeezed below palette rows.
+                MapCanvas(
+                    map = map,
+                    tool = tool,
+                    onPaintCell = { pos ->
+                        if (tool == PaintTool.Trigger) {
+                            // docs/36-map-triggers.md: click an existing trigger cell to open its
+                            // editor; click an empty cell to place a fresh one (id generated once,
+                            // here — never author-typed) and open it immediately.
+                            val existing = map.triggers.firstOrNull { it.at == pos }
+                            if (existing != null) {
+                                editingTriggerId = existing.id
+                            } else {
+                                val fresh = TriggerPlacement(id = TriggerId(java.util.UUID.randomUUID().toString()), at = pos)
+                                updateMap { it.copy(triggers = it.triggers + fresh) }
+                                editingTriggerId = fresh.id
+                            }
+                        } else if (tool.let { it is PaintTool.Prop }) {
+                            // docs/51-props-catalog-and-placement.md: Erase mode always removes whatever
+                            // covers this cell; otherwise an already-placed footprint opens its editor,
+                            // an empty cell places a fresh instance of the tool's selected PropDef.
+                            val propTool = tool as PaintTool.Prop
+                            val existing = propAt(map.props, catalog, pos)
+                            val def = propTool.propDef
+                            if (def == null) {
+                                if (existing != null) updateMap { it.copy(props = it.props.filterNot { p -> p.at == existing.at }) }
+                            } else if (existing != null) {
+                                editingPropAt = existing.at
+                            } else {
+                                updateMap { it.copy(props = it.props + PropPlacement(def.id, pos, PropLayer.Object)) }
+                            }
+                        } else {
+                            updateMap { paintCell(it, pos, tool) }
+                        }
+                    },
+                    onToggleWall = { pos, side ->
+                        if (tool == PaintTool.Gate) {
+                            // docs/48-gates-and-wander-ai.md: an edge already owned by a gate opens
+                            // that gate's editor; an unclaimed edge extends an adjacent gate or starts
+                            // a fresh one — mirrors PaintTool.Trigger's "click existing = edit" pattern.
+                            val existing = gateAt(map.gates, pos, side)
+                            if (existing != null) {
+                                editingGateId = existing.id
+                            } else {
+                                updateMap { it.copy(gates = addGateEdge(it.gates, pos, side)) }
+                            }
+                        } else {
+                            updateMap { it.copy(wallEdges = toggleWallEdge(it.wallEdges, pos, side)) }
+                        }
+                    },
+                    editingTriggerId = editingTriggerId,
+                    editingGateId = editingGateId,
+                    selectedDecorationId = selectedDecorationId,
+                    onSelectDecoration = { selectedDecorationId = it },
+                    onDecorationsChange = { updated -> updateMap { it.copy(decorations = updated) } },
+                )
+                val editing = map.triggers.firstOrNull { it.id == editingTriggerId }
+                if (editing != null) {
+                    TriggerEditorPanel(
+                        trigger = editing,
+                        catalog = catalog,
+                        gateIds = map.gates.map { it.id },
+                        onChange = { updated -> updateMap { m -> m.copy(triggers = m.triggers.map { if (it.id == updated.id) updated else it }) } },
+                        onDelete = {
+                            updateMap { m -> m.copy(triggers = m.triggers.filterNot { it.id == editing.id }) }
+                            editingTriggerId = null
+                        },
+                        onClose = { editingTriggerId = null },
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                    )
+                }
+                val editingGate = map.gates.firstOrNull { it.id == editingGateId }
+                if (editingGate != null) {
+                    GateEditorPanel(
+                        gate = editingGate,
+                        triggerIds = map.triggers.map { it.id },
+                        onChange = { updated -> updateMap { m -> m.copy(gates = m.gates.map { if (it.id == updated.id) updated else it }) } },
+                        onDelete = {
+                            updateMap { m -> m.copy(gates = m.gates.filterNot { it.id == editingGate.id }) }
+                            editingGateId = null
+                        },
+                        onClose = { editingGateId = null },
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                    )
+                }
+                val editingProp = editingPropAt?.let { at -> map.props.firstOrNull { it.at == at } }
+                if (editingProp != null) {
+                    PropInstanceEditorPanel(
+                        placement = editingProp,
+                        propDef = catalog.props[editingProp.prop],
+                        onChange = { updated -> updateMap { m -> m.copy(props = m.props.map { if (it.at == editingProp.at) updated else it }) } },
+                        onDelete = {
+                            updateMap { m -> m.copy(props = m.props.filterNot { it.at == editingProp.at }) }
+                            editingPropAt = null
+                        },
+                        onClose = { editingPropAt = null },
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                    )
+                }
+                val selectedDecoration = map.decorations.firstOrNull { it.id == selectedDecorationId }
+                if (selectedDecoration != null) {
+                    DecorationEditorPanel(
+                        placement = selectedDecoration,
+                        propDef = catalog.props[selectedDecoration.prop],
+                        onChange = { updated -> updateMap { m -> m.copy(decorations = m.decorations.map { if (it.id == updated.id) updated else it }) } },
+                        onDelete = {
+                            updateMap { m -> m.copy(decorations = m.decorations.filterNot { it.id == selectedDecoration.id }) }
+                            selectedDecorationId = null
+                        },
+                        onClose = { selectedDecorationId = null },
+                        modifier = Modifier.align(Alignment.CenterEnd),
                     )
                 }
             }
@@ -988,6 +988,119 @@ private fun SpritePicker(selected: String?, onSelect: (String?) -> Unit) {
     )
 }
 
+/**
+ * A dedicated [PropDef] picker for the PROPS/DECORATIONS tool rows — 77+ props and growing made
+ * [InkSelect]'s plain scroll-and-hunt list slow to use. Adds a name/id search field and a
+ * toggleable tag-chip row (OR across selected tags — a prop matches if it carries ANY checked tag,
+ * the usual "faceted filter" reading of a freeform tag set) on top of the same thumbnail+name row
+ * layout [InkSelect]'s `itemContent` already used here. Deliberately a NEW component rather than
+ * extending [InkSelect] itself — that component is reused as a plain dropdown in ~15 other panels
+ * (Actions, Items, Encounters, ...) with no natural "tag" concept, and this picker's closed-button
+ * PLUS erase-row PLUS filtered-list shape doesn't map cleanly onto [InkSelect]'s single generic
+ * `options: List<T>` anyway.
+ *
+ * [eraseLabel], when non-null, renders one always-visible "erase" row above the search/filter UI —
+ * the PROPS row's null-means-erase option, exempt from both filters since it's not a real prop to
+ * search for. [onSelect] is called with `null` only when that row is clicked.
+ */
+@Composable
+internal fun PropPicker(
+    props: List<PropDef>,
+    selected: PropDef?,
+    onSelect: (PropDef?) -> Unit,
+    modifier: Modifier = Modifier,
+    eraseLabel: String? = null,
+) {
+    var open by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    var activeTags by remember { mutableStateOf(setOf<String>()) }
+    val allTags = remember(props) { props.flatMap { it.tags }.toSortedSet().toList() }
+    val filtered = remember(props, query, activeTags) {
+        props.filter { def ->
+            (query.isBlank() || def.name.contains(query, ignoreCase = true) || def.id.raw.contains(query, ignoreCase = true)) &&
+                (activeTags.isEmpty() || def.tags.any { it in activeTags })
+        }.sortedBy { it.id.raw }
+    }
+    fun spriteOf(def: PropDef): ManifestAsset? = AssetManifest.prop(def.id.raw)
+
+    Box(modifier = modifier) {
+        Box(
+            modifier = Modifier
+                .border(1.dp, INK_FAINT)
+                .background(PAPER)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { open = !open }
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+        ) {
+            BasicText(
+                selected?.let { d -> d.name.ifBlank { d.id.raw } } ?: eraseLabel ?: "Select…",
+                style = TextStyle(color = INK, fontSize = 13.sp),
+            )
+        }
+        if (open) {
+            Column(
+                modifier = Modifier
+                    .border(1.dp, INK)
+                    .background(PAPER)
+                    .widthIn(min = 260.dp, max = 300.dp),
+            ) {
+                if (eraseLabel != null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                                onSelect(null)
+                                open = false
+                            }
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                    ) {
+                        BasicText(eraseLabel, style = TextStyle(color = INK, fontSize = 13.sp))
+                    }
+                }
+                InkTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth().padding(6.dp),
+                )
+                if (allTags.isNotEmpty()) {
+                    Row(modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp)) {
+                        allTags.forEach { tag ->
+                            InkButton(
+                                tag,
+                                modifier = Modifier.padding(end = 4.dp, bottom = 4.dp),
+                                emphasized = tag in activeTags,
+                                onClick = { activeTags = if (tag in activeTags) activeTags - tag else activeTags + tag },
+                            )
+                        }
+                    }
+                }
+                Column(modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                    if (filtered.isEmpty()) {
+                        Box(modifier = Modifier.padding(8.dp)) {
+                            InkLabel("No props match")
+                        }
+                    }
+                    filtered.forEach { def ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                                    onSelect(def)
+                                    open = false
+                                }
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                        ) {
+                            val bmp = spriteOf(def)?.let { remember(it.file) { SpriteLoader.load(PROPS_DIR + it.file) } }
+                            if (bmp != null) PropThumbnail(bmp, modifier = Modifier.padding(end = 6.dp))
+                            BasicText(def.name.ifBlank { def.id.raw }, style = TextStyle(color = INK, fontSize = 13.sp))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 private val TINT_SWATCHES: List<Pair<String, Int?>> = listOf(
     "None" to null,
     "Red" to 0xFFE57373.toInt(),
@@ -1048,7 +1161,7 @@ private fun PropInstanceEditorPanel(
  * rotate-by-90 (this one rotates freely, by drag, not a button).
  */
 @Composable
-private fun DecorationEditorPanel(
+internal fun DecorationEditorPanel(
     placement: DecorationPlacement,
     propDef: PropDef?,
     onChange: (DecorationPlacement) -> Unit,
@@ -1089,7 +1202,16 @@ private fun DecorationEditorPanel(
 @Composable
 fun PropThumbnail(bmp: ImageBitmap, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.size(28.dp).background(PAPER)) {
-        drawImage(bmp, dstOffset = IntOffset.Zero, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()))
+        // Fit-within, not stretch-to-fill — a non-square sprite (most of the medieval-tileset
+        // import's Decor sprites are "arbitrary size" per its own readme) used to get squashed to
+        // exactly 28x28, same bug as the placed-decoration draw below (found live: "the small
+        // preview is correct but the placed decoration is stretched" — actually both were
+        // wrong, the thumbnail's distortion was just milder at 28px than the placed one's).
+        val box = size.width // square canvas, .height is identical
+        val aspect = bmp.width.toFloat() / bmp.height.toFloat()
+        val (w, h) = if (aspect >= 1f) box to box / aspect else box * aspect to box
+        val dstOffset = IntOffset(((box - w) / 2f).roundToInt(), ((box - h) / 2f).roundToInt())
+        drawImage(bmp, dstOffset = dstOffset, dstSize = IntSize(w.roundToInt(), h.roundToInt()))
     }
 }
 
@@ -1208,26 +1330,26 @@ private fun TriggerToolSwatch(selected: Boolean, onClick: () -> Unit) {
 
 /** docs/52-organic-decoration-placement.md: screen-pixel hit radius for tapping/dragging an already-placed decoration — independent of zoom, so it stays easy to grab whether zoomed in or out. */
 /** Bumped from 20 to 40 alongside removing click-to-place — the whole point of a click now is "find and edit the decoration I meant," so being generous here matters more than it did when a near-miss just fell back to placing a new one harmlessly. */
-private const val DECORATION_HIT_RADIUS_PX = 40f
-private const val ROTATE_HANDLE_DISTANCE_PX = 48f
-private const val ROTATE_HANDLE_HIT_RADIUS_PX = 22f
-private const val ROTATE_HANDLE_DRAWN_RADIUS_PX = 11f
+internal const val DECORATION_HIT_RADIUS_PX = 40f
+internal const val ROTATE_HANDLE_DISTANCE_PX = 48f
+internal const val ROTATE_HANDLE_HIT_RADIUS_PX = 22f
+internal const val ROTATE_HANDLE_DRAWN_RADIUS_PX = 11f
 
-private fun decorationCenterScreen(d: DecorationPlacement, camera: Offset, zoom: Float): Offset =
+internal fun decorationCenterScreen(d: DecorationPlacement, camera: Offset, zoom: Float): Offset =
     worldToScreen(Offset(d.x * TILE_PX, d.y * TILE_PX), camera, zoom)
 
-private fun rotateHandleScreen(d: DecorationPlacement, center: Offset): Offset {
+internal fun rotateHandleScreen(d: DecorationPlacement, center: Offset): Offset {
     val rad = d.rotationDegrees * PI.toFloat() / 180f
     return Offset(center.x + ROTATE_HANDLE_DISTANCE_PX * cos(rad), center.y + ROTATE_HANDLE_DISTANCE_PX * sin(rad))
 }
 
-private const val MIN_ZOOM = 0.4f
-private const val MAX_ZOOM = 4f
+internal const val MIN_ZOOM = 0.4f
+internal const val MAX_ZOOM = 4f
 
 /** Same camera/zoom transform as :ui's Board (docs/15-battle-ui.md "pan + zoom") — world-space tile coordinates converted to on-screen pixels, so every draw call and every hit-test goes through the same two functions. */
-private fun worldToScreen(world: Offset, camera: Offset, zoom: Float): Offset = (world - camera) * zoom
+internal fun worldToScreen(world: Offset, camera: Offset, zoom: Float): Offset = (world - camera) * zoom
 
-private fun screenToWorld(screen: Offset, camera: Offset, zoom: Float): Offset = screen / zoom + camera
+internal fun screenToWorld(screen: Offset, camera: Offset, zoom: Float): Offset = screen / zoom + camera
 
 /**
  * The map used to render at a fixed size exactly matching its tile dimensions — fine for an 8x8
@@ -1557,7 +1679,15 @@ private fun MapCanvas(
                 val meta = AssetManifest.prop(placement.prop.raw) ?: continue
                 val bmp = SpriteLoader.load(PROPS_DIR + meta.file) ?: continue
                 val center = toScreen(Offset(placement.x * TILE_PX, placement.y * TILE_PX))
-                val dstSize = IntSize(((meta.tilesW ?: 1) * screenTile * placement.scale).roundToInt(), ((meta.tilesH ?: 1) * screenTile * placement.scale).roundToInt())
+                // Height derives from the BITMAP's own aspect ratio, not meta.tilesH rounded
+                // independently — two separately-rounded-to-nearest-tile axes can distort a
+                // near-square sprite into a visibly stretched rectangle (found live: barn00.png is
+                // 98x92px, real aspect ~1.07, but tilesW/tilesH round to 2/1 — a stored aspect of
+                // 2.0, drawn twice as wide as it should be). tilesW still sets the overall SIZE
+                // (an authored "how big in tile units" knob); tilesH is unused for drawing here.
+                val dstW = (meta.tilesW ?: 1) * screenTile * placement.scale
+                val dstH = dstW * (bmp.height.toFloat() / bmp.width.toFloat())
+                val dstSize = IntSize(dstW.roundToInt(), dstH.roundToInt())
                 val dstOffset = IntOffset((center.x - dstSize.width / 2f).roundToInt(), (center.y - dstSize.height / 2f).roundToInt())
                 val colorFilter = placement.tint?.let { ColorFilter.tint(Color(it)) }
                 rotate(degrees = placement.rotationDegrees, pivot = center) {

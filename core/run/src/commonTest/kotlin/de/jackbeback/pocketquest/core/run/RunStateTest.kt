@@ -1,9 +1,5 @@
 package de.jackbeback.pocketquest.core.run
 
-import de.jackbeback.pocketquest.core.model.GraphNode
-import de.jackbeback.pocketquest.core.model.NodeGraph
-import de.jackbeback.pocketquest.core.model.NodeId
-
 import de.jackbeback.pocketquest.core.model.AbilityScores
 import de.jackbeback.pocketquest.core.model.Archetype
 import de.jackbeback.pocketquest.core.model.ArchetypeId
@@ -12,15 +8,20 @@ import de.jackbeback.pocketquest.core.model.Controller
 import de.jackbeback.pocketquest.core.model.EncounterId
 import de.jackbeback.pocketquest.core.model.EncounterSpec
 import de.jackbeback.pocketquest.core.model.EntityId
+import de.jackbeback.pocketquest.core.model.GridPos
 import de.jackbeback.pocketquest.core.model.MapId
-import de.jackbeback.pocketquest.core.model.NodeType
+import de.jackbeback.pocketquest.core.model.OverworldMapDef
+import de.jackbeback.pocketquest.core.model.OverworldMapId
 import de.jackbeback.pocketquest.core.model.RngState
+import de.jackbeback.pocketquest.core.model.TriggerZoneId
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-private val json = Json
+// `Catalog.overworldMaps`/`RunState.markers` key by `GridPos` (a data class, not a primitive/enum)
+// — same reason `:data`'s repositories all set this (SaveRepository.kt's own doc comment).
+private val json = Json { allowStructuredMapKeys = true }
 
 private fun dummyArchetype() = Archetype(
     id = ArchetypeId("dummy"), name = "Dummy",
@@ -28,7 +29,12 @@ private fun dummyArchetype() = Archetype(
     baseMaxHp = 20, baseAc = 12, speedTiles = 6, baseMaxAp = 2, baseMaxMana = 5,
 )
 
-private fun catalog() = Catalog(archetypes = mapOf(ArchetypeId("dummy") to dummyArchetype()))
+private val overworldMapId = OverworldMapId("m1")
+
+private fun catalog() = Catalog(
+    archetypes = mapOf(ArchetypeId("dummy") to dummyArchetype()),
+    overworldMaps = mapOf(overworldMapId to OverworldMapDef(id = overworldMapId, width = 3, height = 3, partyStart = GridPos(0, 0))),
+)
 
 private fun member(id: String, hp: Int = 20, mana: Int = 5, condition: MemberCondition = MemberCondition.Healthy) = PartyMember(
     memberId = MemberId(id), name = id, archetype = ArchetypeId("dummy"), hp = hp, mana = mana,
@@ -37,22 +43,17 @@ private fun member(id: String, hp: Int = 20, mana: Int = 5, condition: MemberCon
 
 private fun encounterSpec() = EncounterSpec(id = EncounterId("e1"), name = "Test Encounter", mapId = MapId("m1"))
 
-private fun graph(vararg ids: String) = NodeGraph(
-    nodes = ids.associate { NodeId(it) to GraphNode(NodeId(it), act = 1, type = NodeType.Combat) },
-    start = NodeId(ids.first()),
-)
-
 private fun runState(
     party: List<PartyMember> = listOf(member("m1")),
-    graph: NodeGraph = graph("n1", "n2"),
-    position: NodeId = NodeId("n1"),
-    visited: Set<NodeId> = emptySet(),
+    partyPos: GridPos = GridPos(0, 0),
+    markers: Map<GridPos, OverworldMarker> = mapOf(GridPos(1, 0) to OverworldMarker(TriggerZoneId("tz1"))),
+    clearedMarkers: Set<GridPos> = emptySet(),
     encounter: EncounterHandle? = null,
     outcome: RunOutcome? = null,
 ) = RunState(
     runId = RunId("run1"), seed = 1L, rng = RngState(seed = 1L), act = 1,
-    graph = graph, position = position, visited = visited, party = party,
-    encounter = encounter, outcome = outcome,
+    overworldMap = overworldMapId, partyPos = partyPos, markers = markers, clearedMarkers = clearedMarkers,
+    party = party, encounter = encounter, outcome = outcome,
 )
 
 class RunStateTest {
@@ -109,15 +110,21 @@ class RunStateTest {
     }
 
     @Test
-    fun positionOutsideGraphIsAViolation() {
-        val violations = checkRunInvariants(runState(position = NodeId("ghost")), catalog())
-        assertTrue(violations.any { it.contains("position ghost is not a node in graph") })
+    fun partyPosOutsideTheOverworldMapIsAViolation() {
+        val violations = checkRunInvariants(runState(partyPos = GridPos(9, 9)), catalog())
+        assertTrue(violations.any { it.contains("partyPos") && it.contains("outside overworld map") })
     }
 
     @Test
-    fun visitedNodeOutsideGraphIsAViolation() {
-        val violations = checkRunInvariants(runState(visited = setOf(NodeId("ghost"))), catalog())
-        assertTrue(violations.any { it.contains("visited node ghost is not a node in graph") })
+    fun aMarkerTileOutsideTheOverworldMapIsAViolation() {
+        val violations = checkRunInvariants(runState(markers = mapOf(GridPos(9, 9) to OverworldMarker(TriggerZoneId("tz1")))), catalog())
+        assertTrue(violations.any { it.contains("marker tile") && it.contains("outside overworld map") })
+    }
+
+    @Test
+    fun aClearedMarkerThatIsntAKnownMarkerTileIsAViolation() {
+        val violations = checkRunInvariants(runState(clearedMarkers = setOf(GridPos(2, 2))), catalog())
+        assertTrue(violations.any { it.contains("clearedMarkers has") && it.contains("isn't a marker tile") })
     }
 
     @Test

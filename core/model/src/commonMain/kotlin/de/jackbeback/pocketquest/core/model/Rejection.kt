@@ -15,8 +15,11 @@ import kotlinx.serialization.Serializable
 sealed interface Rejection {
     @Serializable @SerialName("notEnoughMana") data class NotEnoughMana(val need: Int, val have: Int) : Rejection
     @Serializable @SerialName("notEnoughAp") data class NotEnoughAp(val need: Int, val have: Int) : Rejection
+    /** docs/55-movement-resource-refactor.md: distinct from [NotEnoughAp] — a movement shortfall is never an AP shortfall anymore, so a UI message/bounce can tell the two apart. */
+    @Serializable @SerialName("notEnoughMovement") data class NotEnoughMovement(val need: Int, val have: Int) : Rejection
     @Serializable @SerialName("targetMissing") data class TargetMissing(val target: EntityId) : Rejection
-    @Serializable @SerialName("blocked") data class Blocked(val pos: GridPos) : Rejection
+    /** [who] is the entity that was trying to move into [pos] — set at every real move-effect fizzle (`Handlers.kt`'s `moveAlong`, covering both a plain blocked walk and a `Push` since it resolves through the same `MoveAlong`, and `teleport`) so `Director.kt` can play an impact bump on the actual entity that got shoved/blinked, not just flash the tile. Null only at `CanPerform.kt`'s pre-commit legality check, which validates a path before any specific mover is actually animating. */
+    @Serializable @SerialName("blocked") data class Blocked(val pos: GridPos, val who: EntityId? = null) : Rejection
     @Serializable @SerialName("notYourTurn") data object NotYourTurn : Rejection
     @Serializable @SerialName("quickAlreadyUsed") data object QuickAlreadyUsed : Rejection
     @Serializable @SerialName("outOfRange") data class OutOfRange(val distance: Int, val max: Int) : Rejection

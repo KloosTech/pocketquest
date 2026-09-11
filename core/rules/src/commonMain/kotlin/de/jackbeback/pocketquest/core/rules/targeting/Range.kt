@@ -41,7 +41,15 @@ internal val EIGHT_DIRECTIONS = listOf(0 to -1, 0 to 1, -1 to 0, 1 to 0, -1 to -
  * tracks the cheapest cost to reach each tile rather than just its step count). Linear min-scan
  * over the frontier, same style as [findPath] — commonMain has no `java.util.PriorityQueue`.
  */
-fun reachableTiles(origin: GridPos, maxCost: Int, map: BattleMap, occupancy: Map<GridPos, EntityId>, openGates: Set<GateId> = emptySet()): Set<GridPos> {
+fun reachableTiles(origin: GridPos, maxCost: Int, map: BattleMap, occupancy: Map<GridPos, EntityId>, openGates: Set<GateId> = emptySet()): Set<GridPos> =
+    reachableTilesWithCost(origin, maxCost, map, occupancy, openGates).keys
+
+/**
+ * Same search as [reachableTiles], but keeps the actual cheapest cost to reach each tile instead of
+ * discarding it — docs/55-movement-resource-refactor.md's move-highlight gradient needs "how many
+ * steps does this tile cost" per tile, not just "is it in range."
+ */
+fun reachableTilesWithCost(origin: GridPos, maxCost: Int, map: BattleMap, occupancy: Map<GridPos, EntityId>, openGates: Set<GateId> = emptySet()): Map<GridPos, Int> {
     val bestCost = mutableMapOf(origin to 0)
     val frontier = mutableListOf(origin)
     while (frontier.isNotEmpty()) {
@@ -61,5 +69,6 @@ fun reachableTiles(origin: GridPos, maxCost: Int, map: BattleMap, occupancy: Map
             }
         }
     }
-    return bestCost.keys - origin
+    bestCost.remove(origin)
+    return bestCost
 }

@@ -7,7 +7,10 @@ import java.io.File
 import javax.swing.JFileChooser
 import javax.swing.filechooser.FileNameExtensionFilter
 
-private val PRETTY_JSON = Json { prettyPrint = true }
+// allowStructuredMapKeys: docs/60-overworld-exploration.md's OverworldMapDef.tileTextures/
+// RunState.markers key by GridPos (a data class, not a primitive/enum) — same reason :data's
+// repositories all set this (SaveRepository.kt's own doc comment).
+private val PRETTY_JSON = Json { prettyPrint = true; allowStructuredMapKeys = true }
 
 /**
  * Plain JSON files, not Room — this is authored CONTENT (versioned in git alongside the demo

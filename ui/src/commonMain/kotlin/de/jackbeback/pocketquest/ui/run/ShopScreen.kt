@@ -20,8 +20,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.jackbeback.pocketquest.core.model.Catalog
 import de.jackbeback.pocketquest.core.model.ShopPool
+import de.jackbeback.pocketquest.core.model.TriggerContent
 import de.jackbeback.pocketquest.core.run.BuyResult
-import de.jackbeback.pocketquest.core.model.GraphNode
 import de.jackbeback.pocketquest.core.run.RunState
 import de.jackbeback.pocketquest.core.run.SellResult
 import de.jackbeback.pocketquest.core.run.buy
@@ -37,15 +37,15 @@ private const val SHOP_ITEMS_PER_VISIT = 4
 
 /**
  * docs/13-encounters-and-events.md's Shops section — offered stock is picked once per visit
- * (`remember(run.position)`), buy/sell mutate a local working [RunState] as the player shops, and
+ * (`remember(run.partyPos)`), buy/sell mutate a local working [RunState] as the player shops, and
  * only "Leave Shop" hands the final state back to be persisted and marked visited.
  */
 @Composable
-fun ShopNodeScreen(run: RunState, cat: Catalog, node: GraphNode, pools: List<ShopPool>, onDone: (RunState) -> Unit) {
-    val (shop, rngAfterShopPick) = remember(run.position) { resolveShopNode(run, node, pools, cat) }
-    val (rngAfterOffer, offered) = remember(run.position) { offerShopVisit(shop, SHOP_ITEMS_PER_VISIT, rngAfterShopPick) }
-    var working by remember(run.position) { mutableStateOf(run.copy(rng = rngAfterOffer)) }
-    var message by remember(run.position) { mutableStateOf<String?>(null) }
+fun ShopNodeScreen(run: RunState, cat: Catalog, content: TriggerContent.Shop, pools: List<ShopPool>, onDone: (RunState) -> Unit) {
+    val (shop, rngAfterShopPick) = remember(run.partyPos) { resolveShopNode(run, content, pools, cat) }
+    val (rngAfterOffer, offered) = remember(run.partyPos) { offerShopVisit(shop, SHOP_ITEMS_PER_VISIT, rngAfterShopPick) }
+    var working by remember(run.partyPos) { mutableStateOf(run.copy(rng = rngAfterOffer)) }
+    var message by remember(run.partyPos) { mutableStateOf<String?>(null) }
 
     Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(24.dp)) {
         BasicText("Shop", style = TextStyle(color = INK, fontSize = 20.sp))

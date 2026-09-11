@@ -73,6 +73,55 @@ class RollEffectTest {
         assertTrue(out.spawn.isEmpty(), "a miss must not spawn DealDamage")
     }
 
+    // --- docs/Knight-rework: multi-hit (Effect.RollAttack.hits) ---
+
+    @Test
+    fun rollAttackWithMultipleHitsSelfContinuesAfterALandedHit() {
+        val s = scenario {
+            archetype("attacker") { hp = 10 }
+            archetype("lowAc") { hp = 10; ac = 12 }
+            entity("hero") { archetype("attacker"); at(0, 0); hp(10) }
+            entity("goblin") { archetype("lowAc"); at(1, 0); hp(10) }
+        }
+        val effect = Effect.RollAttack(s.id("hero"), s.id("goblin"), attackBonus = 4, damage = DiceSpec(1, 6, 3), damageType = DamageType.Slashing, hits = 3)
+        val out = applyEffect(s.state, effect, emptyMap(), s.catalog, mode = RngMode.Expected)
+
+        assertEquals(
+            listOf(Effect.DealDamage(s.id("goblin"), 7, DamageType.Slashing, source = s.id("hero")), effect.copy(hits = 2)),
+            out.spawn,
+            "a landed hit both deals damage AND spawns the next hit — a 3-hit weapon keeps swinging",
+        )
+    }
+
+    @Test
+    fun rollAttackWithMultipleHitsSelfContinuesEvenAfterAMissedHit() {
+        val s = scenario {
+            archetype("attacker") { hp = 10 }
+            archetype("highAc") { hp = 10; ac = 25 }
+            entity("hero") { archetype("attacker"); at(0, 0); hp(10) }
+            entity("goblin") { archetype("highAc"); at(1, 0); hp(10) }
+        }
+        val effect = Effect.RollAttack(s.id("hero"), s.id("goblin"), attackBonus = 4, damage = DiceSpec(1, 6, 3), damageType = DamageType.Slashing, hits = 3)
+        val out = applyEffect(s.state, effect, emptyMap(), s.catalog, mode = RngMode.Expected)
+
+        assertEquals(listOf(effect.copy(hits = 2)), out.spawn, "one swing missing doesn't cancel the remaining swings")
+    }
+
+    @Test
+    fun rollAttackWithExactlyOneHitDoesNotSelfContinue() {
+        val s = scenario {
+            archetype("attacker") { hp = 10 }
+            archetype("lowAc") { hp = 10; ac = 12 }
+            entity("hero") { archetype("attacker"); at(0, 0); hp(10) }
+            entity("goblin") { archetype("lowAc"); at(1, 0); hp(10) }
+        }
+        // hits defaults to 1 — an ordinary single-hit attack, unchanged from before this field existed.
+        val effect = Effect.RollAttack(s.id("hero"), s.id("goblin"), attackBonus = 4, damage = DiceSpec(1, 6, 3), damageType = DamageType.Slashing)
+        val out = applyEffect(s.state, effect, emptyMap(), s.catalog, mode = RngMode.Expected)
+
+        assertEquals(listOf(Effect.DealDamage(s.id("goblin"), 7, DamageType.Slashing, source = s.id("hero"))), out.spawn)
+    }
+
     // --- docs/22-dice-roll-ui-and-ability-checks.md: derived attack bonus + breakdown ---
 
     @Test
@@ -308,6 +357,53 @@ class RollEffectTest {
         val rolled = assertIs<GameEvent.SaveRolled>(out.events.single())
         assertTrue(rolled.success)
         assertEquals(onSuccess, out.spawn)
+    }
+
+    // --- SaveRolled.resistedStatuses — Director.kt's "you resisted this" icon-fizzle beat ---
+
+    @Test
+    fun aSuccessfulSaveReportsAnOnFailStatusAsResisted() {
+        val s = scenario {
+            archetype("dummy") { hp = 20; abilities(dex = 14) } // dex mod +2; succeeds vs dc 12
+            entity("hero") { archetype("dummy"); at(0, 0); hp(20) }
+        }
+        val onFail = listOf(Effect.ApplyStatus(s.id("hero"), StatusId("bleed"), stacks = 2, expiry = Expiry.Permanent))
+        val effect = Effect.RollSave(s.id("hero"), Ability.Dex, dc = 12, onFail = onFail)
+        val out = applyEffect(s.state, effect, emptyMap(), s.catalog, RngMode.Expected)
+
+        val rolled = assertIs<GameEvent.SaveRolled>(out.events.single())
+        assertTrue(rolled.success)
+        assertEquals(listOf(StatusId("bleed")), rolled.resistedStatuses, "onFail's ApplyStatus never spawned (out.spawn confirms it) — a successful save resisted it")
+        assertEquals(emptyList<Effect>(), out.spawn)
+    }
+
+    @Test
+    fun aFailedSaveReportsAnOnSuccessStatusAsResisted() {
+        val s = scenario {
+            archetype("dummy") { hp = 20; abilities(dex = 8) } // dex mod -1; fails vs dc 20
+            entity("hero") { archetype("dummy"); at(0, 0); hp(20) }
+        }
+        val onSuccess = listOf(Effect.ApplyStatus(s.id("hero"), StatusId("blessed"), expiry = Expiry.Permanent))
+        val effect = Effect.RollSave(s.id("hero"), Ability.Dex, dc = 20, onSuccess = onSuccess)
+        val out = applyEffect(s.state, effect, emptyMap(), s.catalog, RngMode.Expected)
+
+        val rolled = assertIs<GameEvent.SaveRolled>(out.events.single())
+        assertTrue(!rolled.success)
+        assertEquals(listOf(StatusId("blessed")), rolled.resistedStatuses)
+    }
+
+    @Test
+    fun resistedStatusesIsEmptyWhenTheSkippedBranchHasNoApplyStatus() {
+        val s = scenario {
+            archetype("dummy") { hp = 20; abilities(dex = 14) } // succeeds vs dc 12
+            entity("hero") { archetype("dummy"); at(0, 0); hp(20) }
+        }
+        val onFail = listOf(Effect.DealDamage(s.id("hero"), 20, DamageType.Fire))
+        val effect = Effect.RollSave(s.id("hero"), Ability.Dex, dc = 12, onFail = onFail)
+        val out = applyEffect(s.state, effect, emptyMap(), s.catalog, RngMode.Expected)
+
+        val rolled = assertIs<GameEvent.SaveRolled>(out.events.single())
+        assertEquals(emptyList<StatusId>(), rolled.resistedStatuses)
     }
 
     @Test

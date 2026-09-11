@@ -119,15 +119,17 @@ class CanPerformTest {
     }
 
     @Test
-    fun notEnoughApForAMovementCost() {
+    fun notEnoughMovementForAMovementCost() {
+        // docs/55-movement-resource-refactor.md: a Movement cost now checks `resources.movement`,
+        // never `ap` — `ap` here is intentionally plenty, only `movement` is scarce.
         val s = scenario {
             archetype("dummy") { hp = 10; ap = 2 }
-            entity("hero") { archetype("dummy"); at(0, 0); hp(10); ap(2) }
+            entity("hero") { archetype("dummy"); at(0, 0); hp(10); ap(2); movement(2) }
             initiative("hero")
             actionDef("dash") { cost(ActionCost.Movement(tiles = 5)) }
         }
         val rejections = canPerform(s.state, s.id("hero"), s.catalog.actionDef(actionId("dash")), ActionCtx(s.id("hero"), emptyList()), s.catalog)
-        assertEquals(listOf(Rejection.NotEnoughAp(5, 2)), rejections)
+        assertEquals(listOf(Rejection.NotEnoughMovement(5, 2)), rejections)
     }
 
     // --- Cost.apCost: the flat AP price for non-Movement actions (user-reported: the Cost editor
@@ -177,8 +179,8 @@ class CanPerformTest {
     fun pathModeMovementPricesOffTheActualRouteNotAStaticTileCount() {
         val s = scenario {
             map(10, 10)
-            archetype("dummy") { hp = 10; ap = 3 }
-            entity("hero") { archetype("dummy"); at(0, 0); hp(10); ap(3) }
+            archetype("dummy") { hp = 10 }
+            entity("hero") { archetype("dummy"); at(0, 0); hp(10); movement(3) }
             initiative("hero")
             actionDef("move") {
                 cost(ActionCost.Movement(tiles = 999)) // static field is irrelevant once Path-targeted
@@ -187,15 +189,15 @@ class CanPerformTest {
         }
         val ctx = ActionCtx(s.id("hero"), emptyList(), point = GridPos(3, 0))
         val rejections = canPerform(s.state, s.id("hero"), s.catalog.actionDef(actionId("move")), ctx, s.catalog)
-        assertTrue(rejections.isEmpty(), "3 AP must cover a real 3-tile route, regardless of the static tiles=999")
+        assertTrue(rejections.isEmpty(), "3 movement must cover a real 3-tile route, regardless of the static tiles=999")
     }
 
     @Test
-    fun pathModeMovementRejectsWhenApIsLessThanTheResolvedRouteLength() {
+    fun pathModeMovementRejectsWhenMovementIsLessThanTheResolvedRouteLength() {
         val s = scenario {
             map(10, 10)
-            archetype("dummy") { hp = 10; ap = 2 }
-            entity("hero") { archetype("dummy"); at(0, 0); hp(10); ap(2) }
+            archetype("dummy") { hp = 10 }
+            entity("hero") { archetype("dummy"); at(0, 0); hp(10); movement(2) }
             initiative("hero")
             actionDef("move") {
                 cost(ActionCost.Movement(tiles = 0)) // static field is irrelevant once Path-targeted
@@ -204,15 +206,15 @@ class CanPerformTest {
         }
         val ctx = ActionCtx(s.id("hero"), emptyList(), point = GridPos(3, 0))
         val rejections = canPerform(s.state, s.id("hero"), s.catalog.actionDef(actionId("move")), ctx, s.catalog)
-        assertEquals(listOf(Rejection.NotEnoughAp(3, 2)), rejections)
+        assertEquals(listOf(Rejection.NotEnoughMovement(3, 2)), rejections)
     }
 
     @Test
     fun pathModeMovementIsBlockedWhenNoRouteExists() {
         val s = scenario {
             map(10, 10)
-            archetype("dummy") { hp = 10; ap = 5 }
-            entity("hero") { archetype("dummy"); at(0, 0); hp(10); ap(5) }
+            archetype("dummy") { hp = 10 }
+            entity("hero") { archetype("dummy"); at(0, 0); hp(10); movement(5) }
             initiative("hero")
             actionDef("move") {
                 cost(ActionCost.Movement(tiles = 5))
@@ -229,8 +231,8 @@ class CanPerformTest {
     fun pathModeMovementCostReflectsDifficultTerrainNotJustTileCount() {
         val s = scenario {
             map(10, 10)
-            archetype("dummy") { hp = 10; ap = 3 }
-            entity("hero") { archetype("dummy"); at(0, 5); hp(10); ap(3) }
+            archetype("dummy") { hp = 10 }
+            entity("hero") { archetype("dummy"); at(0, 5); hp(10); movement(3) }
             initiative("hero")
             actionDef("move") {
                 cost(ActionCost.Movement(tiles = 0))
@@ -250,7 +252,7 @@ class CanPerformTest {
         )
         val ctx = ActionCtx(s.id("hero"), emptyList(), point = GridPos(3, 5))
         val rejections = canPerform(difficult, s.id("hero"), s.catalog.actionDef(actionId("move")), ctx, s.catalog)
-        assertEquals(listOf(Rejection.NotEnoughAp(4, 3)), rejections)
+        assertEquals(listOf(Rejection.NotEnoughMovement(4, 3)), rejections)
     }
 
     @Test

@@ -170,7 +170,7 @@ class EffectHandlerTest {
 
         assertEquals(GridPos(0, 0), out.state.byId.getValue(s.id("hero")).pos, "blocked move must not change position")
         val fizzled = assertIs<GameEvent.Fizzled>(out.events.single())
-        assertEquals(Rejection.Blocked(GridPos(1, 0)), fizzled.reason)
+        assertEquals(Rejection.Blocked(GridPos(1, 0), who = s.id("hero")), fizzled.reason)
         assertTrue(out.spawn.isEmpty())
     }
 
@@ -202,7 +202,7 @@ class EffectHandlerTest {
 
         assertEquals(GridPos(0, 0), out.state.byId.getValue(s.id("hero")).pos)
         val fizzled = assertIs<GameEvent.Fizzled>(out.events.single())
-        assertEquals(Rejection.Blocked(GridPos(1, 0)), fizzled.reason)
+        assertEquals(Rejection.Blocked(GridPos(1, 0), who = s.id("hero")), fizzled.reason)
     }
 
     @Test
@@ -365,7 +365,7 @@ class EffectHandlerTest {
         }
         val out = applyEffect(s.state, Effect.Teleport(s.id("hero"), GridPos(5, 5)), emptyMap(), s.catalog)
         assertEquals(GridPos(0, 0), out.state.byId.getValue(s.id("hero")).pos)
-        assertEquals(Rejection.Blocked(GridPos(5, 5)), (out.events.single() as GameEvent.Fizzled).reason)
+        assertEquals(Rejection.Blocked(GridPos(5, 5), who = s.id("hero")), (out.events.single() as GameEvent.Fizzled).reason)
     }
 
     @Test
@@ -376,7 +376,7 @@ class EffectHandlerTest {
         }
         val blockedState = s.state.copy(map = s.state.map.copy(terrain = walls(GridPos(5, 5))))
         val out = applyEffect(blockedState, Effect.Teleport(s.id("hero"), GridPos(5, 5)), emptyMap(), s.catalog)
-        assertEquals(Rejection.Blocked(GridPos(5, 5)), (out.events.single() as GameEvent.Fizzled).reason)
+        assertEquals(Rejection.Blocked(GridPos(5, 5), who = s.id("hero")), (out.events.single() as GameEvent.Fizzled).reason)
     }
 
     @Test

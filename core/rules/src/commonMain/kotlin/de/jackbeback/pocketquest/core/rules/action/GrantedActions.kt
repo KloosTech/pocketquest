@@ -16,6 +16,10 @@ import de.jackbeback.pocketquest.core.model.Entity
 fun Entity.grantedActions(cat: Catalog): List<ActionId> =
     features.flatMap { cat.featureDef(it).grantsActions }
 
-/** Every action this entity can currently take, from any source — archetype-innate plus feature grants. */
+/**
+ * Every action this entity can currently take, from any source — archetype-innate (each one
+ * substituted for its upgraded synthetic id per [Entity.actionOverrides], if this entity has one —
+ * docs/59-action-upgrades.md) plus feature grants.
+ */
 fun Entity.allActions(cat: Catalog): List<ActionId> =
-    cat.archetype(archetype).actions + grantedActions(cat)
+    cat.archetype(archetype).actions.map { actionOverrides[it] ?: it } + grantedActions(cat)

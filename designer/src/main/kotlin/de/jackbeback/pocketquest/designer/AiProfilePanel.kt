@@ -26,12 +26,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.jackbeback.pocketquest.core.model.ActionId
 import de.jackbeback.pocketquest.core.model.AiActionCategory
 import de.jackbeback.pocketquest.core.model.AiCondition
 import de.jackbeback.pocketquest.core.model.AiGoal
 import de.jackbeback.pocketquest.core.model.AiProfileDef
 import de.jackbeback.pocketquest.core.model.AiProfileId
 import de.jackbeback.pocketquest.core.model.AiTargetPreference
+import de.jackbeback.pocketquest.core.model.AiTargetRelation
 import de.jackbeback.pocketquest.core.model.AiTier
 import de.jackbeback.pocketquest.core.model.Catalog
 import de.jackbeback.pocketquest.core.model.StatusId
@@ -165,14 +167,19 @@ private fun TierRow(tier: AiTier, catalog: Catalog, onChange: (AiTier) -> Unit, 
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
                 InkLabel("THEN", modifier = Modifier.padding(end = 8.dp))
-                GoalEditor(tier.goal) { onChange(tier.copy(goal = it)) }
+                GoalEditor(tier.goal, catalog) { onChange(tier.copy(goal = it)) }
             }
         }
         InkButton("Remove", modifier = Modifier.padding(start = 8.dp), onClick = onRemove)
     }
 }
 
-private enum class ConditionKind { SelfHpBelow, AnyAllyHpBelow, AnyEnemyHpBelow, IsTaunted, HasStatus, EnemyCountInRange, Always }
+private enum class ConditionKind {
+    SelfHpBelow, AnyAllyHpBelow, AnyEnemyHpBelow, IsTaunted, HasStatus, EnemyCountInRange, Always, Not,
+    SelfManaBelow, SelfManaAtLeast, ReactionAvailable, HasLineOfSightToNearestEnemy, IsAdjacentToAlly,
+    AllyCountInRange, SelfConcentrating, AnyAllyHasStatus, AnyEnemyHasStatus, AnyEnemyConcentrating,
+    RoundAtLeast, CanUseAction,
+}
 
 private fun AiCondition.kind(): ConditionKind = when (this) {
     is AiCondition.SelfHpBelow -> ConditionKind.SelfHpBelow
@@ -182,6 +189,19 @@ private fun AiCondition.kind(): ConditionKind = when (this) {
     is AiCondition.HasStatus -> ConditionKind.HasStatus
     is AiCondition.EnemyCountInRange -> ConditionKind.EnemyCountInRange
     AiCondition.Always -> ConditionKind.Always
+    is AiCondition.Not -> ConditionKind.Not
+    is AiCondition.SelfManaBelow -> ConditionKind.SelfManaBelow
+    is AiCondition.SelfManaAtLeast -> ConditionKind.SelfManaAtLeast
+    AiCondition.ReactionAvailable -> ConditionKind.ReactionAvailable
+    AiCondition.HasLineOfSightToNearestEnemy -> ConditionKind.HasLineOfSightToNearestEnemy
+    AiCondition.IsAdjacentToAlly -> ConditionKind.IsAdjacentToAlly
+    is AiCondition.AllyCountInRange -> ConditionKind.AllyCountInRange
+    AiCondition.SelfConcentrating -> ConditionKind.SelfConcentrating
+    is AiCondition.AnyAllyHasStatus -> ConditionKind.AnyAllyHasStatus
+    is AiCondition.AnyEnemyHasStatus -> ConditionKind.AnyEnemyHasStatus
+    AiCondition.AnyEnemyConcentrating -> ConditionKind.AnyEnemyConcentrating
+    is AiCondition.RoundAtLeast -> ConditionKind.RoundAtLeast
+    is AiCondition.CanUseAction -> ConditionKind.CanUseAction
 }
 
 private fun defaultCondition(kind: ConditionKind, catalog: Catalog): AiCondition = when (kind) {
@@ -192,6 +212,32 @@ private fun defaultCondition(kind: ConditionKind, catalog: Catalog): AiCondition
     ConditionKind.HasStatus -> AiCondition.HasStatus(catalog.statuses.keys.firstOrNull() ?: StatusId(""))
     ConditionKind.EnemyCountInRange -> AiCondition.EnemyCountInRange(range = 3, atLeast = 2)
     ConditionKind.Always -> AiCondition.Always
+    ConditionKind.Not -> AiCondition.Not(AiCondition.Always)
+    ConditionKind.SelfManaBelow -> AiCondition.SelfManaBelow(50)
+    ConditionKind.SelfManaAtLeast -> AiCondition.SelfManaAtLeast(10)
+    ConditionKind.ReactionAvailable -> AiCondition.ReactionAvailable
+    ConditionKind.HasLineOfSightToNearestEnemy -> AiCondition.HasLineOfSightToNearestEnemy
+    ConditionKind.IsAdjacentToAlly -> AiCondition.IsAdjacentToAlly
+    ConditionKind.AllyCountInRange -> AiCondition.AllyCountInRange(range = 3, atLeast = 1)
+    ConditionKind.SelfConcentrating -> AiCondition.SelfConcentrating
+    ConditionKind.AnyAllyHasStatus -> AiCondition.AnyAllyHasStatus(catalog.statuses.keys.firstOrNull() ?: StatusId(""))
+    ConditionKind.AnyEnemyHasStatus -> AiCondition.AnyEnemyHasStatus(catalog.statuses.keys.firstOrNull() ?: StatusId(""))
+    ConditionKind.AnyEnemyConcentrating -> AiCondition.AnyEnemyConcentrating
+    ConditionKind.RoundAtLeast -> AiCondition.RoundAtLeast(2)
+    ConditionKind.CanUseAction -> AiCondition.CanUseAction()
+}
+
+/** Nullable [ActionId] picker — "Any" (null) plus one row per [Catalog.actions] entry, shown by name. Shared by [ConditionEditor]'s CanUseAction case and [GoalEditor]'s UseAction.actionId field, which must always mean the same thing. */
+@Composable
+private fun ActionPicker(selected: ActionId?, catalog: Catalog, onChange: (ActionId?) -> Unit, modifier: Modifier = Modifier) {
+    val actions = catalog.actions.values.toList()
+    InkSelect(
+        selected?.let { id -> actions.find { it.id == id } },
+        listOf(null) + actions,
+        { it?.name ?: "Any" },
+        { onChange(it?.id) },
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -223,6 +269,52 @@ private fun ConditionEditor(condition: AiCondition, catalog: Catalog, onChange: 
                 IntField(condition.atLeast) { onChange(condition.copy(atLeast = it)) }
             }
             AiCondition.Always -> Unit
+            // Recurses into the same editor for the wrapped condition — the one place this panel's
+            // condition editing isn't flat, matching AiCondition.Not being the one deliberate
+            // exception to the "closed vocabulary, no nesting" rule (see its own doc comment).
+            is AiCondition.Not -> ConditionEditor(condition.condition, catalog) { onChange(condition.copy(condition = it)) }
+            is AiCondition.SelfManaBelow -> PercentField(condition.percent) { onChange(condition.copy(percent = it)) }
+            is AiCondition.SelfManaAtLeast -> {
+                InkLabel("amount", modifier = Modifier.padding(end = 4.dp))
+                IntField(condition.amount) { onChange(condition.copy(amount = it)) }
+            }
+            AiCondition.ReactionAvailable -> Unit
+            AiCondition.HasLineOfSightToNearestEnemy -> Unit
+            AiCondition.IsAdjacentToAlly -> Unit
+            is AiCondition.AllyCountInRange -> {
+                InkLabel("range", modifier = Modifier.padding(end = 4.dp))
+                IntField(condition.range) { onChange(condition.copy(range = it)) }
+                InkLabel("at least", modifier = Modifier.padding(start = 8.dp, end = 4.dp))
+                IntField(condition.atLeast) { onChange(condition.copy(atLeast = it)) }
+            }
+            AiCondition.SelfConcentrating -> Unit
+            is AiCondition.AnyAllyHasStatus -> {
+                val statuses = catalog.statuses.values.toList()
+                if (statuses.isEmpty()) {
+                    InkLabel("no statuses yet")
+                } else {
+                    InkSelect(statuses.find { it.id == condition.status } ?: statuses.first(), statuses, { it.name }, { onChange(condition.copy(status = it.id)) })
+                }
+            }
+            is AiCondition.AnyEnemyHasStatus -> {
+                val statuses = catalog.statuses.values.toList()
+                if (statuses.isEmpty()) {
+                    InkLabel("no statuses yet")
+                } else {
+                    InkSelect(statuses.find { it.id == condition.status } ?: statuses.first(), statuses, { it.name }, { onChange(condition.copy(status = it.id)) })
+                }
+            }
+            AiCondition.AnyEnemyConcentrating -> Unit
+            is AiCondition.RoundAtLeast -> {
+                InkLabel("round", modifier = Modifier.padding(end = 4.dp))
+                IntField(condition.round) { onChange(condition.copy(round = it)) }
+            }
+            // actionId null ("Any") also lets category alone narrow it — same meaning as
+            // AiGoal.UseAction's own actionId/category pair, deliberately kept in sync.
+            is AiCondition.CanUseAction -> {
+                ActionPicker(condition.actionId, catalog, { onChange(condition.copy(actionId = it)) }, modifier = Modifier.padding(end = 8.dp))
+                InkSelect(condition.category, listOf<AiActionCategory?>(null) + AiActionCategory.entries, { it?.name ?: "Any category" }, { onChange(condition.copy(category = it)) })
+            }
         }
     }
 }
@@ -246,12 +338,14 @@ private fun defaultGoal(kind: GoalKind): AiGoal = when (kind) {
 }
 
 @Composable
-private fun GoalEditor(goal: AiGoal, onChange: (AiGoal) -> Unit) {
+private fun GoalEditor(goal: AiGoal, catalog: Catalog, onChange: (AiGoal) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         InkSelect(goal.kind(), GoalKind.entries, { it.name }, { onChange(defaultGoal(it)) }, modifier = Modifier.padding(end = 8.dp))
         if (goal is AiGoal.UseAction) {
             InkSelect(goal.category, listOf<AiActionCategory?>(null) + AiActionCategory.entries, { it?.name ?: "Any" }, { onChange(goal.copy(category = it)) }, modifier = Modifier.padding(end = 8.dp))
-            InkSelect(goal.targetPreference, AiTargetPreference.entries, { it.name }, { onChange(goal.copy(targetPreference = it)) })
+            InkSelect(goal.targetPreference, AiTargetPreference.entries, { it.name }, { onChange(goal.copy(targetPreference = it)) }, modifier = Modifier.padding(end = 8.dp))
+            InkSelect(goal.targetRelation, listOf<AiTargetRelation?>(null) + AiTargetRelation.entries, { it?.name ?: "Any side" }, { onChange(goal.copy(targetRelation = it)) }, modifier = Modifier.padding(end = 8.dp))
+            ActionPicker(goal.actionId, catalog, { onChange(goal.copy(actionId = it)) })
         }
     }
 }

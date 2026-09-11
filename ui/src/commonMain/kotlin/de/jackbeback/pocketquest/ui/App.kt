@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -98,6 +99,7 @@ import de.jackbeback.pocketquest.core.model.Effect
 import de.jackbeback.pocketquest.core.model.Entity
 import de.jackbeback.pocketquest.core.model.EntityId
 import de.jackbeback.pocketquest.core.model.Faction
+import de.jackbeback.pocketquest.core.model.GameEvent
 import de.jackbeback.pocketquest.core.model.GameState
 import de.jackbeback.pocketquest.core.model.GateId
 import de.jackbeback.pocketquest.core.model.GridPos
@@ -115,6 +117,7 @@ import de.jackbeback.pocketquest.core.model.WallEdge
 import de.jackbeback.pocketquest.core.model.WallStyle
 import de.jackbeback.pocketquest.ui.assets.GameAssetManifest
 import de.jackbeback.pocketquest.ui.assets.GameSpriteLoader
+import de.jackbeback.pocketquest.ui.run.GameplaySettings
 import de.jackbeback.pocketquest.core.rules.action.allActions
 import de.jackbeback.pocketquest.core.rules.action.canAffordAction
 import de.jackbeback.pocketquest.core.rules.action.perform
@@ -135,6 +138,8 @@ import de.jackbeback.pocketquest.core.rules.targeting.inCombat
 import de.jackbeback.pocketquest.core.rules.targeting.updateEngagedEnemies
 import de.jackbeback.pocketquest.core.rules.targeting.findPath
 import de.jackbeback.pocketquest.core.rules.targeting.legalTargets
+import de.jackbeback.pocketquest.core.rules.targeting.pathMoveBudget
+import de.jackbeback.pocketquest.core.rules.targeting.pathMoveCosts
 import de.jackbeback.pocketquest.core.rules.targeting.tilesInShape
 import de.jackbeback.pocketquest.core.rules.targeting.updateRevealedTiles
 import de.jackbeback.pocketquest.ui.ink.INK
@@ -143,6 +148,7 @@ import de.jackbeback.pocketquest.ui.ink.InkButton
 import de.jackbeback.pocketquest.ui.ink.PAPER
 import de.jackbeback.pocketquest.ui.ink.PAPER_SHEET
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -177,6 +183,14 @@ private sealed interface Selection {
     data object None : Selection
     data class ActionPicked(val actionId: ActionId, val legal: Set<GridPos>) : Selection
     data class TargetPicked(val actionId: ActionId, val ctx: ActionCtx, val preview: PreviewResult) : Selection
+
+    // docs/Knight-rework: a SingleEntity action authored with Targeting.maxTargets > 1 (e.g. a cleave
+    // that hits several individually-chosen enemies, not one AoE shape resolved from a single tapped
+    // point) routes here instead of straight to TargetPicked — each legal tap toggles that entity in
+    // or out of [picked] (bounded by maxTargets) rather than confirming immediately, since there's no
+    // single "the tile" to re-tap for the usual tap-again-to-confirm gesture. Confirms/cancels via its
+    // own HUD buttons instead — see the Selection.MultiTargetPicking branches in onTileTap/the HUD.
+    data class MultiTargetPicking(val actionId: ActionId, val legal: Set<GridPos>, val picked: List<EntityId>) : Selection
 }
 
 /**
@@ -201,6 +215,7 @@ private fun TurnOrderStrip(
     onOpenLog: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenInventory: () -> Unit,
+    onOpenGuide: () -> Unit,
     threatOverlayOn: Boolean,
     onToggleThreat: () -> Unit,
     modifier: Modifier = Modifier,
@@ -282,6 +297,7 @@ private fun TurnOrderStrip(
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(text = { BasicText("Battle Log", style = TextStyle(color = INK, fontSize = 14.sp)) }, onClick = { menuOpen = false; onOpenLog() })
                 DropdownMenuItem(text = { BasicText("Inventory", style = TextStyle(color = INK, fontSize = 14.sp)) }, onClick = { menuOpen = false; onOpenInventory() })
+                DropdownMenuItem(text = { BasicText("Guide", style = TextStyle(color = INK, fontSize = 14.sp)) }, onClick = { menuOpen = false; onOpenGuide() })
                 DropdownMenuItem(text = { BasicText("Settings", style = TextStyle(color = INK, fontSize = 14.sp)) }, onClick = { menuOpen = false; onOpenSettings() })
             }
         }
@@ -327,10 +343,12 @@ private fun PartyBar(
             val bounceHere = if (entity.id == activeEntityId) resourceBounce else null
             val apScale = remember(entity.id) { Animatable(1f) }
             val manaScale = remember(entity.id) { Animatable(1f) }
+            val movementScale = remember(entity.id) { Animatable(1f) }
             LaunchedEffect(bounceHere) {
                 val target = when (bounceHere) {
                     ResourceBounce.Ap -> apScale
                     ResourceBounce.Mana -> manaScale
+                    ResourceBounce.Movement -> movementScale
                     null -> return@LaunchedEffect
                 }
                 target.animateTo(1.3f, tween(120))
@@ -357,14 +375,18 @@ private fun PartyBar(
                     )
                     Spacer(modifier = Modifier.size(2.dp))
                     ActionPointsRow(resources.ap, s.maxAp, dotSize = 6.dp, modifier = Modifier.scale(apScale.value))
+                    // docs/55-movement-resource-refactor.md: a distinct blue, separate row — movement
+                    // is its own pool now, not folded into the AP dots above.
+                    Spacer(modifier = Modifier.size(2.dp))
+                    ActionPointsRow(resources.movement, s.speedTiles, dotSize = 6.dp, modifier = Modifier.scale(movementScale.value), label = "Move", filledColor = Color(0xFF2196F3))
                 }
             }
         }
     }
 }
 
-/** Which resource an unaffordable-action tap couldn't cover — see [ActionGrid]'s disabled-tap path. */
-private enum class ResourceBounce { Ap, Mana }
+/** Which resource an unaffordable-action tap couldn't cover — see [ActionGrid]'s disabled-tap path. [Movement] (docs/55) covers both the Move toggle button and the tap-own-tile shortcut finding no legal destination. */
+private enum class ResourceBounce { Ap, Mana, Movement }
 
 private const val AC_BADGE_SIZE_DP = 44
 private const val INSPECT_SPRITE_SIZE_DP = 110
@@ -425,15 +447,15 @@ private fun StatBar(
 
 /** "Actions" label + one dot per AP point — green for available, gray for already-spent — replacing the old plain "AP x/y" text (HP/mana already got the StatBar treatment, AP was the one holdout). */
 @Composable
-private fun ActionPointsRow(current: Int, max: Int, dotSize: Dp, modifier: Modifier = Modifier) {
+private fun ActionPointsRow(current: Int, max: Int, dotSize: Dp, modifier: Modifier = Modifier, label: String = "Actions", filledColor: Color = Color(0xFF4CAF50)) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        BasicText("Actions", style = TextStyle(color = INK_FAINT, fontSize = 10.sp), modifier = Modifier.padding(end = 4.dp))
+        BasicText(label, style = TextStyle(color = INK_FAINT, fontSize = 10.sp), modifier = Modifier.padding(end = 4.dp))
         repeat(max) { i ->
             Box(
                 modifier = Modifier
                     .padding(end = 2.dp)
                     .size(dotSize)
-                    .background(if (i < current) Color(0xFF4CAF50) else Color(0xFF9E9E9E), CircleShape),
+                    .background(if (i < current) filledColor else Color(0xFF9E9E9E), CircleShape),
             )
         }
     }
@@ -507,6 +529,8 @@ private fun InspectPanel(entityId: EntityId, state: GameState, catalog: Catalog,
             if (resources != null) {
                 Spacer(modifier = Modifier.size(4.dp))
                 ActionPointsRow(resources.ap, s.maxAp, dotSize = 10.dp)
+                Spacer(modifier = Modifier.size(4.dp))
+                ActionPointsRow(resources.movement, s.speedTiles, dotSize = 10.dp, label = "Move", filledColor = Color(0xFF2196F3))
             }
             Spacer(modifier = Modifier.size(12.dp))
             AbilityGrid(s.abilities)
@@ -537,23 +561,10 @@ private fun InspectPanel(entityId: EntityId, state: GameState, catalog: Catalog,
     InkButton("Back", onClick = onBack)
 }
 
-private const val ACTION_ICON_SIZE_DP = 36
 private const val SWIPE_LEFT_THRESHOLD_PX = 80f
 
-/** docs/25: the icon slot on an action card/Details banner — a real sprite when authored, otherwise a generic placeholder glyph (never a missing/blank slot, resolved: "Generic placeholder glyph"). */
-@Composable
-private fun ActionIcon(bitmap: ImageBitmap?, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier.size(ACTION_ICON_SIZE_DP.dp).border(1.dp, INK_FAINT).background(PAPER),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (bitmap != null) {
-            Image(bitmap = bitmap, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        } else {
-            BasicText("✦", style = TextStyle(color = INK_FAINT, fontSize = 18.sp))
-        }
-    }
-}
+// ActionIcon moved to ActionDescription.kt (same package) — docs/58-guide-system.md's Guide screen
+// reuses it for its Status/Bestiary/Item entries too, not just actions.
 
 /**
  * docs/25: one action-grid card — icon left, name right, rounded rect. Tap starts targeting
@@ -625,35 +636,9 @@ private fun ActionGrid(
     }
 }
 
-// ShapePreviewGrid moved to ActionDescription.kt (same package) — made public so :designer's
-// ActionPanel.kt can show the same live targeting preview during authoring, not just in-game.
-
-/**
- * docs/25's Details view — swapped into the bottom sheet by [ActionCard]'s swipe gesture,
- * entirely orthogonal to [Selection]: browsing here never starts targeting or touches the board,
- * mirrors [InspectPanel]'s existing full-sheet-swap-plus-[onBack] convention.
- */
-@Composable
-private fun ActionDetailsPanel(actionId: ActionId, icon: ImageBitmap?, catalog: Catalog, onBack: () -> Unit) {
-    val def = catalog.actionDef(actionId)
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ActionIcon(icon, modifier = Modifier.padding(end = 8.dp))
-            BasicText(def.name, style = TextStyle(color = INK, fontSize = 16.sp))
-        }
-        Spacer(modifier = Modifier.size(12.dp))
-        Row {
-            ShapePreviewGrid(remember(def.targeting) { previewShape(def.targeting) }, modifier = Modifier.padding(end = 12.dp))
-            BasicText(
-                describeEffects(def.effects, catalog),
-                style = TextStyle(color = INK, fontSize = 13.sp),
-                modifier = Modifier.weight(1f),
-            )
-        }
-        Spacer(modifier = Modifier.size(12.dp))
-        InkButton("Back", onClick = onBack)
-    }
-}
+// ShapePreviewGrid/ActionDetailsPanel moved to ActionDescription.kt (same package) — made
+// public so :designer's ActionPanel.kt (targeting preview) and docs/58-guide-system.md's
+// GuideScreen (Actions category) can both reuse them, not just this in-game swipe-left flow.
 
 /**
  * doc15's battle log: "reachable from the turn strip," full-screen so it reads as its own place
@@ -855,11 +840,15 @@ private fun Board(
     deadEntities: Set<EntityId>,
     gravestoneSprite: ImageBitmap?,
     legalTiles: Set<GridPos>,
-    legalTilesAreMove: Boolean,
+    moveTileCosts: Map<GridPos, Int>,
+    moveBudget: Int,
     threatTiles: Set<GridPos>,
     affectedTiles: Set<GridPos>,
     activeTurnTile: GridPos?,
     selectedTile: GridPos?,
+    // docs/Knight-rework: the multi-target pick flow's own picked set, drawn the same as
+    // [selectedTile] — kept separate so the ordinary single-target TargetPicked path is untouched.
+    selectedTiles: Set<GridPos> = emptySet(),
     canPan: Boolean,
     revealedTiles: Set<GridPos>,
     entityPositions: Map<EntityId, GridPos>,
@@ -959,15 +948,38 @@ private fun Board(
         // docs/37-lootable-containers.md: drawn with Floor-layer props — a container sits on the
         // ground, same z-order a rug/floor prop would.
         drawLoot(lootPlacements, openedLoot, mapAssets, camera, zoom)
-        threatTiles.forEach { pos -> drawThreatHatch(pos, camera, zoom) }
-        legalTiles.forEach { pos -> if (legalTilesAreMove) drawMoveHighlight(pos, camera, zoom) else drawHighlight(pos, camera, zoom) }
-        affectedTiles.forEach { pos -> drawAffectedTile(pos, camera, zoom) }
-        activeTurnTile?.let { pos -> drawActiveTurnGlow(pos, camera, zoom, glowPulse) }
-        selectedTile?.let { pos -> drawSelectedTile(pos, camera, zoom) }
         drawProps(map, mapAssets, PropLayer.Object, camera, zoom)
         drawDecorations(map, mapAssets, PropLayer.Object, camera, zoom)
         drawGates(map, mapAssets, openGates, camera, zoom)
-        world.entities.forEach { (id, entity) ->
+        // Every tile-highlight overlay below (threat/legal/move/affected/active-turn/selected) is
+        // the same visual family — ground-level UI, not part of the scene itself — so it belongs
+        // above whatever's actually sitting on the ground (Floor/Object props, decorations, gates)
+        // and below the characters standing on it. Found live: this whole block used to sit BEFORE
+        // Object-layer props/decorations, so the movement-tile tint rendered behind furniture/other
+        // decorations instead of on top of them.
+        threatTiles.forEach { pos -> drawThreatHatch(pos, camera, zoom) }
+        legalTiles.forEach { pos -> drawHighlight(pos, camera, zoom) }
+        // docs/55-movement-resource-refactor.md: green (cheap) -> red (uses the whole remaining
+        // budget) gradient, stepped dynamically across [moveBudget] many distinct costs — the TRUE
+        // movement budget, not just the largest cost among reachable tiles, so "fully red" keeps
+        // meaning the same thing even when terrain/walls mean nothing reachable actually costs that
+        // much.
+        if (moveBudget > 0) {
+            moveTileCosts.forEach { (pos, cost) -> drawMoveHighlight(pos, cost, moveBudget, camera, zoom) }
+        }
+        affectedTiles.forEach { pos -> drawAffectedTile(pos, camera, zoom) }
+        activeTurnTile?.let { pos -> drawActiveTurnGlow(pos, camera, zoom, glowPulse) }
+        selectedTile?.let { pos -> drawSelectedTile(pos, camera, zoom) }
+        selectedTiles.forEach { pos -> drawSelectedTile(pos, camera, zoom) }
+        // A downed/dead entity stops blocking movement the instant it hits 0 HP (docs/39), so a live
+        // character can walk onto and stop on the exact tile a corpse occupies — both then share the
+        // same screen position. `world.entities`' own iteration order is arbitrary (map insertion
+        // order, unrelated to who died when), so without sorting, whichever happened to be inserted
+        // last would win the top spot — found live as a gravestone rendering in front of the
+        // character standing on it. Sorting dead-first (stable, so relative order within each group
+        // is otherwise untouched) guarantees a live character always draws on top of any corpse
+        // sharing its tile, never the reverse.
+        world.entities.entries.sortedBy { (id, _) -> if (id in deadEntities) 0 else 1 }.forEach { (id, entity) ->
             val pos = entityPositions[id]
             if (map.fogOfWar && pos != null && pos !in revealedTiles) return@forEach
             drawEntity(entity, colors[id] ?: Color.Gray, sprites[id], gravestoneSprite, id in deadEntities, camera, zoom)
@@ -976,11 +988,14 @@ private fun Board(
         world.projectiles.values.forEach { projectile ->
             drawProjectile(projectile, camera, zoom)
         }
-        world.overlays.forEach { overlay ->
-            drawOverlay(overlay, camera, zoom)
+        world.overlays.values.forEach { overlay ->
+            drawOverlay(overlay, textMeasurer, camera, zoom)
         }
         world.telegraphs.values.forEach { telegraph ->
             drawTelegraph(telegraph, textMeasurer, camera, zoom)
+        }
+        world.iconFizzles.values.forEach { fizzle ->
+            drawIconFizzle(fizzle, camera, zoom)
         }
         world.markers.forEach { marker ->
             drawMarker(marker.marker, camera, zoom)
@@ -1292,18 +1307,28 @@ private fun DrawScope.drawHighlight(pos: GridPos, camera: Offset, zoom: Float) {
     )
 }
 
+private val MOVE_HIGHLIGHT_NEAR = Color(0xFF2E7D32) // cheapest reachable tile
+private val MOVE_HIGHLIGHT_FAR = Color(0xFFB71C1C) // costs the whole remaining movement budget — same red drawAffectedTile uses
+
 /**
  * A stronger version of [drawHighlight] used only for the Move action's own legal tiles — found
  * live: the shared 8%-tint/dashed-outline highlight reads clearly enough for a handful of attack
  * targets, but a whole movement range covering a dozen-plus tiles washed out to near-invisible on
  * the parchment background. Solid (not dashed) border and roughly 3x the fill alpha; every other
  * action's legal-target highlight is untouched, still drawing via [drawHighlight].
+ *
+ * docs/55-movement-resource-refactor.md: color itself is now a gradient, not flat ink — [cost]=1
+ * reads green, [cost]==[maxCost] (a tile that would spend the whole remaining budget) reads red,
+ * everything between linearly interpolated. `maxCost<=1` (a 1-tile budget, or a caster with no
+ * movement left at all) has nothing to interpolate across and just reads as the near color.
  */
-private fun DrawScope.drawMoveHighlight(pos: GridPos, camera: Offset, zoom: Float) {
+private fun DrawScope.drawMoveHighlight(pos: GridPos, cost: Int, maxCost: Int, camera: Offset, zoom: Float) {
     val topLeft = worldToScreen(Offset(pos.col * TILE_PX, pos.row * TILE_PX), camera, zoom, size)
     val tileSize = Size(TILE_PX * zoom, TILE_PX * zoom)
-    drawRect(color = INK.copy(alpha = 0.22f), topLeft = topLeft, size = tileSize)
-    drawRect(color = INK, topLeft = topLeft, size = tileSize, style = Stroke(width = 3f))
+    val fraction = if (maxCost <= 1) 0f else ((cost - 1).toFloat() / (maxCost - 1).toFloat()).coerceIn(0f, 1f)
+    val tint = lerp(MOVE_HIGHLIGHT_NEAR, MOVE_HIGHLIGHT_FAR, fraction)
+    drawRect(color = tint.copy(alpha = 0.28f), topLeft = topLeft, size = tileSize)
+    drawRect(color = tint, topLeft = topLeft, size = tileSize, style = Stroke(width = 3f))
 }
 
 /** docs/27: every tile a multi-target action's shape would actually hit, given the confirmed point — red fill+border, same red the ripple flash/threat hatch already use, drawn under [drawSelectedTile]'s green so the confirmed point itself still reads green on top. */
@@ -1456,16 +1481,27 @@ private fun DrawScope.drawProjectile(projectile: ProjectileVisual, camera: Offse
     }
 }
 
-private fun DrawScope.drawOverlay(overlay: Overlay, camera: Offset, zoom: Float) {
-    // No text-in-Canvas dependency pulled in for one debug number — a small colored square
-    // stands in for the real floating-number readout a font/text-measurer would draw.
-    val color = if (overlay.amount < 0) Color(0xFFB71C1C) else Color(0xFF2E7D32)
-    val screenPos = worldToScreen(overlay.pos, camera, zoom, size)
-    val screenTile = TILE_PX * zoom
-    drawRect(color = color, topLeft = screenPos + Offset(screenTile * 0.3f, -screenTile * 0.6f), size = Size(screenTile * 0.25f, screenTile * 0.25f))
+/** "You resisted this" — [fizzle]'s icon, centered on its current (popping/shrinking) position and scale, faded by [IconFizzleVisual.alpha]. Same `drawImage` shape [drawProjectile] uses, plus the scale. */
+private fun DrawScope.drawIconFizzle(fizzle: IconFizzleVisual, camera: Offset, zoom: Float) {
+    val center = worldToScreen(fizzle.pos.value, camera, zoom, size)
+    val footprint = TILE_PX * zoom * 0.6f * fizzle.scale.value
+    drawImage(
+        image = fizzle.bitmap,
+        dstOffset = IntOffset((center.x - footprint / 2f).roundToInt(), (center.y - footprint / 2f).roundToInt()),
+        dstSize = IntSize(footprint.roundToInt(), footprint.roundToInt()),
+        alpha = fizzle.alpha.value,
+    )
 }
 
-/** docs/30-hit-telegraph-text.md: real text (unlike [drawOverlay]'s placeholder square) — bold, centered over [telegraph]'s current (rising/fading) position. */
+/** Real text (matches [drawTelegraph]'s approach) — bold, centered over [overlay]'s current (rising/fading) position. */
+private fun DrawScope.drawOverlay(overlay: OverlayVisual, textMeasurer: TextMeasurer, camera: Offset, zoom: Float) {
+    val center = worldToScreen(overlay.pos.value, camera, zoom, size)
+    val style = TextStyle(color = overlay.color.copy(alpha = overlay.alpha.value), fontSize = (16 * zoom).sp, fontWeight = FontWeight.Bold)
+    val layout = textMeasurer.measure(overlay.text, style)
+    drawText(layout, topLeft = center - Offset(layout.size.width / 2f, layout.size.height / 2f))
+}
+
+/** docs/30-hit-telegraph-text.md: real text — bold, centered over [telegraph]'s current (rising/fading) position. Same approach [drawOverlay] now uses for damage/heal numbers. */
 private fun DrawScope.drawTelegraph(telegraph: TelegraphVisual, textMeasurer: TextMeasurer, camera: Offset, zoom: Float) {
     val center = worldToScreen(telegraph.pos.value, camera, zoom, size)
     val style = TextStyle(color = telegraph.color.copy(alpha = telegraph.alpha.value), fontSize = (16 * zoom).sp, fontWeight = FontWeight.Bold)
@@ -1504,7 +1540,7 @@ private fun DrawScope.drawMarker(marker: Marker, camera: Offset, zoom: Float) {
  * (StepResult.AwaitingInput) is still deferred, nothing in the demo catalog ever triggers it.
  */
 @Composable
-fun App(initialState: GameState, catalog: Catalog, onEncounterEnd: (GameState) -> Unit = {}, onOpenSettings: () -> Unit = {}, onOpenInventory: () -> Unit = {}) {
+fun App(initialState: GameState, catalog: Catalog, onEncounterEnd: (GameState) -> Unit = {}, onOpenSettings: () -> Unit = {}, onOpenInventory: () -> Unit = {}, onOpenGuide: () -> Unit = {}, settings: GameplaySettings = GameplaySettings()) {
     var state by remember { mutableStateOf(initialState) }
     var ended by remember { mutableStateOf(false) }
     // docs: a win no longer tears the encounter down immediately — the player can keep exploring
@@ -1517,17 +1553,27 @@ fun App(initialState: GameState, catalog: Catalog, onEncounterEnd: (GameState) -
     // LaunchedEffect(state.inCombat, isHumanTurn) on the very first composition.
     var aiTurnBusy by remember { mutableStateOf(false) }
     val world = remember { VisualWorld(initialState, TILE_PX) }
-    val player = remember { AnimationPlayer(world) }
-    val colors = remember(initialState) { initialState.entities.associate { it.id to colorFor(it.actor?.faction) } }
-    // docs/23-sprite-rendering.md: loaded once per encounter (archetype roster is fixed for its
-    // duration), not per state tick — same discipline loadMapAssets already established for map
-    // assets. Re-keyed from archetype to EntityId so Board/TurnOrderStrip can look up by id exactly
-    // like `colors` already does, without needing a `state`/`catalog` reference of their own.
-    val spritesByArchetype by produceState<Map<ArchetypeId, ImageBitmap>>(initialValue = emptyMap(), initialState, catalog) {
-        value = loadEntitySprites(initialState.entities, catalog)
+    // GameplaySettings.animationSpeed's own doc comment: the one global dial for every beat's
+    // duration, synced into the plain (non-Compose-State) VisualWorld.speed field a beat reads at
+    // play time — LaunchedEffect (not a bare assignment in the composable body) since this is a
+    // side effect, and re-keying on the value itself means it's a no-op every recomposition that
+    // didn't actually change it.
+    LaunchedEffect(settings.animationSpeed) { world.speed = settings.animationSpeed }
+    // Real bug found live: a summoned entity (Effect.SpawnEntity, mid-encounter) rendered as a
+    // plain gray circle forever — colors/sprites were both keyed off `initialState.entities`, on
+    // the (turned out false) assumption that "archetype roster is fixed for the encounter's
+    // duration." Keyed on the LIVE entity roster instead (`state.entities`, not `initialState`),
+    // via each entity's own id/archetype so the memoized value only actually recomputes when the
+    // roster changes (a spawn/destroy), not on every HP/position tick.
+    val colors = remember(state.entities.map { it.id }) { state.entities.associate { it.id to colorFor(it.actor?.faction) } }
+    // docs/23-sprite-rendering.md: re-keyed from archetype to EntityId so Board/TurnOrderStrip can
+    // look up by id exactly like `colors` already does, without needing a `state`/`catalog`
+    // reference of their own.
+    val spritesByArchetype by produceState<Map<ArchetypeId, ImageBitmap>>(initialValue = emptyMap(), state.entities.map { it.archetype }.distinct(), catalog) {
+        value = loadEntitySprites(state.entities, catalog)
     }
-    val sprites = remember(spritesByArchetype, initialState) {
-        initialState.entities.mapNotNull { e -> spritesByArchetype[e.archetype]?.let { e.id to it } }.toMap()
+    val sprites = remember(spritesByArchetype, state.entities.map { it.id }) {
+        state.entities.mapNotNull { e -> spritesByArchetype[e.archetype]?.let { e.id to it } }.toMap()
     }
     // Shared across every archetype (not per-entity like spritesByArchetype above) — one asset,
     // loaded once per encounter, same as the other one-off manifest lookups here (actionIcons/statusIcons).
@@ -1545,6 +1591,10 @@ fun App(initialState: GameState, catalog: Catalog, onEncounterEnd: (GameState) -
         value = loadStatusIcons(catalog)
     }
     val log = remember { mutableStateListOf<LogEntry>() }
+    // Isolates one bad beat from killing the whole (once-per-encounter, see LaunchedEffect below)
+    // player coroutine — see AnimationPlayer.playSafely's own doc comment for the real hang this
+    // fixes. Logged rather than silently swallowed so a genuinely broken beat is still visible.
+    val player = remember { AnimationPlayer(world, onBeatError = { e -> log.add(0, LogEntry("Animation error: ${e.message ?: e::class.simpleName}", LogCategory.Info)) }) }
     var logOpen by remember { mutableStateOf(false) }
     var selection by remember { mutableStateOf<Selection>(Selection.None) }
     var inspected by remember { mutableStateOf<EntityId?>(null) }
@@ -1553,12 +1603,26 @@ fun App(initialState: GameState, catalog: Catalog, onEncounterEnd: (GameState) -
     var detailsActionId by remember { mutableStateOf<ActionId?>(null) }
     // Which of the player's own units exploration mode is currently walking around — irrelevant
     // (and unused) once state.inCombat, where the normal turn-order Selection flow takes over.
-    var exploringSelectedId by remember { mutableStateOf<EntityId?>(null) }
+    // Defaults to the first party member (same "first party member in turn order" rule
+    // VisualWorld's own initialCameraFocus already uses for where the camera starts) rather than
+    // null, so a tile tap works immediately on entering exploration — previously the player always
+    // had to tap their own character first before a tile tap did anything.
+    var exploringSelectedId by remember { mutableStateOf(initialState.turn.order.firstOrNull { initialState.byId[it]?.actor?.faction == Faction.Player }) }
     var viewportSize by remember { mutableStateOf(Size.Zero) }
     var threatOverlayOn by remember { mutableStateOf(false) }
-    // Set by a disabled ActionCard's tap (ActionGrid below); PartyBar bounces the matching AP/mana
-    // display on the active entity's own column, then clears this back to null.
+    // Set by a disabled ActionCard's tap (ActionGrid below); PartyBar bounces the matching AP/mana/
+    // movement display on the active entity's own column, then clears this back to null.
     var resourceBounce by remember { mutableStateOf<ResourceBounce?>(null) }
+    // docs/55-movement-resource-refactor.md: a real second control surface, not a repurposed
+    // action-bar tap — completely independent of [selection]/the ActionPicked-TargetPicked confirm
+    // flow, which stays exactly as-is for every ordinary ability. On while it's on, every legal
+    // move tile is highlighted and a single tap performs the move immediately, no confirm step.
+    var moveMode by remember { mutableStateOf(false) }
+    // Session-local undo, deliberately NOT part of GameState (docs/55: a save/reload losing an
+    // in-progress undo window is an acceptable simplification, not something the engine or a
+    // replay ever needs to reproduce). Non-null only while the CURRENT uninterrupted move sequence
+    // could still be undone — cleared the moment anything beyond pure repositioning happens.
+    var moveUndoSnapshot by remember { mutableStateOf<GameState?>(null) }
     val scope = rememberCoroutineScope()
     // Reloads only when the map itself changes (a new encounter), not on every state update within
     // one — floorTexture/wallHatch/props are static for the battle, same as BattleMap's terrain.
@@ -1632,7 +1696,7 @@ fun App(initialState: GameState, catalog: Catalog, onEncounterEnd: (GameState) -
             // never changes mid-encounter), and the only state that's actually in scope here; the
             // resolver's own final state isn't assigned to `state` until after this loop.
             result.resolver.emitted.forEach { event -> formatEvent(event, state, catalog)?.let { log.add(0, it) } }
-            player.enqueue(result.resolver.emitted.flatMap { choreograph(it, state, catalog) })
+            player.enqueue(result.resolver.emitted.flatMap { choreograph(it, state, catalog, settings) })
             player.awaitDrained()
             // Recompute fog every completed step, not just on movement — any state change could
             // shift who's alive/where. No-op-safe: returns the same instance when nothing's newly
@@ -1667,6 +1731,31 @@ fun App(initialState: GameState, catalog: Catalog, onEncounterEnd: (GameState) -
             // in case content changes that.
             log.add(0, LogEntry("awaiting a decision (not supported yet): ${result.request}", LogCategory.Info))
             false
+        }
+    }
+
+    // docs/55-movement-resource-refactor.md: the Move-toggle's one-tap-no-confirm dispatch — a
+    // separate path from perform()-via-Selection.TargetPicked, but the exact same engine call
+    // underneath (canPerform/perform/MoveAlong), just skipped straight to instead of gated behind
+    // a second confirm tap. `activeId`/`moveActionId` are captured as params rather than read from
+    // the enclosing closure so this reads correctly however they're in scope at the call site.
+    suspend fun performMove(mover: EntityId, moveId: ActionId, pos: GridPos) {
+        val preMoveState = state
+        val ctx = ActionCtx(mover, emptyList(), point = pos)
+        val result = perform(state, mover, moveId, ctx, catalog)
+        val completed = applyStep(result)
+        if (completed && result is StepResult.Completed) {
+            // First move of a fresh sequence: only capture the "before" snapshot once — a chain of
+            // several consecutive moves (nothing else happened in between) all revert together to
+            // wherever the FIRST one of them started, not the last.
+            if (moveUndoSnapshot == null) moveUndoSnapshot = preMoveState
+            // Anything beyond pure repositioning — a fired trigger's own effects, a provoked
+            // reaction, a granted follow-up — forfeits Back for this sequence (docs/55: "as long as
+            // no action has been taken," and a fired trigger/reaction counts as one even though the
+            // MOVER didn't spend anything). ActionStarted/MoveStepped/ResourcesSpent are the only
+            // events a pure move ever emits on its own.
+            val pureMoveEventTypes = setOf(GameEvent.ActionStarted::class, GameEvent.MoveStepped::class, GameEvent.ResourcesSpent::class)
+            if (result.resolver.emitted.any { it::class !in pureMoveEventTypes }) moveUndoSnapshot = null
         }
     }
 
@@ -1724,6 +1813,11 @@ fun App(initialState: GameState, catalog: Catalog, onEncounterEnd: (GameState) -
         applyStep(runResolver(Resolver(state, stack = listOf(Effect.EndTurn(who))), catalog))
     }
 
+    // docs/55-movement-resource-refactor.md follow-up: a hard backstop against a runaway loop
+    // (e.g. misconfigured content granting a zero-cost, always-legal action) — not a real design
+    // knob, just insurance. `AiProfileDef.multiActionTurn` is the actual designer-facing control.
+    val MAX_AI_ACTIONS_PER_TURN = 8
+
     /** Runs every consecutive AI-controlled turn to completion, handing control back once the active entity is human (or nothing is left to do). */
     suspend fun runAiTurns() {
         if (aiTurnBusy) return
@@ -1732,19 +1826,45 @@ fun App(initialState: GameState, catalog: Catalog, onEncounterEnd: (GameState) -
             while (true) {
                 if (state.combatOutcome() != null) return
                 val activeId = state.turn.order.getOrNull(state.turn.activeIndex) ?: return
-                val active = state.byId[activeId] ?: return
-                if (active.actor?.controller is Controller.Human) return
-                if ((active.health?.current ?: 1) > 0) {
-                    val decision = chooseAction(state, activeId, catalog)
-                    if (decision != null) {
-                        val actorPos = active.pos
-                        val targetPos = decision.ctx.targets.firstOrNull()?.let { state.byId[it]?.pos } ?: decision.ctx.point
-                        if (actorPos != null && targetPos != null) frameActorAndTarget(actorPos, targetPos)
-                        applyStep(perform(state, activeId, decision.actionId, decision.ctx, catalog))
-                    } else if (active.pos != null && active.pos !in state.revealedTiles && state.map.fogOfWar) {
-                        // Mirrors ChooseAction.kt's own fog gate exactly, so this only fires when that's
-                        // actually why nothing happened, not for a generic "no legal move" pass.
-                        log.add(0, LogEntry("${catalog.archetype(active.archetype).name} remains hidden.", LogCategory.Info))
+                val active0 = state.byId[activeId] ?: return
+                if (active0.actor?.controller is Controller.Human) return
+                if ((active0.health?.current ?: 1) > 0) {
+                    val profile = catalog.aiProfileOrDefault(catalog.archetype(active0.archetype).aiProfile)
+                    var actionsTaken = 0
+                    var loggedHidden = false
+                    while (true) {
+                        val active = state.byId[activeId] ?: break
+                        // Failsafe against a stuck decision-and-animate cycle (a hung/never-resolving
+                        // beat, or any future one-off bug) leaving the whole game permanently
+                        // unplayable — see AnimationPlayer.playSafely for the specific hang this was
+                        // written to catch (one exception permanently killing the player coroutine,
+                        // now fixed there too; this timeout is deliberate defense in depth on top of
+                        // that fix, not a substitute for it). `acted` is null only on timeout.
+                        val acted = withTimeoutOrNull(settings.aiTurnTimeoutSeconds * 1000L) {
+                            val decision = chooseAction(state, activeId, catalog)
+                            if (decision == null) {
+                                if (!loggedHidden && actionsTaken == 0 && active.pos != null && active.pos !in state.revealedTiles && state.map.fogOfWar) {
+                                    // Mirrors ChooseAction.kt's own fog gate exactly, so this only fires when
+                                    // that's actually why nothing happened, not for a generic "no legal move" pass.
+                                    log.add(0, LogEntry("${catalog.archetype(active.archetype).name} remains hidden.", LogCategory.Info))
+                                    loggedHidden = true
+                                }
+                                return@withTimeoutOrNull false
+                            }
+                            val actorPos = active.pos
+                            val targetPos = decision.ctx.targets.firstOrNull()?.let { state.byId[it]?.pos } ?: decision.ctx.point
+                            if (actorPos != null && targetPos != null) frameActorAndTarget(actorPos, targetPos)
+                            applyStep(perform(state, activeId, decision.actionId, decision.ctx, catalog))
+                            actionsTaken++
+                            true
+                        }
+                        if (acted == null) {
+                            log.add(0, LogEntry("${catalog.archetype(active.archetype).name} took too long to act — ending its turn.", LogCategory.Info))
+                            break
+                        }
+                        if (!acted) break
+                        if (!profile.multiActionTurn || actionsTaken >= MAX_AI_ACTIONS_PER_TURN) break
+                        if (state.combatOutcome() != null) break
                     }
                 }
                 endTurn(activeId)
@@ -1763,6 +1883,13 @@ fun App(initialState: GameState, catalog: Catalog, onEncounterEnd: (GameState) -
     // entity's own tile is a shortcut for whichever of its actions is Path-targeted, instead of a
     // separate action-bar button — see onTileTap/the action bar below.
     val moveActionId = active?.allActions(catalog)?.firstOrNull { catalog.actionDef(it).targeting.mode == TargetMode.Path }
+    // docs/55-movement-resource-refactor.md: a new active entity never inherits the previous one's
+    // move-mode-on state or undo window — moving in someone else's shoes makes no sense, and the
+    // snapshot itself would point at a GameState from before this entity even started its turn.
+    LaunchedEffect(activeId) {
+        moveMode = false
+        moveUndoSnapshot = null
+    }
 
     // Every prior demo/test fixture happened to start on a human's turn, so runAiTurns() only ever
     // needed a reactive trigger from the human's own "End Turn" button. A real startEncounter's
@@ -1811,6 +1938,23 @@ fun App(initialState: GameState, catalog: Catalog, onEncounterEnd: (GameState) -
         }
     }
 
+    // docs/55-movement-resource-refactor.md: recomputed from the CURRENT position every
+    // recomposition (same "no memoization needed, legalTargets is cheap" precedent every other
+    // Selection-driven highlight here already follows) — moving updates this for free on the very
+    // next recomposition, no separate "recompute after a move" step anywhere. Per-tile cost (not
+    // just the legal set) drives the move-highlight's green->red gradient below.
+    val moveTileCosts: Map<GridPos, Int>
+    val moveBudget: Int
+    if (moveMode && isHumanTurn && moveActionId != null) {
+        val moveDef = catalog.actionDef(moveActionId)
+        moveTileCosts = pathMoveCosts(state, activeId!!, moveDef)
+        moveBudget = pathMoveBudget(state, activeId, moveDef)
+    } else {
+        moveTileCosts = emptyMap()
+        moveBudget = 0
+    }
+    val moveLegalTiles = moveTileCosts.keys
+
     Box(modifier = Modifier.fillMaxSize()) {
     Column(modifier = Modifier.fillMaxSize().background(PAPER)) {
         // doc15: the board is a flex viewport (pan+zoom, culled), not sized to the map. BoxWithConstraints
@@ -1834,8 +1978,13 @@ fun App(initialState: GameState, catalog: Catalog, onEncounterEnd: (GameState) -
                 sprites = sprites,
                 deadEntities = state.entities.filter { (it.health?.current ?: 1) <= 0 }.map { it.id }.toSet(),
                 gravestoneSprite = gravestoneSprite,
-                legalTiles = (selection as? Selection.ActionPicked)?.legal ?: emptySet(),
-                legalTilesAreMove = (selection as? Selection.ActionPicked)?.actionId == moveActionId,
+                legalTiles = if (moveMode) emptySet() else when (val sel = selection) {
+                    is Selection.ActionPicked -> sel.legal
+                    is Selection.MultiTargetPicking -> sel.legal
+                    else -> emptySet()
+                },
+                moveTileCosts = moveTileCosts,
+                moveBudget = moveBudget,
                 threatTiles = threatTiles,
                 // docs/27: every tile a multi-target action's shape would hit, given the confirmed
                 // point — Shape.Single is excluded (its "affected" tile is just the point itself,
@@ -1853,6 +2002,11 @@ fun App(initialState: GameState, catalog: Catalog, onEncounterEnd: (GameState) -
                 // player-only (a different, already-fine, always-visible indicator).
                 activeTurnTile = if (state.inCombat) active?.pos else null,
                 selectedTile = (selection as? Selection.TargetPicked)?.ctx?.point,
+                // docs/Knight-rework: every already-picked entity's own tile, shown the same green as
+                // TargetPicked's single selectedTile — a separate param rather than folding into it so
+                // the ordinary single-target flow above stays untouched.
+                selectedTiles = (selection as? Selection.MultiTargetPicking)?.picked
+                    ?.mapNotNull { state.byId[it]?.pos }?.toSet() ?: emptySet(),
                 canPan = canPan,
                 revealedTiles = state.revealedTiles,
                 entityPositions = state.entities.mapNotNull { e -> e.pos?.let { e.id to it } }.toMap(),
@@ -1886,6 +2040,21 @@ fun App(initialState: GameState, catalog: Catalog, onEncounterEnd: (GameState) -
                         }
                         return@tap
                     }
+                    // docs/55-movement-resource-refactor.md: move-mode is checked before the
+                    // ordinary Selection state machine at all — the two are mutually exclusive
+                    // (entering one clears the other, see the Move toggle button below), so this
+                    // ordering is a formality more than a real race, but it keeps move-mode's own
+                    // one-tap-no-confirm dispatch entirely out of Selection's way.
+                    if (moveMode) {
+                        when {
+                            pos == active?.pos -> moveMode = false // tap own tile again = cancel
+                            pos in moveLegalTiles -> scope.launch { performMove(activeId!!, moveActionId!!, pos) }
+                            // else: not a legal destination — no-op, stay in move-mode. Deliberately
+                            // not falling through to Inspect; an errant tap while aiming a move
+                            // shouldn't open an unrelated panel.
+                        }
+                        return@tap
+                    }
                     when (val sel = selection) {
                         is Selection.ActionPicked -> {
                             if (pos !in sel.legal) return@tap
@@ -1904,19 +2073,36 @@ fun App(initialState: GameState, catalog: Catalog, onEncounterEnd: (GameState) -
                                 selection = Selection.None
                             }
                         }
+                        // docs/Knight-rework: no single tile to re-tap for the usual confirm gesture
+                        // here — a legal tap toggles that entity in/out of the pick list (ignored past
+                        // maxTargets, no bump/feedback needed since the HUD's own counter already
+                        // shows the cap being hit), an illegal tap is a no-op (mirrors ActionPicked
+                        // above, not TargetPicked's cancel-on-miss — losing an in-progress multi-pick
+                        // to one stray tap would be far more costly here). Confirm/Cancel live in the
+                        // HUD panel below instead.
+                        is Selection.MultiTargetPicking -> {
+                            if (pos !in sel.legal) return@tap
+                            val entityId = state.occupancy[pos] ?: return@tap
+                            val maxTargets = catalog.actionDef(sel.actionId).targeting.maxTargets
+                            selection = when {
+                                entityId in sel.picked -> sel.copy(picked = sel.picked - entityId)
+                                sel.picked.size < maxTargets -> sel.copy(picked = sel.picked + entityId)
+                                else -> sel
+                            }
+                        }
                         Selection.None -> {
-                            // Tapping the active human's own tile is a shortcut for its Move action —
-                            // same as pressing a "Move" button, without needing one in the action bar.
+                            // Tapping the active human's own tile is a shortcut for entering
+                            // move-mode — same as pressing the Move toggle, without needing to reach
+                            // for it. Kept alongside the toggle button deliberately (docs/55), not
+                            // replaced by it.
                             if (isHumanTurn && moveActionId != null && pos == active.pos) {
-                                val legal = legalTargets(state, activeId, catalog.actionDef(moveActionId), catalog)
-                                if (legal.isEmpty()) {
-                                    // No AP left to move anywhere — same feedback a disabled
-                                    // ActionCard tap already gives (PartyBar's AP pip bounce),
-                                    // instead of silently entering an ActionPicked state with
-                                    // nothing to actually pick.
-                                    resourceBounce = ResourceBounce.Ap
+                                val movementLeft = active.resources?.movement ?: 0
+                                if (movementLeft <= 0) {
+                                    // No movement left — same feedback a disabled ActionCard tap
+                                    // already gives, just for the movement pip instead of AP's.
+                                    resourceBounce = ResourceBounce.Movement
                                 } else {
-                                    selection = Selection.ActionPicked(moveActionId, legal)
+                                    moveMode = true
                                 }
                             } else if (!state.map.fogOfWar || pos in state.revealedTiles) {
                                 inspected = state.occupancy[pos]
@@ -1938,6 +2124,7 @@ fun App(initialState: GameState, catalog: Catalog, onEncounterEnd: (GameState) -
                 onOpenLog = { logOpen = true },
                 onOpenSettings = onOpenSettings,
                 onOpenInventory = onOpenInventory,
+                onOpenGuide = onOpenGuide,
                 threatOverlayOn = threatOverlayOn,
                 onToggleThreat = { threatOverlayOn = !threatOverlayOn },
                 modifier = Modifier.align(Alignment.TopStart),
@@ -2021,13 +2208,49 @@ fun App(initialState: GameState, catalog: Catalog, onEncounterEnd: (GameState) -
                 when (val sel = selection) {
                     is Selection.None -> {
                         Column {
+                            // docs/55-movement-resource-refactor.md: a real second control surface,
+                            // separate from the action grid below — pressing it (or tapping the
+                            // active entity's own tile, per onTileTap above) enters move-mode
+                            // instead of anything in Selection. Back only ever appears while an
+                            // undo snapshot exists (an uninterrupted move sequence, nothing else
+                            // done since) and never touches the resolver — a plain state
+                            // replacement onto a state the engine already validated once.
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                InkButton(
+                                    if (moveMode) "Move: ON" else "Move",
+                                    emphasized = moveMode,
+                                    onClick = {
+                                        if (moveMode) {
+                                            moveMode = false
+                                        } else if ((active.resources?.movement ?: 0) <= 0) {
+                                            resourceBounce = ResourceBounce.Movement
+                                        } else {
+                                            moveMode = true
+                                        }
+                                    },
+                                )
+                                if (moveUndoSnapshot != null) {
+                                    InkButton(
+                                        "Back",
+                                        modifier = Modifier.padding(start = 8.dp),
+                                        onClick = {
+                                            val reverted = moveUndoSnapshot!!
+                                            moveUndoSnapshot = null
+                                            moveMode = false
+                                            scope.launch { world.settle(reverted) } // instant snap, no reverse-walk animation (docs/55)
+                                            state = reverted
+                                        },
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.size(8.dp))
                             // docs/25: "Select an action" until one's picked — the header text
                             // itself carries the picked action's description in the other
                             // Selection branches below (ActionPicked/TargetPicked), not here.
                             BasicText("Select an action", style = TextStyle(color = INK_FAINT, fontSize = 13.sp))
                             Spacer(modifier = Modifier.size(8.dp))
-                            // Move no longer gets its own card here — tapping the active entity's
-                            // own tile on the board does the same thing (see onTileTap above).
+                            // Move no longer gets its own card here — the toggle above (or tapping
+                            // the active entity's own tile on the board) does the same thing.
                             val visibleActionIds = active.allActions(catalog).filter { it != moveActionId }
                             ActionGrid(
                                 actionIds = visibleActionIds,
@@ -2042,16 +2265,29 @@ fun App(initialState: GameState, catalog: Catalog, onEncounterEnd: (GameState) -
                                     resourceBounce = when {
                                         rejections.any { it is Rejection.NotEnoughAp } -> ResourceBounce.Ap
                                         rejections.any { it is Rejection.NotEnoughMana } -> ResourceBounce.Mana
+                                        rejections.any { it is Rejection.NotEnoughMovement } -> ResourceBounce.Movement
                                         else -> null
                                     }
                                 },
                                 onTap = { actionId ->
                                     inspected = null
+                                    // Selecting an ordinary ability always exits move-mode — the two
+                                    // are mutually exclusive control surfaces (docs/55).
+                                    moveMode = false
                                     val def = catalog.actionDef(actionId)
                                     selection = when {
                                         def.targeting.mode == TargetMode.SelfOnly -> {
                                             val ctx = ActionCtx(activeId, listOf(activeId), point = active.pos)
                                             Selection.TargetPicked(actionId, ctx, preview(state, activeId, actionId, ctx, catalog))
+                                        }
+                                        // docs/Knight-rework: a SingleEntity action authored with
+                                        // maxTargets > 1 always goes through the pick-several flow,
+                                        // even when only one legal target exists right now — the
+                                        // "exactly one legal target" auto-skip below is specifically
+                                        // about not making the player tap the only option, which
+                                        // doesn't apply once picking more than one is on the table.
+                                        def.targeting.mode == TargetMode.SingleEntity && def.targeting.maxTargets > 1 -> {
+                                            Selection.MultiTargetPicking(actionId, legalTargets(state, activeId, def, catalog), picked = emptyList())
                                         }
                                         // Exactly one legal target: skip straight to TargetPicked instead of
                                         // making the player tap the only option on the board. Still requires
@@ -2095,6 +2331,35 @@ fun App(initialState: GameState, catalog: Catalog, onEncounterEnd: (GameState) -
                         BasicText("${catalog.actionDef(sel.actionId).name}: pick a highlighted tile", style = TextStyle(color = INK, fontSize = 14.sp))
                         Spacer(modifier = Modifier.size(8.dp))
                         InkButton("Cancel", onClick = { selection = Selection.None })
+                    }
+                    // docs/Knight-rework: its own Confirm/Cancel (unlike TargetPicked, there's no
+                    // single highlighted tile left to re-tap once several targets are picked).
+                    is Selection.MultiTargetPicking -> {
+                        catalog.actionDef(sel.actionId).description.takeIf { it.isNotBlank() }?.let {
+                            BasicText(it, style = TextStyle(color = INK_FAINT, fontSize = 13.sp))
+                            Spacer(modifier = Modifier.size(4.dp))
+                        }
+                        val maxTargets = catalog.actionDef(sel.actionId).targeting.maxTargets
+                        BasicText(
+                            "${catalog.actionDef(sel.actionId).name}: pick up to $maxTargets targets (${sel.picked.size}/$maxTargets picked)",
+                            style = TextStyle(color = INK, fontSize = 14.sp),
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Row {
+                            InkButton(
+                                "Confirm (${sel.picked.size})",
+                                emphasized = sel.picked.isNotEmpty(),
+                                onClick = {
+                                    if (sel.picked.isEmpty()) return@InkButton
+                                    val ctx = ActionCtx(activeId, sel.picked, point = null)
+                                    scope.launch {
+                                        applyStep(perform(state, activeId!!, sel.actionId, ctx, catalog))
+                                        selection = Selection.None
+                                    }
+                                },
+                            )
+                            InkButton("Cancel", modifier = Modifier.padding(start = 8.dp), onClick = { selection = Selection.None })
+                        }
                     }
                     is Selection.TargetPicked -> {
                         // docs/27: "expects N events" was a placeholder that never told the player

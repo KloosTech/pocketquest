@@ -119,6 +119,15 @@ private fun ItemEditor(item: ItemDef, catalog: Catalog, onChange: (ItemDef) -> U
         Box(modifier = Modifier.padding(top = 12.dp)) { InkLabel("ICON") }
         ItemIconPicker(item.icon, onSelect = { onChange(item.copy(icon = it)) })
 
+        // docs/58-guide-system.md: hand-authored flavor/lore text, shown on the Guide's item entry.
+        Box(modifier = Modifier.padding(top = 12.dp)) { InkLabel("DESCRIPTION") }
+        InkTextField(
+            item.description,
+            onValueChange = { onChange(item.copy(description = it)) },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = false,
+        )
+
         Box(modifier = Modifier.padding(top = 12.dp)) { InkLabel("BASE PRICE (docs/13: sell value is 50% of this)") }
         Row(verticalAlignment = Alignment.CenterVertically) {
             InkStepper(item.basePrice, min = 0, onValueChange = { onChange(item.copy(basePrice = it)) })

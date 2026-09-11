@@ -131,3 +131,28 @@ fun resolveEventChoice(run: RunState, choice: EventChoice, roller: MemberId, cat
     val outcome = EventCheckOutcome(roll.resolved, roll.other, breakdown, check.dc, success)
     return EventChoiceResolution(text, updated, outcome)
 }
+
+/**
+ * docs/61-flexible-encounters-and-trigger-zones.md: `TriggerContent.Encounter.skipCheck` — the
+ * same roll mechanics [resolveEventChoice]'s checked branch already uses (advantage/disadvantage
+ * from `rollGrants`, `d20Detailed`), but with no `RunEffect`s to apply either way: success just
+ * means the encounter never starts (the `:ui` call site marks the tile cleared directly and never
+ * calls `startEncounter`); failure means the fight proceeds exactly as if there were no skip check
+ * at all. No gold/loot rolls on success — you avoided the fight, you didn't win it.
+ */
+fun resolveEncounterSkipCheck(run: RunState, check: EventCheck, roller: MemberId, cat: Catalog): Pair<RunState, EventCheckOutcome> {
+    val member = run.party.first { it.memberId == roller }
+    val entity = member.toEntity(cat)
+    val breakdown = entity.rollBreakdown(cat, check.ability)
+    val derivedAdvantage = check.skill?.let { skill ->
+        entity.stats(cat).rollGrants
+            .filter { it.ctx.matches(RollContext.AbilityCheck(skill)) }
+            .map { it.side }
+            .toSet()
+    } ?: emptySet()
+    val advantageMode = resolveAdvantage(derivedAdvantage)
+    val (advancedRng, roll) = run.rng.d20Detailed(advantageMode)
+    val success = roll.resolved + breakdown.total >= check.dc
+    val outcome = EventCheckOutcome(roll.resolved, roll.other, breakdown, check.dc, success)
+    return run.copy(rng = advancedRng) to outcome
+}

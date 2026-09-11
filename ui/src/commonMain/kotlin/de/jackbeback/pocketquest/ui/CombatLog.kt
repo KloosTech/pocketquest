@@ -2,6 +2,7 @@ package de.jackbeback.pocketquest.ui
 
 import androidx.compose.ui.graphics.Color
 import de.jackbeback.pocketquest.core.model.Catalog
+import de.jackbeback.pocketquest.core.model.EffectCause
 import de.jackbeback.pocketquest.core.model.EntityId
 import de.jackbeback.pocketquest.core.model.GameEvent
 import de.jackbeback.pocketquest.core.model.GameState
@@ -31,6 +32,27 @@ fun LogCategory.color(): Color = when (this) {
 private fun GameState.nameOf(id: EntityId, cat: Catalog): String =
     byId[id]?.let { cat.archetype(it.archetype).name } ?: "someone"
 
+/**
+ * docs/62-effect-cause-trace.md: "why did this happen," appended to a log line — a leading ", " or
+ * " (" wrapper is included so every call site can just concatenate the result, empty string for
+ * [EffectCause.Unknown] so an untraced effect's line reads exactly as it did before this doc.
+ */
+private fun GameState.causeSuffix(cause: EffectCause, cat: Catalog): String {
+    fun name(id: EntityId) = nameOf(id, cat)
+    return when (cause) {
+        is EffectCause.FromAction -> {
+            val by = cause.entityId?.let { ", by ${name(it)}" } ?: ""
+            " (${cat.actionDef(cause.actionId).name}$by)"
+        }
+        is EffectCause.FromStatus -> {
+            val by = cause.sourceId?.takeIf { it != cause.bearerId }?.let { ", applied by ${name(it)}" } ?: ""
+            " (${cat.statusDef(cause.statusId).name}$by)"
+        }
+        is EffectCause.FromMapTrigger -> " (map trigger)"
+        EffectCause.Unknown -> ""
+    }
+}
+
 /** "d20:14 +3 Str +1 Weapon" — the raw die plus every labeled [RollBreakdown] term, so a log line shows what actually made up the total instead of just the total itself. */
 private fun rollFormula(d20: Int, breakdown: RollBreakdown): String {
     val terms = breakdown.terms.filter { it.flat != 0 }.joinToString(" ") { term ->
@@ -48,6 +70,7 @@ private fun rollFormula(d20: Int, breakdown: RollBreakdown): String {
  */
 fun formatEvent(event: GameEvent, state: GameState, cat: Catalog): LogEntry? {
     fun name(id: EntityId) = state.nameOf(id, cat)
+    fun cause(c: EffectCause) = state.causeSuffix(c, cat)
     return when (event) {
         is GameEvent.AttackRolled -> {
             val total = event.d20 + event.mod
@@ -58,20 +81,23 @@ fun formatEvent(event: GameEvent, state: GameState, cat: Catalog): LogEntry? {
             }
             LogEntry("${name(event.attacker)} attacks ${name(event.target)}: $verdict (${rollFormula(event.d20, event.breakdown)} = $total vs AC ${event.ac})", LogCategory.Info)
         }
-        is GameEvent.DamageTaken -> LogEntry("${name(event.target)} takes ${event.amount} ${event.damageType.name.lowercase()} damage.", LogCategory.Damage)
+        is GameEvent.DamageTaken -> LogEntry("${name(event.target)} takes ${event.amount} ${event.damageType.name.lowercase()} damage${cause(event.cause)}.", LogCategory.Damage)
         is GameEvent.DamageRolled -> {
             val dice = event.rolls.joinToString("+")
             val mod = if (event.modifier != 0) (if (event.modifier > 0) " +${event.modifier}" else " ${event.modifier}") else ""
             LogEntry("Damage roll: [$dice]$mod = ${event.rolls.sum() + event.modifier}.", LogCategory.Info)
         }
         is GameEvent.Healed -> {
-            val by = event.source?.let { if (it != event.target) " by ${name(it)}" else "" } ?: ""
-            LogEntry("${name(event.target)} heals ${event.amount} HP$by.", LogCategory.Heal)
+            // docs/62-effect-cause-trace.md: falls back to the old bare source-name phrasing only
+            // for the now-rare case cause is still Unknown but source isn't — every real call site
+            // supplies both, so in practice the two never disagree.
+            val suffix = cause(event.cause).ifEmpty { event.source?.let { if (it != event.target) " by ${name(it)}" else "" } ?: "" }
+            LogEntry("${name(event.target)} heals ${event.amount} HP$suffix.", LogCategory.Heal)
         }
         is GameEvent.Died -> null
         is GameEvent.Downed -> LogEntry("${name(event.target)} is downed!", LogCategory.Death)
         is GameEvent.Revived -> LogEntry("${name(event.target)} is revived!", LogCategory.Heal)
-        is GameEvent.StatusApplied -> LogEntry("${name(event.target)} gains ${cat.statusDef(event.status).name} ×${event.stacks}.", LogCategory.Status)
+        is GameEvent.StatusApplied -> LogEntry("${name(event.target)} gains ${cat.statusDef(event.status).name} ×${event.stacks}${cause(event.cause)}.", LogCategory.Status)
         is GameEvent.StatusExpired -> LogEntry("${cat.statusDef(event.status).name} fades from ${name(event.target)}.", LogCategory.Status)
         is GameEvent.SaveRolled -> {
             val total = event.d20 + event.mod
@@ -114,6 +140,7 @@ fun formatEvent(event: GameEvent, state: GameState, cat: Catalog): LogEntry? {
 private fun describeRejection(reason: Rejection): String = when (reason) {
     is Rejection.NotEnoughMana -> "not enough mana (need ${reason.need}, have ${reason.have})"
     is Rejection.NotEnoughAp -> "not enough AP (need ${reason.need}, have ${reason.have})"
+    is Rejection.NotEnoughMovement -> "not enough movement (need ${reason.need}, have ${reason.have})"
     is Rejection.TargetMissing -> "target is gone"
     is Rejection.Blocked -> "the path is blocked"
     Rejection.NotYourTurn -> "it isn't their turn"

@@ -133,7 +133,7 @@ class PerformTest {
         map(10, 10)
         seed(1)
         archetype("dummy") { hp = 10; ap = 3 }
-        entity("hero") { archetype("dummy"); at(0, 0); hp(10); ap(3) }
+        entity("hero") { archetype("dummy"); at(0, 0); hp(10); ap(3); movement(5) }
         initiative("hero")
         actionDef("move") {
             cost(ActionCost.Movement(tiles = 999)) // irrelevant once Path-targeted — see CanPerformTest
@@ -142,14 +142,17 @@ class PerformTest {
     }
 
     @Test
-    fun performingAPathMoveActuallyRelocatesTheEntityAndSpendsThePathsApNotTheStaticField() {
+    fun performingAPathMoveActuallyRelocatesTheEntityAndSpendsThePathsMovementNotTheStaticFieldOrAp() {
+        // docs/55-movement-resource-refactor.md: movement is its own resource now — ap must stay
+        // completely untouched by a move, only `movement` (5 -> 2, a real 3-tile route) changes.
         val s = moveScenario()
         val ctx = ActionCtx(s.id("hero"), emptyList(), point = GridPos(3, 0))
         val result = assertIs<StepResult.Completed>(perform(s.state, s.id("hero"), ActionId("move"), ctx, s.catalog))
 
         val hero = result.resolver.state.byId.getValue(s.id("hero"))
         assertEquals(GridPos(3, 0), hero.pos)
-        assertEquals(0, hero.resources!!.ap, "3 AP spent on a real 3-tile route, not the static tiles=999")
+        assertEquals(3, hero.resources!!.ap, "a move must never spend ap at all anymore")
+        assertEquals(2, hero.resources!!.movement, "3 movement spent on a real 3-tile route, not the static tiles=999")
         assertEquals(3, result.resolver.emitted.count { it is GameEvent.MoveStepped })
     }
 

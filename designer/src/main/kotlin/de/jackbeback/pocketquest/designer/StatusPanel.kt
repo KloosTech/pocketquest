@@ -113,6 +113,15 @@ private fun StatusEditor(status: StatusDef, catalog: Catalog, onChange: (StatusD
         Box(modifier = Modifier.padding(top = 12.dp)) { InkLabel("ICON") }
         StatusIconPicker(status.icon, onSelect = { onChange(status.copy(icon = it)) })
 
+        // docs/58-guide-system.md: hand-authored flavor/lore text, shown on the Guide's status entry.
+        Box(modifier = Modifier.padding(top = 12.dp)) { InkLabel("DESCRIPTION") }
+        InkTextField(
+            status.description,
+            onValueChange = { onChange(status.copy(description = it)) },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = false,
+        )
+
         Box(modifier = Modifier.padding(top = 12.dp)) { InkLabel("STACK POLICY (how a fresh application merges with an existing stack)") }
         InkSelect(status.stackPolicy, StackPolicy.entries, { it.name }, { onChange(status.copy(stackPolicy = it)) })
 
@@ -129,6 +138,20 @@ private fun StatusEditor(status: StatusDef, catalog: Catalog, onChange: (StatusD
 
         Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ON TURN START") }
         EffectTemplateListEditor(status.onTurnStart, catalog, onChange = { onChange(status.copy(onTurnStart = it)) })
+
+        // docs/Knight-rework: fires once per tile the bearer moves — Bleed-style "reopens on movement".
+        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ON MOVED (once per tile stepped)") }
+        EffectTemplateListEditor(status.onMoved, catalog, onChange = { onChange(status.copy(onMoved = it)) })
+
+        // docs/Knight-rework: fires once when the bearer dies — Ref.Caster is the dying entity itself.
+        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ON DEATH") }
+        EffectTemplateListEditor(status.onDeath, catalog, onChange = { onChange(status.copy(onDeath = it)) })
+
+        // docs/Knight-rework: fires once per landed attack roll (a miss/fumble never fires this) —
+        // "low-damage multi-hit weapon pops a stacking bleed" content, pairs with a RollAttack
+        // effect's own "hits" field on the attacking action.
+        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ON HIT BY ATTACK (once per landed attack roll)") }
+        EffectTemplateListEditor(status.onHitByAttack, catalog, onChange = { onChange(status.copy(onHitByAttack = it)) })
     }
 }
 

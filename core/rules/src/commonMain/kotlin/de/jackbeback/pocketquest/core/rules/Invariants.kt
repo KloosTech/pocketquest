@@ -45,6 +45,7 @@ fun checkInvariants(state: GameState, cat: Catalog): List<String> {
         e.resources?.let { r ->
             if (r.ap !in 0..s.maxAp) violations += "entity ${e.id.raw} ap ${r.ap} outside 0..${s.maxAp}"
             if (r.mana !in 0..s.maxMana) violations += "entity ${e.id.raw} mana ${r.mana} outside 0..${s.maxMana}"
+            if (r.movement !in 0..s.speedTiles) violations += "entity ${e.id.raw} movement ${r.movement} outside 0..${s.speedTiles}"
         }
     }
 

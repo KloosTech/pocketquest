@@ -97,9 +97,11 @@ class TurnBoundaryTest {
         val out = applyEffect(afterHero.state, Effect.EndTurn(s.id("goblin")), emptyMap(), s.catalog)
         val hero = out.state.byId.getValue(s.id("hero")).resources!!
         assertEquals(2, hero.ap)
+        // docs/55: movement resets alongside ap/quick/reaction — a per-turn budget, not mana's per-encounter shape.
+        assertEquals(6, hero.movement)
         // mana is a per-encounter pool (doc10) — endTurn must not refill it, only Effect.RefillMana does.
         assertEquals(0, hero.mana)
-        assertTrue(out.events.contains(GameEvent.ResourcesReset(s.id("hero"), ap = 2, mana = 0)))
+        assertTrue(out.events.contains(GameEvent.ResourcesReset(s.id("hero"), ap = 2, mana = 0, movement = 6)))
     }
 
     @Test
@@ -184,10 +186,11 @@ class TurnBoundaryTest {
         }
         val state = withStatus(s, "hero", "regen", Expiry.Permanent, source = "healer")
         val out = applyEffect(state, Effect.EndTurn(s.id("healer")), emptyMap(), s.catalog)
+        val cause = de.jackbeback.pocketquest.core.model.EffectCause.FromStatus(StatusId("regen"), bearerId = s.id("hero"), sourceId = s.id("healer"))
         assertEquals(
             listOf(
-                Effect.DealDamage(s.id("healer"), 1, DamageType.Fire),
-                Effect.DealDamage(s.id("hero"), 2, DamageType.Poison),
+                Effect.DealDamage(s.id("healer"), 1, DamageType.Fire, cause = cause),
+                Effect.DealDamage(s.id("hero"), 2, DamageType.Poison, cause = cause),
             ),
             out.spawn,
         )
@@ -208,7 +211,10 @@ class TurnBoundaryTest {
         }
         val state = withStatus(s, "hero", "bleed", Expiry.Permanent, source = "healer", stacks = 3)
         val out = applyEffect(state, Effect.EndTurn(s.id("healer")), emptyMap(), s.catalog)
-        assertEquals(listOf(Effect.DealDamage(s.id("hero"), 6, DamageType.Piercing)), out.spawn)
+        assertEquals(
+            listOf(Effect.DealDamage(s.id("hero"), 6, DamageType.Piercing, cause = de.jackbeback.pocketquest.core.model.EffectCause.FromStatus(StatusId("bleed"), bearerId = s.id("hero"), sourceId = s.id("healer")))),
+            out.spawn,
+        )
     }
 
     @Test

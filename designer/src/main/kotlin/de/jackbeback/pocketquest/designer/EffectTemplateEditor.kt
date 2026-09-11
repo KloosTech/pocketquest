@@ -27,7 +27,9 @@ import de.jackbeback.pocketquest.core.model.Faction
 import de.jackbeback.pocketquest.core.model.GateId
 import de.jackbeback.pocketquest.core.model.GridPos
 import de.jackbeback.pocketquest.core.model.Ref
+import de.jackbeback.pocketquest.core.model.StackRef
 import de.jackbeback.pocketquest.core.model.StatusId
+import de.jackbeback.pocketquest.core.model.TeleportDestination
 import de.jackbeback.pocketquest.core.model.TileType
 import de.jackbeback.pocketquest.ui.ink.InkButton
 import de.jackbeback.pocketquest.ui.ink.InkLabel
@@ -118,9 +120,12 @@ private fun EffectRow(value: EffectTemplate, catalog: Catalog, gateIds: List<Gat
                 is EffectTemplate.DealDamage -> {
                     RefPicker(value.target, { onChange(value.copy(target = it)) }, modifier = Modifier.padding(end = 8.dp))
                     IntField(value.amount, label = "flat") { onChange(value.copy(amount = it)) }
-                    // docs/42-status-stack-scaling.md: only meaningful inside a status's own
-                    // onTurnStart list — a no-op (multiplies by 0 stacks) everywhere else.
+                    // docs/42-status-stack-scaling.md: TickingStatus (default) is only meaningful
+                    // inside a status's own onTurnStart/onMoved/onDeath list — a no-op (multiplies
+                    // by 0 stacks) everywhere else. StatusOn reads any entity's live stack count of
+                    // any status at cast time, so it works in a regular action too.
                     IntField(value.perStack, label = "per stack") { onChange(value.copy(perStack = it)) }
+                    StackRefPicker(value.stacksOf, catalog, { onChange(value.copy(stacksOf = it)) }, modifier = Modifier.padding(start = 8.dp))
                     InkSelect(value.damageType, DamageType.entries, { it.name }, { onChange(value.copy(damageType = it)) }, modifier = Modifier.padding(start = 8.dp))
                 }
                 is EffectTemplate.ApplyStatus -> {
@@ -144,6 +149,9 @@ private fun EffectRow(value: EffectTemplate, catalog: Catalog, gateIds: List<Gat
                     IntField(value.attackBonus, label = "extra bonus") { onChange(value.copy(attackBonus = it)) }
                     DiceField(value.damage) { onChange(value.copy(damage = it)) }
                     InkSelect(value.damageType, DamageType.entries, { it.name }, { onChange(value.copy(damageType = it)) }, modifier = Modifier.padding(start = 8.dp))
+                    // docs/Knight-rework: multi-hit weapons ("3 quick jabs, 1d4 each") — each hit is
+                    // its own independent roll, see Effect.RollAttack.hits's own doc comment.
+                    IntField(value.hits, label = "hits") { onChange(value.copy(hits = it.coerceAtLeast(1))) }
                 }
                 is EffectTemplate.RollSave -> {
                     RefPicker(value.target, { onChange(value.copy(target = it)) }, modifier = Modifier.padding(end = 8.dp))
@@ -155,7 +163,15 @@ private fun EffectRow(value: EffectTemplate, catalog: Catalog, gateIds: List<Gat
                     RefPicker(value.awayFrom, { onChange(value.copy(awayFrom = it)) }, modifier = Modifier.padding(end = 8.dp))
                     IntField(value.distance, label = "tiles") { onChange(value.copy(distance = it)) }
                 }
-                is EffectTemplate.Teleport -> RefPicker(value.who, onChange = { onChange(value.copy(who = it)) })
+                is EffectTemplate.Teleport -> {
+                    RefPicker(value.who, { onChange(value.copy(who = it)) }, modifier = Modifier.padding(end = 8.dp))
+                    InkSelect(
+                        value.destination,
+                        listOf(TeleportDestination.ActionPoint, TeleportDestination.LastValidTileInLine),
+                        { if (it == TeleportDestination.ActionPoint) "To aimed tile" else "Dash to last valid tile in line" },
+                        { onChange(value.copy(destination = it)) },
+                    )
+                }
                 is EffectTemplate.SpawnEntity -> {
                     ArchetypeSelect(value.archetype, catalog) { onChange(value.copy(archetype = it)) }
                     InkSelect(value.faction, Faction.entries, { it.name }, { onChange(value.copy(faction = it)) }, modifier = Modifier.padding(start = 8.dp))
@@ -252,6 +268,38 @@ private fun StatusSelect(selected: StatusId, catalog: Catalog, onSelect: (Status
             { onSelect(it.id) },
             modifier = Modifier.padding(end = 8.dp),
         )
+    }
+}
+
+private enum class StackRefKind { TickingStatus, StatusOn }
+
+private fun StackRef.kind(): StackRefKind = when (this) {
+    StackRef.TickingStatus -> StackRefKind.TickingStatus
+    is StackRef.StatusOn -> StackRefKind.StatusOn
+}
+
+/** Backs [EffectTemplate.DealDamage.stacksOf] — see that field's own doc comment for what each kind means. */
+@Composable
+private fun StackRefPicker(value: StackRef, catalog: Catalog, onChange: (StackRef) -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        InkSelect(
+            selected = value.kind(),
+            options = StackRefKind.entries,
+            label = { it.name },
+            onSelect = { kind ->
+                onChange(
+                    when (kind) {
+                        StackRefKind.TickingStatus -> StackRef.TickingStatus
+                        StackRefKind.StatusOn -> (value as? StackRef.StatusOn) ?: StackRef.StatusOn(Ref.Caster, StatusId(""))
+                    },
+                )
+            },
+            modifier = Modifier.padding(end = 8.dp),
+        )
+        if (value is StackRef.StatusOn) {
+            RefPicker(value.entity, { onChange(value.copy(entity = it)) }, modifier = Modifier.padding(end = 8.dp))
+            StatusSelect(value.status, catalog) { onChange(value.copy(status = it)) }
+        }
     }
 }
 

@@ -21,12 +21,12 @@ import de.jackbeback.pocketquest.core.model.BattleMap
 import de.jackbeback.pocketquest.core.model.Catalog
 import de.jackbeback.pocketquest.core.model.EventChoice
 import de.jackbeback.pocketquest.core.model.EventPool
+import de.jackbeback.pocketquest.core.model.TriggerContent
 import de.jackbeback.pocketquest.core.model.GameState
 import de.jackbeback.pocketquest.core.model.RngState
 import de.jackbeback.pocketquest.core.model.TurnPhase
 import de.jackbeback.pocketquest.core.model.TurnState
 import de.jackbeback.pocketquest.core.run.EventChoiceResolution
-import de.jackbeback.pocketquest.core.model.GraphNode
 import de.jackbeback.pocketquest.core.run.MemberId
 import de.jackbeback.pocketquest.core.run.RunState
 import de.jackbeback.pocketquest.core.run.previewEventCheck
@@ -43,7 +43,7 @@ import de.jackbeback.pocketquest.ui.ink.PAPER
 
 /**
  * docs/13-encounters-and-events.md's Events section. The picked [de.jackbeback.pocketquest.core.model.EventDef]
- * is resolved once per node visit (`remember(run.position)`), not re-rolled on every recomposition —
+ * is resolved once per node visit (`remember(run.partyPos)`), not re-rolled on every recomposition —
  * if the app restarts before a choice is made, the pick simply happens again from `run.rng` (which
  * was never advanced in the saved [RunState]), same accepted "no persisted mid-node state" tradeoff
  * doc13 already makes for a shop's offered stock.
@@ -54,13 +54,13 @@ import de.jackbeback.pocketquest.ui.ink.PAPER
  * combat's now-real roll card rather than the old silent one-line outcome.
  */
 @Composable
-fun EventNodeScreen(run: RunState, node: GraphNode, cat: Catalog, pools: List<EventPool>, onResolved: (RunState) -> Unit) {
-    val (event, rngAfterPick) = remember(run.position) { resolveEventNode(run, node, pools, cat) }
-    val runAfterPick = remember(run.position) { run.copy(rng = rngAfterPick) }
-    var pendingChoice by remember(run.position) { mutableStateOf<EventChoice?>(null) }
-    var pendingRoller by remember(run.position) { mutableStateOf<MemberId?>(null) }
-    var resolution by remember(run.position) { mutableStateOf<EventChoiceResolution?>(null) }
-    var rollTrigger by remember(run.position) { mutableStateOf(0L) }
+fun EventNodeScreen(run: RunState, cat: Catalog, content: TriggerContent.Event, pools: List<EventPool>, onResolved: (RunState) -> Unit) {
+    val (event, rngAfterPick) = remember(run.partyPos) { resolveEventNode(run, content, pools, cat) }
+    val runAfterPick = remember(run.partyPos) { run.copy(rng = rngAfterPick) }
+    var pendingChoice by remember(run.partyPos) { mutableStateOf<EventChoice?>(null) }
+    var pendingRoller by remember(run.partyPos) { mutableStateOf<MemberId?>(null) }
+    var resolution by remember(run.partyPos) { mutableStateOf<EventChoiceResolution?>(null) }
+    var rollTrigger by remember(run.partyPos) { mutableStateOf(0L) }
     // DiceRoll/RollCard only ever read world.scaled() (i.e. .speed) — no real entities/board exist
     // here at all, this event screen isn't a battle, so the cheapest legal GameState is enough.
     val world = remember {

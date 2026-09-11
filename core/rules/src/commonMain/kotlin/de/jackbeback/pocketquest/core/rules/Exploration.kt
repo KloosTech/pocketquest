@@ -31,7 +31,7 @@ fun beginCombat(state: GameState, catalog: Catalog): GameState {
     val refreshed = state.entities.map { entity ->
         val resources = entity.resources ?: return@map entity
         val stats = entity.stats(catalog)
-        entity.copy(resources = resources.copy(ap = stats.maxAp, quickUsed = false, reactionUsed = false))
+        entity.copy(resources = resources.copy(ap = stats.maxAp, movement = stats.speedTiles, quickUsed = false, reactionUsed = false))
     }
     return state.copy(entities = refreshed, turn = state.turn.copy(round = 1, activeIndex = 0, phase = TurnPhase.Start))
 }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +33,7 @@ import de.jackbeback.pocketquest.core.model.GameState
 import de.jackbeback.pocketquest.core.model.TileType
 import de.jackbeback.pocketquest.core.model.WallStyle
 import de.jackbeback.pocketquest.core.rules.content.expandTerrainRuns
+import de.jackbeback.pocketquest.designer.mcp.DesignerState
 import de.jackbeback.pocketquest.ui.generateWallHatchOsr
 import de.jackbeback.pocketquest.ui.ink.DANGER
 import de.jackbeback.pocketquest.ui.ink.INK
@@ -55,7 +57,7 @@ private fun validate(catalog: Catalog): List<String> =
         e.problems
     }
 
-private enum class DesignerTab { Archetypes, Actions, Items, Statuses, Features, AiProfiles, Encounters, Loot, Props, Events, Shops, Pools, Maps, Campaigns, Dice, Playtest }
+private enum class DesignerTab { Archetypes, Actions, Items, Statuses, Features, AiProfiles, Encounters, Loot, Props, Events, Shops, Pools, Maps, OverworldMaps, TriggerZones, Campaigns, Guide, ActionUpgrades, Dice, Playtest }
 
 /**
  * docs/33-wall-hatch-osr-packing.md: ensures Save never ships a map switched to [WallStyle.Osr]
@@ -64,7 +66,7 @@ private enum class DesignerTab { Archetypes, Actions, Items, Statuses, Features,
  * map's own stored `wallHatchOsrSeed` (0 by default), not a fresh random one, so re-running this
  * on an already-baked-by-this-exact-call map is a no-op — safe to call on every Save unconditionally.
  */
-private fun bakeMissingOsrHatch(catalog: Catalog): Catalog {
+internal fun bakeMissingOsrHatch(catalog: Catalog): Catalog {
     val bakedMaps = catalog.maps.mapValues { (_, map) ->
         if (map.wallStyle != WallStyle.Osr || map.wallHatchOsr.isNotEmpty()) return@mapValues map
         val tiles = expandTerrainRuns(map.terrain)
@@ -87,7 +89,7 @@ private fun bakeMissingOsrHatch(catalog: Catalog): Catalog {
  * an existing saved catalog authored before "move" was guaranteed to exist needs the same healing,
  * not just brand-new ones.
  */
-private fun startingCatalog(): Pair<Catalog, String?> {
+internal fun startingCatalog(): Pair<Catalog, String?> {
     val file = DesignerFileIo.defaultCatalogFile()
     val (catalog, path) = if (file.exists()) DesignerFileIo.load(file).ensureMoveAction() to file.absolutePath else freshCatalog() to null
     return catalog.ensurePropDefs() to path
@@ -95,9 +97,13 @@ private fun startingCatalog(): Pair<Catalog, String?> {
 
 @Composable
 fun DesignerApp(onPlaytest: (GameState, Catalog) -> Unit) {
-    val (initialCatalog, initialPath) = remember { startingCatalog() }
-    var catalog by remember { mutableStateOf(initialCatalog) }
-    var loadedFilePath by remember { mutableStateOf(initialPath) }
+    // docs/56-mcp-editor-server.md: the catalog lives in DesignerState (a plain MutableStateFlow),
+    // not a local `remember { mutableStateOf(...) }` — an MCP tool handler running on a Ktor worker
+    // thread needs to read/write the exact same state this UI shows, which it can't do by reaching
+    // into a composition-local `remember`. `catalog` here is a read-only snapshot of that flow;
+    // every mutation below writes through `DesignerState.catalog.value =`, never a plain `catalog =`.
+    val catalog by DesignerState.catalog.collectAsState()
+    val loadedFilePath by DesignerState.loadedFilePath.collectAsState()
     var tab by remember { mutableStateOf(DesignerTab.Encounters) }
     val problems = validate(catalog)
     var justSaved by remember { mutableStateOf(false) }
@@ -132,23 +138,25 @@ fun DesignerApp(onPlaytest: (GameState, Catalog) -> Unit) {
                 modifier = Modifier.padding(end = 8.dp),
                 flashColor = if (justSaved) OK else null,
                 onClick = {
-                    catalog = bakeMissingOsrHatch(catalog)
+                    val baked = bakeMissingOsrHatch(catalog)
+                    DesignerState.catalog.value = baked
                     val file = DesignerFileIo.defaultCatalogFile()
-                    DesignerFileIo.save(file, catalog)
-                    loadedFilePath = file.absolutePath
+                    DesignerFileIo.save(file, baked)
+                    DesignerState.loadedFilePath.value = file.absolutePath
                     justSaved = true
                 },
             )
             InkButton("Save As…", modifier = Modifier.padding(end = 8.dp), onClick = {
-                catalog = bakeMissingOsrHatch(catalog)
+                val baked = bakeMissingOsrHatch(catalog)
+                DesignerState.catalog.value = baked
                 val file = DesignerFileIo.chooseSaveFile() ?: return@InkButton
-                DesignerFileIo.save(file, catalog)
-                loadedFilePath = file.absolutePath
+                DesignerFileIo.save(file, baked)
+                DesignerState.loadedFilePath.value = file.absolutePath
             })
             InkButton("Load…", modifier = Modifier.padding(end = 8.dp), onClick = {
                 val file = DesignerFileIo.chooseLoadFile() ?: return@InkButton
-                catalog = DesignerFileIo.load(file).ensureMoveAction()
-                loadedFilePath = file.absolutePath
+                DesignerState.catalog.value = DesignerFileIo.load(file).ensureMoveAction()
+                DesignerState.loadedFilePath.value = file.absolutePath
             })
         }
         loadedFilePath?.let {
@@ -172,20 +180,24 @@ fun DesignerApp(onPlaytest: (GameState, Catalog) -> Unit) {
 
         Box(modifier = Modifier.fillMaxSize().border(1.dp, INK_FAINT)) {
             when (tab) {
-                DesignerTab.Archetypes -> ArchetypePanel(catalog, onCatalogChange = { catalog = it })
-                DesignerTab.Actions -> ActionPanel(catalog, onCatalogChange = { catalog = it })
-                DesignerTab.Items -> ItemPanel(catalog, onCatalogChange = { catalog = it })
-                DesignerTab.Statuses -> StatusPanel(catalog, onCatalogChange = { catalog = it })
-                DesignerTab.Features -> FeaturePanel(catalog, onCatalogChange = { catalog = it })
-                DesignerTab.AiProfiles -> AiProfilePanel(catalog, onCatalogChange = { catalog = it })
-                DesignerTab.Encounters -> EncounterPanel(catalog, onCatalogChange = { catalog = it })
-                DesignerTab.Loot -> LootPanel(catalog, onCatalogChange = { catalog = it })
-                DesignerTab.Props -> PropPanel(catalog, onCatalogChange = { catalog = it })
-                DesignerTab.Events -> EventPanel(catalog, onCatalogChange = { catalog = it })
-                DesignerTab.Shops -> ShopPanel(catalog, onCatalogChange = { catalog = it })
-                DesignerTab.Pools -> PoolsPanel(catalog, onCatalogChange = { catalog = it })
-                DesignerTab.Maps -> MapEditorPanel(catalog, onCatalogChange = { catalog = it })
-                DesignerTab.Campaigns -> CampaignPanel(catalog, onCatalogChange = { catalog = it })
+                DesignerTab.Archetypes -> ArchetypePanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })
+                DesignerTab.Actions -> ActionPanel(catalog, onCatalogChange = { DesignerState.catalog.value = it }, onPlaytest = onPlaytest)
+                DesignerTab.Items -> ItemPanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })
+                DesignerTab.Statuses -> StatusPanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })
+                DesignerTab.Features -> FeaturePanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })
+                DesignerTab.AiProfiles -> AiProfilePanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })
+                DesignerTab.Encounters -> EncounterPanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })
+                DesignerTab.Loot -> LootPanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })
+                DesignerTab.Props -> PropPanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })
+                DesignerTab.Events -> EventPanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })
+                DesignerTab.Shops -> ShopPanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })
+                DesignerTab.Pools -> PoolsPanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })
+                DesignerTab.Maps -> MapEditorPanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })
+                DesignerTab.OverworldMaps -> OverworldMapPanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })
+                DesignerTab.TriggerZones -> TriggerZonePanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })
+                DesignerTab.Campaigns -> CampaignPanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })
+                DesignerTab.Guide -> GuidePanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })
+                DesignerTab.ActionUpgrades -> ActionUpgradePanel(catalog, onCatalogChange = { DesignerState.catalog.value = it }, onPlaytest = onPlaytest)
                 DesignerTab.Dice -> DicePanel()
                 DesignerTab.Playtest -> PlaytestPanel(catalog, onPlaytest = onPlaytest)
             }

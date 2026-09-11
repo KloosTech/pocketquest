@@ -1,15 +1,12 @@
 package de.jackbeback.pocketquest.core.run
 
-import de.jackbeback.pocketquest.core.model.GraphNode
-import de.jackbeback.pocketquest.core.model.NodeGraph
-import de.jackbeback.pocketquest.core.model.NodeId
-
 import de.jackbeback.pocketquest.core.model.AbilityScores
 import de.jackbeback.pocketquest.core.model.Archetype
 import de.jackbeback.pocketquest.core.model.ArchetypeId
 import de.jackbeback.pocketquest.core.model.Catalog
 import de.jackbeback.pocketquest.core.model.Controller
-import de.jackbeback.pocketquest.core.model.NodeType
+import de.jackbeback.pocketquest.core.model.GridPos
+import de.jackbeback.pocketquest.core.model.OverworldMapId
 import de.jackbeback.pocketquest.core.model.RngState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,8 +23,7 @@ class RestTest {
 
     private fun run(hp: Int, condition: MemberCondition = MemberCondition.Healthy) = RunState(
         runId = RunId("run1"), seed = 1L, rng = RngState(seed = 1L), act = 1,
-        graph = NodeGraph(mapOf(NodeId("n1") to GraphNode(NodeId("n1"), act = 1, type = NodeType.Rest)), start = NodeId("n1")),
-        position = NodeId("n1"),
+        overworldMap = OverworldMapId("m1"), partyPos = GridPos(0, 0),
         party = listOf(PartyMember(MemberId("m1"), "Lyra", hero.id, hp = hp, mana = 5, controller = Controller.Human, condition = condition)),
     )
 
@@ -58,8 +54,8 @@ class RestTest {
     }
 
     @Test
-    fun markVisitedAddsCurrentPositionToVisited() {
-        val marked = run(hp = 20).markVisited()
-        assertEquals(setOf(NodeId("n1")), marked.visited)
+    fun markClearedAddsPartyPosToClearedMarkers() {
+        val marked = run(hp = 20).markCleared()
+        assertEquals(setOf(GridPos(0, 0)), marked.clearedMarkers)
     }
 }
