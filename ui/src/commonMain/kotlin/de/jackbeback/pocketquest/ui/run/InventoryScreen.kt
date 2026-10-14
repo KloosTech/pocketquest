@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -64,7 +64,7 @@ private fun RunInventoryScreen(run: RunState, catalog: Catalog, onRunUpdated: (R
 
     Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText("Inventory", style = TextStyle(color = INK, fontSize = 20.sp), modifier = Modifier.weight(1f))
+            KText("Inventory", textStyle = TextStyle(color = INK, fontSize = 20.sp), modifier = Modifier.weight(1f))
             InkButton("Back", onClick = onBack)
         }
         Spacer(modifier = Modifier.size(16.dp))
@@ -101,19 +101,19 @@ private fun RunInventoryScreen(run: RunState, catalog: Catalog, onRunUpdated: (R
         }
         message?.let {
             Spacer(modifier = Modifier.size(8.dp))
-            BasicText(it, style = TextStyle(color = DANGER, fontSize = 12.sp))
+            KText(it, textStyle = TextStyle(color = DANGER, fontSize = 12.sp))
         }
 
         Spacer(modifier = Modifier.size(16.dp))
         InkLabel("ITEMS")
         val counts = run.inventory.items.groupingBy { it }.eachCount()
         if (counts.isEmpty()) {
-            BasicText("Bag is empty.", style = TextStyle(color = INK_FAINT, fontSize = 13.sp))
+            KText("Bag is empty.", textStyle = TextStyle(color = INK_FAINT, fontSize = 13.sp))
         } else {
             counts.forEach { (itemId, count) ->
                 val def = catalog.itemDef(itemId)
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
-                    BasicText("${def.name} x$count", style = TextStyle(color = INK, fontSize = 13.sp), modifier = Modifier.weight(1f))
+                    KText("${def.name} x$count", textStyle = TextStyle(color = INK, fontSize = 13.sp), modifier = Modifier.weight(1f))
                     // docs/47: Use is mid-run only — RunEffect.HealParty/DamageParty target
                     // run.party, which doesn't exist at the Hub (StashInventoryScreen below never
                     // renders a Use button at all, not because of a state.inCombat check here).
@@ -134,7 +134,7 @@ private fun StashInventoryScreen(meta: MetaState, catalog: Catalog, onMetaUpdate
 
     Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText("Inventory", style = TextStyle(color = INK, fontSize = 20.sp), modifier = Modifier.weight(1f))
+            KText("Inventory", textStyle = TextStyle(color = INK, fontSize = 20.sp), modifier = Modifier.weight(1f))
             InkButton("Back", onClick = onBack)
         }
         Spacer(modifier = Modifier.size(16.dp))
@@ -172,17 +172,17 @@ private fun StashInventoryScreen(meta: MetaState, catalog: Catalog, onMetaUpdate
         }
         message?.let {
             Spacer(modifier = Modifier.size(8.dp))
-            BasicText(it, style = TextStyle(color = DANGER, fontSize = 12.sp))
+            KText(it, textStyle = TextStyle(color = DANGER, fontSize = 12.sp))
         }
 
         Spacer(modifier = Modifier.size(16.dp))
         InkLabel("STASH")
         val counts = meta.stash.items.groupingBy { it }.eachCount()
         if (counts.isEmpty()) {
-            BasicText("Stash is empty.", style = TextStyle(color = INK_FAINT, fontSize = 13.sp))
+            KText("Stash is empty.", textStyle = TextStyle(color = INK_FAINT, fontSize = 13.sp))
         } else {
             counts.forEach { (itemId, count) ->
-                BasicText("${catalog.itemDef(itemId).name} x$count", style = TextStyle(color = INK, fontSize = 13.sp), modifier = Modifier.padding(bottom = 6.dp))
+                KText("${catalog.itemDef(itemId).name} x$count", textStyle = TextStyle(color = INK, fontSize = 13.sp), modifier = Modifier.padding(bottom = 6.dp))
             }
         }
     }
@@ -193,7 +193,7 @@ private fun StashInventoryScreen(meta: MetaState, catalog: Catalog, onMetaUpdate
 private fun EquipmentSlotRow(slot: Slot, equippedItem: ItemId?, catalog: Catalog, pool: List<ItemId>, onPick: (ItemId?) -> Unit) {
     val eligible = pool.distinct().filter { id -> catalog.itemDef(id).validSlots.let { it.isEmpty() || slot in it } }
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
-        BasicText(slot.name, style = TextStyle(color = INK, fontSize = 12.sp), modifier = Modifier.width(90.dp))
+        KText(slot.name, textStyle = TextStyle(color = INK, fontSize = 12.sp), modifier = Modifier.width(90.dp))
         InkSelect(
             selected = equippedItem,
             options = listOf<ItemId?>(null) + eligible,

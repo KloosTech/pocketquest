@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Scaffold
@@ -354,9 +354,9 @@ fun RunScreen(run: RunState, catalog: Catalog, pools: ContentPools, onRunUpdated
 @Composable
 private fun RestNodeScreen(onContinue: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(24.dp)) {
-        BasicText("Rest", style = TextStyle(color = INK, fontSize = 20.sp))
+        KText("Rest", textStyle = TextStyle(color = INK, fontSize = 20.sp))
         Spacer(modifier = Modifier.size(12.dp))
-        BasicText("The party makes camp and recovers.", style = TextStyle(color = INK_FAINT, fontSize = 14.sp))
+        KText("The party makes camp and recovers.", textStyle = TextStyle(color = INK_FAINT, fontSize = 14.sp))
         Spacer(modifier = Modifier.size(16.dp))
         InkButton("Continue", onClick = onContinue)
     }
@@ -365,9 +365,9 @@ private fun RestNodeScreen(onContinue: () -> Unit) {
 @Composable
 private fun RunEndScreen(outcome: RunOutcome, onContinue: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(24.dp)) {
-        BasicText(
+        KText(
             if (outcome == RunOutcome.Success) "Victory!" else "The party has fallen…",
-            style = TextStyle(color = INK, fontSize = 22.sp),
+            textStyle = TextStyle(color = INK, fontSize = 22.sp),
         )
         Spacer(modifier = Modifier.size(16.dp))
         InkButton("Continue", onClick = onContinue)
@@ -386,12 +386,12 @@ private fun CharacterCreationScreen(catalog: Catalog, onCreate: (String, Archety
     var archetype by remember { mutableStateOf(playable.firstOrNull()?.id) }
     var bonuses by remember { mutableStateOf(AbilityScores.ZERO) }
     Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(24.dp)) {
-        BasicText("Create a Champion", style = TextStyle(color = INK, fontSize = 20.sp))
+        KText("Create a Champion", textStyle = TextStyle(color = INK, fontSize = 20.sp))
         Spacer(modifier = Modifier.size(16.dp))
         de.jackbeback.pocketquest.ui.ink.InkTextField(name, { name = it }, modifier = Modifier.fillMaxWidth())
         Spacer(modifier = Modifier.size(12.dp))
         if (playable.isEmpty()) {
-            BasicText("No player-playable archetypes authored yet.", style = TextStyle(color = INK_FAINT, fontSize = 14.sp))
+            KText("No player-playable archetypes authored yet.", textStyle = TextStyle(color = INK_FAINT, fontSize = 14.sp))
             return@Column
         }
         Row {
@@ -408,7 +408,7 @@ private fun CharacterCreationScreen(catalog: Catalog, onCreate: (String, Archety
         if (chosenArchetype != null) {
             Spacer(modifier = Modifier.size(16.dp))
             val spent = bonuses.str + bonuses.dex + bonuses.con + bonuses.int + bonuses.wis + bonuses.cha
-            BasicText("Ability points: ${ABILITY_POINT_BUY_BUDGET - spent} / $ABILITY_POINT_BUY_BUDGET left", style = TextStyle(color = INK, fontSize = 14.sp))
+            KText("Ability points: ${ABILITY_POINT_BUY_BUDGET - spent} / $ABILITY_POINT_BUY_BUDGET left", textStyle = TextStyle(color = INK, fontSize = 14.sp))
             Spacer(modifier = Modifier.size(8.dp))
             AbilityPointBuyRow("Str", chosenArchetype.abilities.str, bonuses.str, spent) { bonuses = bonuses.copy(str = it) }
             AbilityPointBuyRow("Dex", chosenArchetype.abilities.dex, bonuses.dex, spent) { bonuses = bonuses.copy(dex = it) }
@@ -427,7 +427,7 @@ private fun CharacterCreationScreen(catalog: Catalog, onCreate: (String, Archety
 @Composable
 private fun AbilityPointBuyRow(label: String, base: Int, ownBonus: Int, totalSpent: Int, onBonusChange: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
-        BasicText("$label ${base + ownBonus}", style = TextStyle(color = INK, fontSize = 14.sp), modifier = Modifier.width(70.dp))
+        KText("$label ${base + ownBonus}", textStyle = TextStyle(color = INK, fontSize = 14.sp), modifier = Modifier.width(70.dp))
         InkStepper(
             value = ownBonus,
             min = 0,
@@ -443,16 +443,16 @@ private fun HubScreen(meta: MetaState, onOpenSettings: () -> Unit, onOpenInvento
     val max = maxPartySize(meta)
     Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(24.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            BasicText("Choose your party (up to $max)", style = TextStyle(color = INK, fontSize = 20.sp), modifier = Modifier.weight(1f))
+            KText("Choose your party (up to $max)", textStyle = TextStyle(color = INK, fontSize = 20.sp), modifier = Modifier.weight(1f))
             // docs/47-inventory-screen.md: same "☰" dropdown pattern as the in-run battle menu
             // (TurnOrderStrip, App.kt) — Settings' single button grew a second destination.
             var menuOpen by remember { mutableStateOf(false) }
             Box {
                 InkButton("☰", onClick = { menuOpen = true })
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(text = { BasicText("Inventory", style = TextStyle(color = INK, fontSize = 14.sp)) }, onClick = { menuOpen = false; onOpenInventory() })
-                    DropdownMenuItem(text = { BasicText("Guide", style = TextStyle(color = INK, fontSize = 14.sp)) }, onClick = { menuOpen = false; onOpenGuide() })
-                    DropdownMenuItem(text = { BasicText("Settings", style = TextStyle(color = INK, fontSize = 14.sp)) }, onClick = { menuOpen = false; onOpenSettings() })
+                    DropdownMenuItem(text = { KText("Inventory", textStyle = TextStyle(color = INK, fontSize = 14.sp)) }, onClick = { menuOpen = false; onOpenInventory() })
+                    DropdownMenuItem(text = { KText("Guide", textStyle = TextStyle(color = INK, fontSize = 14.sp)) }, onClick = { menuOpen = false; onOpenGuide() })
+                    DropdownMenuItem(text = { KText("Settings", textStyle = TextStyle(color = INK, fontSize = 14.sp)) }, onClick = { menuOpen = false; onOpenSettings() })
                 }
             }
         }
@@ -480,6 +480,6 @@ private fun HubScreen(meta: MetaState, onOpenSettings: () -> Unit, onOpenInvento
 @Composable
 internal fun CenteredMessage(text: String) {
     Box(modifier = Modifier.fillMaxSize().background(PAPER), contentAlignment = Alignment.Center) {
-        BasicText(text, style = TextStyle(color = INK_FAINT, fontSize = 14.sp))
+        KText(text, textStyle = TextStyle(color = INK_FAINT, fontSize = 14.sp))
     }
 }

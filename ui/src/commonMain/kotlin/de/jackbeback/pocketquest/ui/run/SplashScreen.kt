@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,9 +23,9 @@ import de.jackbeback.pocketquest.ui.ink.PAPER
 fun SplashScreen() {
     Box(modifier = Modifier.fillMaxSize().background(PAPER), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            BasicText("POCKETQUEST", style = TextStyle(color = INK, fontSize = 26.sp, fontWeight = FontWeight.Bold))
+            KText("POCKETQUEST", textStyle = TextStyle(color = INK, fontSize = 26.sp, fontWeight = FontWeight.Bold))
             Spacer(modifier = Modifier.size(12.dp))
-            BasicText("Loading…", style = TextStyle(color = INK_FAINT, fontSize = 14.sp))
+            KText("Loading…", textStyle = TextStyle(color = INK_FAINT, fontSize = 14.sp))
         }
     }
 }

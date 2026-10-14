@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,24 +63,24 @@ fun EncounterNodeScreen(
 
     if (skipCheck != null && !skipDeclined) {
         Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(24.dp)) {
-            BasicText("A way around?", style = TextStyle(color = INK, fontSize = 20.sp))
+            KText("A way around?", textStyle = TextStyle(color = INK, fontSize = 20.sp))
             Spacer(modifier = Modifier.size(8.dp))
-            BasicText("Succeed a check to avoid this fight entirely — no reward, but no risk either.", style = TextStyle(color = INK_FAINT, fontSize = 13.sp))
+            KText("Succeed a check to avoid this fight entirely — no reward, but no risk either.", textStyle = TextStyle(color = INK_FAINT, fontSize = 13.sp))
             Spacer(modifier = Modifier.size(16.dp))
             val outcome = lastOutcome
             if (outcome != null) {
-                BasicText(
+                KText(
                     if (outcome.success) "Success! The party slips past unseen." else "Failed — the fight is on.",
-                    style = TextStyle(color = INK, fontSize = 15.sp),
+                    textStyle = TextStyle(color = INK, fontSize = 15.sp),
                 )
-                BasicText("Rolled ${outcome.d20} + ${outcome.breakdown.total} vs DC ${outcome.dc}", style = TextStyle(color = INK_FAINT, fontSize = 12.sp))
+                KText("Rolled ${outcome.d20} + ${outcome.breakdown.total} vs DC ${outcome.dc}", textStyle = TextStyle(color = INK_FAINT, fontSize = 12.sp))
                 Spacer(modifier = Modifier.size(12.dp))
                 if (!outcome.success) InkButton("Continue to battle", onClick = { skipDeclined = true })
             } else {
                 run.party.forEach { member ->
                     val preview = previewEventCheck(run, skipCheck, member.memberId, catalog)
                     Row(modifier = Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        BasicText("${member.name} (+${preview.total})", style = TextStyle(color = INK, fontSize = 14.sp), modifier = Modifier.padding(end = 8.dp))
+                        KText("${member.name} (+${preview.total})", textStyle = TextStyle(color = INK, fontSize = 14.sp), modifier = Modifier.padding(end = 8.dp))
                         InkButton(
                             "Attempt",
                             onClick = {

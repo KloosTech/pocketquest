@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -128,7 +128,7 @@ fun OverworldScreen(run: RunState, map: OverworldMapDef, cat: Catalog, onMove: (
 
     Column(modifier = Modifier.fillMaxSize().background(PAPER)) {
         Row(modifier = Modifier.padding(start = 12.dp, top = 8.dp, end = 12.dp)) {
-            BasicText("Act ${run.act}", style = TextStyle(color = INK_FAINT, fontSize = 12.sp), modifier = Modifier.weight(1f))
+            KText("Act ${run.act}", textStyle = TextStyle(color = INK_FAINT, fontSize = 12.sp), modifier = Modifier.weight(1f))
             InkButton("Recenter", onClick = { camera = Offset((map.width * OVERWORLD_TILE_PX) / 2f, (map.height * OVERWORLD_TILE_PX) / 2f); zoom = 1f })
         }
         Box(modifier = Modifier.weight(1f).padding(12.dp)) {

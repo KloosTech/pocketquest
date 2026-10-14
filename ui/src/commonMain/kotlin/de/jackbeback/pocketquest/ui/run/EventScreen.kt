@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,9 +71,9 @@ fun EventNodeScreen(run: RunState, cat: Catalog, content: TriggerContent.Event, 
     }
 
     Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(24.dp)) {
-        BasicText(event.title, style = TextStyle(color = INK, fontSize = 20.sp))
+        KText(event.title, textStyle = TextStyle(color = INK, fontSize = 20.sp))
         Spacer(modifier = Modifier.size(8.dp))
-        BasicText(event.body, style = TextStyle(color = INK_FAINT, fontSize = 14.sp))
+        KText(event.body, textStyle = TextStyle(color = INK_FAINT, fontSize = 14.sp))
         Spacer(modifier = Modifier.size(16.dp))
 
         val result = resolution
@@ -94,7 +94,7 @@ fun EventNodeScreen(run: RunState, cat: Catalog, content: TriggerContent.Event, 
                     RollCard(overlay = overlay, world = world)
                     Spacer(modifier = Modifier.size(16.dp))
                 }
-                BasicText(result.text, style = TextStyle(color = INK, fontSize = 14.sp))
+                KText(result.text, textStyle = TextStyle(color = INK, fontSize = 14.sp))
                 Spacer(modifier = Modifier.size(16.dp))
                 InkButton("Continue", onClick = { onResolved(result.run) })
             }
@@ -106,10 +106,10 @@ fun EventNodeScreen(run: RunState, cat: Catalog, content: TriggerContent.Event, 
                 // but never said WHAT was being rolled until after the fact, buried in the roll
                 // card's own title — surfaced up front here, on both the roller-pick and DC steps.
                 val checkLabel = check.skill?.name ?: "${check.ability.name} Check"
-                BasicText(checkLabel, style = TextStyle(color = INK, fontSize = 16.sp))
+                KText(checkLabel, textStyle = TextStyle(color = INK, fontSize = 16.sp))
                 Spacer(modifier = Modifier.size(8.dp))
                 if (roller == null) {
-                    BasicText("Who attempts this?", style = TextStyle(color = INK, fontSize = 14.sp))
+                    KText("Who attempts this?", textStyle = TextStyle(color = INK, fontSize = 14.sp))
                     Spacer(modifier = Modifier.size(8.dp))
                     runAfterPick.party.forEach { member ->
                         val preview = previewEventCheck(runAfterPick, check, member.memberId, cat)
@@ -123,8 +123,8 @@ fun EventNodeScreen(run: RunState, cat: Catalog, content: TriggerContent.Event, 
                     InkButton("Cancel", onClick = { pendingChoice = null })
                 } else {
                     val preview = previewEventCheck(runAfterPick, check, roller, cat)
-                    BasicText("DIFFICULTY CLASS", style = TextStyle(color = INK_FAINT, fontSize = 10.sp))
-                    BasicText("${check.dc}", style = TextStyle(color = INK, fontSize = 22.sp))
+                    KText("DIFFICULTY CLASS", textStyle = TextStyle(color = INK_FAINT, fontSize = 10.sp))
+                    KText("${check.dc}", textStyle = TextStyle(color = INK, fontSize = 22.sp))
                     Spacer(modifier = Modifier.size(8.dp))
                     Row { preview.terms.forEach { ModifierChip(it) } }
                     Spacer(modifier = Modifier.size(16.dp))

@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -77,7 +77,7 @@ fun GuideScreen(catalog: Catalog, initialCategory: GuideCategory?, initialEntryI
 
     Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            BasicText("Guide", style = TextStyle(color = INK, fontSize = 20.sp), modifier = Modifier.weight(1f))
+            KText("Guide", textStyle = TextStyle(color = INK, fontSize = 20.sp), modifier = Modifier.weight(1f))
             InkButton("Close", onClick = onBack)
         }
         Spacer(modifier = Modifier.size(12.dp))
@@ -117,7 +117,7 @@ fun GuideScreen(catalog: Catalog, initialCategory: GuideCategory?, initialEntryI
 
             val entries = guideEntries(catalog, category, search, bestiaryFilter, rulesCategoryFilter)
             if (entries.isEmpty()) {
-                BasicText("Nothing here yet.", style = TextStyle(color = INK_FAINT, fontSize = 13.sp))
+                KText("Nothing here yet.", textStyle = TextStyle(color = INK_FAINT, fontSize = 13.sp))
             } else {
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
                     items(entries) { entry ->
@@ -131,7 +131,7 @@ fun GuideScreen(catalog: Catalog, initialCategory: GuideCategory?, initialEntryI
                                 .padding(bottom = 4.dp),
                         ) {
                             ActionIcon(icons[entry.id], modifier = Modifier.padding(end = 8.dp))
-                            BasicText(entry.label, style = TextStyle(color = INK, fontSize = 14.sp))
+                            KText(entry.label, textStyle = TextStyle(color = INK, fontSize = 14.sp))
                         }
                         Spacer(modifier = Modifier.size(4.dp))
                     }
@@ -201,7 +201,7 @@ private fun GuideChip(label: String, selected: Boolean, onToggle: () -> Unit) {
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onToggle)
             .padding(horizontal = 10.dp, vertical = 6.dp),
     ) {
-        BasicText((if (selected) "✓ " else "") + label, style = TextStyle(color = INK, fontSize = 12.sp))
+        KText((if (selected) "✓ " else "") + label, textStyle = TextStyle(color = INK, fontSize = 12.sp))
     }
 }
 
@@ -211,18 +211,18 @@ private fun StatusDetailsPanel(statusId: StatusId, icon: ImageBitmap?, catalog: 
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ActionIcon(icon, modifier = Modifier.padding(end = 8.dp))
-            BasicText(def.name, style = TextStyle(color = INK, fontSize = 16.sp))
+            KText(def.name, textStyle = TextStyle(color = INK, fontSize = 16.sp))
         }
         Spacer(modifier = Modifier.size(12.dp))
         val mechanics = describeStatus(def, catalog)
-        if (mechanics.isNotBlank()) BasicText(mechanics, style = TextStyle(color = INK, fontSize = 13.sp))
+        if (mechanics.isNotBlank()) KText(mechanics, textStyle = TextStyle(color = INK, fontSize = 13.sp))
         val modifiers = describeModifiers(def.modifiers)
-        if (modifiers.isNotBlank()) BasicText(modifiers, style = TextStyle(color = INK, fontSize = 13.sp), modifier = Modifier.padding(top = 8.dp))
+        if (modifiers.isNotBlank()) KText(modifiers, textStyle = TextStyle(color = INK, fontSize = 13.sp), modifier = Modifier.padding(top = 8.dp))
         val damageSteps = describeDamageSteps(def.damageSteps)
-        if (damageSteps.isNotBlank()) BasicText(damageSteps, style = TextStyle(color = INK, fontSize = 13.sp), modifier = Modifier.padding(top = 8.dp))
+        if (damageSteps.isNotBlank()) KText(damageSteps, textStyle = TextStyle(color = INK, fontSize = 13.sp), modifier = Modifier.padding(top = 8.dp))
         val healSteps = describeHealSteps(def.healSteps)
-        if (healSteps.isNotBlank()) BasicText(healSteps, style = TextStyle(color = INK, fontSize = 13.sp), modifier = Modifier.padding(top = 8.dp))
-        BasicText(describeStackPolicy(def.stackPolicy), style = TextStyle(color = INK_FAINT, fontSize = 12.sp), modifier = Modifier.padding(top = 8.dp))
+        if (healSteps.isNotBlank()) KText(healSteps, textStyle = TextStyle(color = INK, fontSize = 13.sp), modifier = Modifier.padding(top = 8.dp))
+        KText(describeStackPolicy(def.stackPolicy), textStyle = TextStyle(color = INK_FAINT, fontSize = 12.sp), modifier = Modifier.padding(top = 8.dp))
         Spacer(modifier = Modifier.size(12.dp))
         InkButton("Back", onClick = onBack)
     }
@@ -241,38 +241,38 @@ private fun ArchetypeDetailsPanel(archetypeId: ArchetypeId, icon: ImageBitmap?, 
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ActionIcon(icon, modifier = Modifier.padding(end = 8.dp))
-            BasicText(def.name, style = TextStyle(color = INK, fontSize = 16.sp))
+            KText(def.name, textStyle = TextStyle(color = INK, fontSize = 16.sp))
         }
         Spacer(modifier = Modifier.size(12.dp))
         if (def.description.isNotBlank()) {
-            BasicText(def.description, style = TextStyle(color = INK_FAINT, fontSize = 12.sp))
+            KText(def.description, textStyle = TextStyle(color = INK_FAINT, fontSize = 12.sp))
             Spacer(modifier = Modifier.size(8.dp))
         }
-        BasicText(
+        KText(
             "HP ${def.baseMaxHp} · AC ${def.baseAc} · Speed ${def.speedTiles} · AP ${def.baseMaxAp} · Mana ${def.baseMaxMana}",
-            style = TextStyle(color = INK, fontSize = 13.sp),
+            textStyle = TextStyle(color = INK, fontSize = 13.sp),
         )
         val a = def.abilities
-        BasicText(
+        KText(
             "STR ${a.str} · DEX ${a.dex} · CON ${a.con} · INT ${a.int} · WIS ${a.wis} · CHA ${a.cha}",
-            style = TextStyle(color = INK, fontSize = 13.sp),
+            textStyle = TextStyle(color = INK, fontSize = 13.sp),
             modifier = Modifier.padding(top = 4.dp),
         )
         val modifiers = describeModifiers(def.innateModifiers)
-        if (modifiers.isNotBlank()) BasicText(modifiers, style = TextStyle(color = INK, fontSize = 13.sp), modifier = Modifier.padding(top = 8.dp))
+        if (modifiers.isNotBlank()) KText(modifiers, textStyle = TextStyle(color = INK, fontSize = 13.sp), modifier = Modifier.padding(top = 8.dp))
         val damageSteps = describeDamageSteps(def.innateDamageSteps)
-        if (damageSteps.isNotBlank()) BasicText(damageSteps, style = TextStyle(color = INK, fontSize = 13.sp), modifier = Modifier.padding(top = 8.dp))
+        if (damageSteps.isNotBlank()) KText(damageSteps, textStyle = TextStyle(color = INK, fontSize = 13.sp), modifier = Modifier.padding(top = 8.dp))
         val healSteps = describeHealSteps(def.innateHealSteps)
-        if (healSteps.isNotBlank()) BasicText(healSteps, style = TextStyle(color = INK, fontSize = 13.sp), modifier = Modifier.padding(top = 8.dp))
+        if (healSteps.isNotBlank()) KText(healSteps, textStyle = TextStyle(color = INK, fontSize = 13.sp), modifier = Modifier.padding(top = 8.dp))
 
         if (def.actions.isNotEmpty()) {
             Spacer(modifier = Modifier.size(12.dp))
-            BasicText("ACTIONS", style = TextStyle(color = INK_FAINT, fontSize = 11.sp))
+            KText("ACTIONS", textStyle = TextStyle(color = INK_FAINT, fontSize = 11.sp))
             def.actions.forEach { actionId ->
                 val name = catalog.actions[actionId]?.name ?: actionId.raw
-                BasicText(
+                KText(
                     "▸ $name",
-                    style = TextStyle(color = INK, fontSize = 13.sp),
+                    textStyle = TextStyle(color = INK, fontSize = 13.sp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelectAction(actionId) }
@@ -291,29 +291,29 @@ private fun ItemDetailsPanel(itemId: ItemId, icon: ImageBitmap?, catalog: Catalo
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ActionIcon(icon, modifier = Modifier.padding(end = 8.dp))
-            BasicText(def.name, style = TextStyle(color = INK, fontSize = 16.sp))
+            KText(def.name, textStyle = TextStyle(color = INK, fontSize = 16.sp))
         }
         Spacer(modifier = Modifier.size(12.dp))
         if (def.description.isNotBlank()) {
-            BasicText(def.description, style = TextStyle(color = INK_FAINT, fontSize = 12.sp))
+            KText(def.description, textStyle = TextStyle(color = INK_FAINT, fontSize = 12.sp))
             Spacer(modifier = Modifier.size(8.dp))
         }
         val modifiers = describeModifiers(def.modifiers)
-        if (modifiers.isNotBlank()) BasicText(modifiers, style = TextStyle(color = INK, fontSize = 13.sp))
+        if (modifiers.isNotBlank()) KText(modifiers, textStyle = TextStyle(color = INK, fontSize = 13.sp))
         val damageSteps = describeDamageSteps(def.damageSteps)
-        if (damageSteps.isNotBlank()) BasicText(damageSteps, style = TextStyle(color = INK, fontSize = 13.sp), modifier = Modifier.padding(top = 8.dp))
+        if (damageSteps.isNotBlank()) KText(damageSteps, textStyle = TextStyle(color = INK, fontSize = 13.sp), modifier = Modifier.padding(top = 8.dp))
         val healSteps = describeHealSteps(def.healSteps)
-        if (healSteps.isNotBlank()) BasicText(healSteps, style = TextStyle(color = INK, fontSize = 13.sp), modifier = Modifier.padding(top = 8.dp))
-        BasicText(
+        if (healSteps.isNotBlank()) KText(healSteps, textStyle = TextStyle(color = INK, fontSize = 13.sp), modifier = Modifier.padding(top = 8.dp))
+        KText(
             if (def.validSlots.isEmpty()) "Unrestricted." else "Equips to: ${def.validSlots.joinToString(", ") { it.name }}.",
-            style = TextStyle(color = INK_FAINT, fontSize = 12.sp),
+            textStyle = TextStyle(color = INK_FAINT, fontSize = 12.sp),
             modifier = Modifier.padding(top = 8.dp),
         )
         if (def.useEffects.isNotEmpty()) {
-            BasicText("Use: ${describeRunEffects(def.useEffects)}", style = TextStyle(color = INK, fontSize = 13.sp), modifier = Modifier.padding(top = 8.dp))
+            KText("Use: ${describeRunEffects(def.useEffects)}", textStyle = TextStyle(color = INK, fontSize = 13.sp), modifier = Modifier.padding(top = 8.dp))
         }
         if (def.basePrice > 0) {
-            BasicText("Sells for ~${def.basePrice} gold.", style = TextStyle(color = INK_FAINT, fontSize = 12.sp), modifier = Modifier.padding(top = 8.dp))
+            KText("Sells for ~${def.basePrice} gold.", textStyle = TextStyle(color = INK_FAINT, fontSize = 12.sp), modifier = Modifier.padding(top = 8.dp))
         }
         Spacer(modifier = Modifier.size(12.dp))
         InkButton("Back", onClick = onBack)
@@ -324,11 +324,11 @@ private fun ItemDetailsPanel(itemId: ItemId, icon: ImageBitmap?, catalog: Catalo
 private fun GuidePageDetailsPanel(pageId: GuidePageId, catalog: Catalog, onBack: () -> Unit) {
     val def = catalog.guidePageDef(pageId)
     Column {
-        BasicText(def.title, style = TextStyle(color = INK, fontSize = 16.sp))
+        KText(def.title, textStyle = TextStyle(color = INK, fontSize = 16.sp))
         Spacer(modifier = Modifier.size(12.dp))
         def.body.split("\n\n").forEach { paragraph ->
             if (paragraph.isNotBlank()) {
-                BasicText(paragraph.trim(), style = TextStyle(color = INK, fontSize = 13.sp), modifier = Modifier.padding(bottom = 10.dp))
+                KText(paragraph.trim(), textStyle = TextStyle(color = INK, fontSize = 13.sp), modifier = Modifier.padding(bottom = 10.dp))
             }
         }
         InkButton("Back", onClick = onBack)

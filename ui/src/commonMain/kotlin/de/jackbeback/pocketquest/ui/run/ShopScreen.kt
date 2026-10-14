@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,13 +48,13 @@ fun ShopNodeScreen(run: RunState, cat: Catalog, content: TriggerContent.Shop, po
     var message by remember(run.partyPos) { mutableStateOf<String?>(null) }
 
     Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(24.dp)) {
-        BasicText("Shop", style = TextStyle(color = INK, fontSize = 20.sp))
-        BasicText("Gold: ${working.gold}", style = TextStyle(color = INK_FAINT, fontSize = 13.sp))
+        KText("Shop", textStyle = TextStyle(color = INK, fontSize = 20.sp))
+        KText("Gold: ${working.gold}", textStyle = TextStyle(color = INK_FAINT, fontSize = 13.sp))
         Spacer(modifier = Modifier.size(12.dp))
 
         offered.forEach { entry ->
             Row(modifier = Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                BasicText("${cat.itemDef(entry.item).name} — ${entry.price}g", modifier = Modifier.padding(end = 8.dp), style = TextStyle(color = INK, fontSize = 14.sp))
+                KText("${cat.itemDef(entry.item).name} — ${entry.price}g", modifier = Modifier.padding(end = 8.dp), textStyle = TextStyle(color = INK, fontSize = 14.sp))
                 InkButton(
                     "Buy",
                     onClick = {
@@ -68,10 +68,10 @@ fun ShopNodeScreen(run: RunState, cat: Catalog, content: TriggerContent.Shop, po
         }
 
         Spacer(modifier = Modifier.size(16.dp))
-        BasicText("Inventory", style = TextStyle(color = INK, fontSize = 16.sp))
+        KText("Inventory", textStyle = TextStyle(color = INK, fontSize = 16.sp))
         working.inventory.items.distinct().forEach { item ->
             Row(modifier = Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                BasicText(cat.itemDef(item).name, modifier = Modifier.padding(end = 8.dp), style = TextStyle(color = INK, fontSize = 14.sp))
+                KText(cat.itemDef(item).name, modifier = Modifier.padding(end = 8.dp), textStyle = TextStyle(color = INK, fontSize = 14.sp))
                 InkButton(
                     "Sell",
                     onClick = {
@@ -86,7 +86,7 @@ fun ShopNodeScreen(run: RunState, cat: Catalog, content: TriggerContent.Shop, po
 
         message?.let {
             Spacer(modifier = Modifier.size(8.dp))
-            BasicText(it, style = TextStyle(color = INK_FAINT, fontSize = 12.sp))
+            KText(it, textStyle = TextStyle(color = INK_FAINT, fontSize = 12.sp))
         }
 
         Spacer(modifier = Modifier.size(16.dp))

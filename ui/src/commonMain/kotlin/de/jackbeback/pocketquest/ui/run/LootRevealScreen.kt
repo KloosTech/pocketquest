@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -88,7 +88,7 @@ fun LootRevealScreen(run: RunState, catalog: Catalog, onRunUpdated: (RunState) -
     var spinningAt by remember { mutableStateOf<GridPos?>(null) }
 
     Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(24.dp)) {
-        BasicText("Loot", style = TextStyle(color = INK, fontSize = 20.sp))
+        KText("Loot", textStyle = TextStyle(color = INK, fontSize = 20.sp))
         Spacer(modifier = Modifier.size(16.dp))
         LazyColumn(modifier = Modifier.weight(1f)) {
             items(run.pendingLootReveal) { pending ->
@@ -148,9 +148,9 @@ private fun LootRow(
                 }
                 val name = pending.item?.let { catalog.items[it]?.name ?: it.raw } ?: "Nothing"
                 Column {
-                    BasicText(name, style = TextStyle(color = INK, fontSize = 15.sp))
+                    KText(name, textStyle = TextStyle(color = INK, fontSize = 15.sp))
                     if (pending.lost) {
-                        BasicText("Bag full — lost", style = TextStyle(color = INK_FAINT, fontSize = 12.sp))
+                        KText("Bag full — lost", textStyle = TextStyle(color = INK_FAINT, fontSize = 12.sp))
                     }
                 }
             }
@@ -161,8 +161,8 @@ private fun LootRow(
                         drawImage(closed, dstOffset = IntOffset.Zero, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()))
                     }
                 }
-                BasicText(catalog.loot[pending.loot]?.name?.ifBlank { pending.loot.raw } ?: pending.loot.raw, style = TextStyle(color = INK, fontSize = 15.sp))
-                BasicText(" — tap to open", style = TextStyle(color = INK_FAINT, fontSize = 12.sp))
+                KText(catalog.loot[pending.loot]?.name?.ifBlank { pending.loot.raw } ?: pending.loot.raw, textStyle = TextStyle(color = INK, fontSize = 15.sp))
+                KText(" — tap to open", textStyle = TextStyle(color = INK_FAINT, fontSize = 12.sp))
             }
         }
     }

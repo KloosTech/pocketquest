@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,19 +53,19 @@ fun UpgradeNodeScreen(run: RunState, cat: Catalog, onRunUpdated: (RunState) -> U
     var step by remember(run.partyPos) { mutableStateOf<UpgradeStep>(UpgradeStep.PickAction) }
 
     Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(24.dp)) {
-        BasicText("Upgrade an Action", style = TextStyle(color = INK, fontSize = 20.sp))
+        KText("Upgrade an Action", textStyle = TextStyle(color = INK, fontSize = 20.sp))
         Spacer(modifier = Modifier.size(12.dp))
 
         when (val current = step) {
             UpgradeStep.PickAction -> {
                 working.party.forEach { member ->
-                    BasicText(member.name, style = TextStyle(color = INK, fontSize = 16.sp), modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+                    KText(member.name, textStyle = TextStyle(color = INK, fontSize = 16.sp), modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
                     // "move" is the engine's own Path-targeted pseudo-action (App.kt's own
                     // TargetMode.Path check) — upgrading movement isn't a meaningful choice here.
                     val actionIds = cat.archetype(member.archetype).actions.filter { cat.actionDef(it).targeting.mode != TargetMode.Path }
                     actionIds.forEach { actionId ->
                         Row(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            BasicText(cat.actionDef(actionId).name, style = TextStyle(color = INK, fontSize = 14.sp), modifier = Modifier.weight(1f))
+                            KText(cat.actionDef(actionId).name, textStyle = TextStyle(color = INK, fontSize = 14.sp), modifier = Modifier.weight(1f))
                             InkButton(
                                 "Upgrade",
                                 onClick = {
@@ -79,19 +79,19 @@ fun UpgradeNodeScreen(run: RunState, cat: Catalog, onRunUpdated: (RunState) -> U
                 }
             }
             is UpgradeStep.PickUpgrade -> {
-                BasicText(
+                KText(
                     "Choose an upgrade for ${cat.actionDef(current.picked.actionId).name}",
-                    style = TextStyle(color = INK, fontSize = 14.sp),
+                    textStyle = TextStyle(color = INK, fontSize = 14.sp),
                 )
                 Spacer(modifier = Modifier.size(12.dp))
                 if (current.options.isEmpty()) {
-                    BasicText("No upgrades available for this action right now.", style = TextStyle(color = INK_FAINT, fontSize = 13.sp))
+                    KText("No upgrades available for this action right now.", textStyle = TextStyle(color = INK_FAINT, fontSize = 13.sp))
                 }
                 current.options.forEach { option ->
                     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-                        BasicText(option.name, style = TextStyle(color = INK, fontSize = 15.sp))
+                        KText(option.name, textStyle = TextStyle(color = INK, fontSize = 15.sp))
                         if (option.description.isNotBlank()) {
-                            BasicText(option.description, style = TextStyle(color = INK_FAINT, fontSize = 12.sp), modifier = Modifier.padding(top = 2.dp))
+                            KText(option.description, textStyle = TextStyle(color = INK_FAINT, fontSize = 12.sp), modifier = Modifier.padding(top = 2.dp))
                         }
                         InkButton(
                             "Choose",

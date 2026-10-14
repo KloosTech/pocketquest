@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,10 +41,10 @@ fun SettingsScreen(
     onEndCampaign: (() -> Unit)? = null,
 ) {
     Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(24.dp)) {
-        BasicText("Settings", style = TextStyle(color = INK, fontSize = 20.sp))
+        KText("Settings", textStyle = TextStyle(color = INK, fontSize = 20.sp))
         Spacer(modifier = Modifier.size(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText("Animation speed", style = TextStyle(color = INK, fontSize = 14.sp), modifier = Modifier.padding(end = 12.dp))
+            KText("Animation speed", textStyle = TextStyle(color = INK, fontSize = 14.sp), modifier = Modifier.padding(end = 12.dp))
             InkSelect(
                 selected = settings.animationSpeed,
                 options = ANIMATION_SPEED_OPTIONS,
@@ -53,7 +53,7 @@ fun SettingsScreen(
             )
         }
         Spacer(modifier = Modifier.size(4.dp))
-        BasicText("Global — scales every animation's duration (walk, pulse, telegraph, dice tumble, projectile, etc). 1x is the original pacing.", style = TextStyle(color = INK_FAINT, fontSize = 12.sp))
+        KText("Global — scales every animation's duration (walk, pulse, telegraph, dice tumble, projectile, etc). 1x is the original pacing.", textStyle = TextStyle(color = INK_FAINT, fontSize = 12.sp))
         Spacer(modifier = Modifier.size(20.dp))
         SettingsToggleRow(
             label = "Attack roll animation",
@@ -67,14 +67,14 @@ fun SettingsScreen(
             onToggle = { onSettingsChanged(settings.copy(saveRollAnimationEnabled = it)) },
         )
         Spacer(modifier = Modifier.size(4.dp))
-        BasicText("Off skips the dice-tumble display to speed up the turn loop — the roll itself and its result are unaffected.", style = TextStyle(color = INK_FAINT, fontSize = 12.sp))
+        KText("Off skips the dice-tumble display to speed up the turn loop — the roll itself and its result are unaffected.", textStyle = TextStyle(color = INK_FAINT, fontSize = 12.sp))
         Spacer(modifier = Modifier.size(20.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText("Enemy AI turn timeout (seconds)", style = TextStyle(color = INK, fontSize = 14.sp), modifier = Modifier.padding(end = 12.dp))
+            KText("Enemy AI turn timeout (seconds)", textStyle = TextStyle(color = INK, fontSize = 14.sp), modifier = Modifier.padding(end = 12.dp))
             InkStepper(settings.aiTurnTimeoutSeconds, min = 1, onValueChange = { onSettingsChanged(settings.copy(aiTurnTimeoutSeconds = it)) })
         }
         Spacer(modifier = Modifier.size(4.dp))
-        BasicText("Failsafe only — force-ends an enemy's turn if it hasn't acted within this long, so a stuck turn can't leave the game unplayable.", style = TextStyle(color = INK_FAINT, fontSize = 12.sp))
+        KText("Failsafe only — force-ends an enemy's turn if it hasn't acted within this long, so a stuck turn can't leave the game unplayable.", textStyle = TextStyle(color = INK_FAINT, fontSize = 12.sp))
         Spacer(modifier = Modifier.size(16.dp))
         InkButton("Back", onClick = onBack)
         if (onEndCampaign != null) {
@@ -87,7 +87,7 @@ fun SettingsScreen(
 @Composable
 private fun SettingsToggleRow(label: String, enabled: Boolean, onToggle: (Boolean) -> Unit) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        BasicText(label, style = TextStyle(color = INK, fontSize = 14.sp), modifier = Modifier.padding(end = 12.dp))
+        KText(label, textStyle = TextStyle(color = INK, fontSize = 14.sp), modifier = Modifier.padding(end = 12.dp))
         InkButton(if (enabled) "On" else "Off", emphasized = enabled, onClick = { onToggle(!enabled) })
     }
 }
