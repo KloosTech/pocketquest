@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -151,6 +151,6 @@ private fun ReelSymbolRow(symbol: ReelSymbol, catalog: Catalog, itemIcons: Map<I
             }
         }
         val label = symbol.item?.let { catalog.items[it]?.name ?: it.raw } ?: "Nothing"
-        BasicText(label, style = TextStyle(color = if (symbol.item == null) INK_FAINT else INK, fontSize = 13.sp))
+        KText(label, textStyle = TextStyle(color = if (symbol.item == null) INK_FAINT else INK, fontSize = 13.sp))
     }
 }

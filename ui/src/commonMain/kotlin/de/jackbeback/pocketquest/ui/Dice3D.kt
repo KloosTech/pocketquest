@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -304,8 +304,8 @@ fun ModifierChip(term: RollTerm) {
         modifier = Modifier.padding(end = 6.dp).border(1.dp, INK_FAINT).padding(horizontal = 8.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        BasicText(term.chipText(), style = TextStyle(color = if (term.flat >= 0) OK else DANGER, fontSize = 14.sp))
-        BasicText(term.label, style = TextStyle(color = INK_FAINT, fontSize = 9.sp))
+        KText(term.chipText(), textStyle = TextStyle(color = if (term.flat >= 0) OK else DANGER, fontSize = 14.sp))
+        KText(term.label, textStyle = TextStyle(color = INK_FAINT, fontSize = 9.sp))
     }
 }
 
@@ -338,16 +338,16 @@ fun RollCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 RollPortrait(attackerId, sprites, colors)
                 Spacer(Modifier.size(6.dp))
-                BasicText(if (overlay.title == "Attack Roll") "Attacks" else "vs", style = TextStyle(color = INK_FAINT, fontSize = 11.sp))
+                KText(if (overlay.title == "Attack Roll") "Attacks" else "vs", textStyle = TextStyle(color = INK_FAINT, fontSize = 11.sp))
                 Spacer(Modifier.size(6.dp))
                 RollPortrait(defenderId, sprites, colors)
             }
             Spacer(Modifier.size(10.dp))
         }
-        BasicText(overlay.title, style = TextStyle(color = INK, fontSize = 15.sp))
+        KText(overlay.title, textStyle = TextStyle(color = INK, fontSize = 15.sp))
         Spacer(Modifier.size(8.dp))
-        BasicText("DIFFICULTY CLASS", style = TextStyle(color = INK_FAINT, fontSize = 10.sp))
-        BasicText("${overlay.target}", style = TextStyle(color = INK, fontSize = 22.sp))
+        KText("DIFFICULTY CLASS", textStyle = TextStyle(color = INK_FAINT, fontSize = 10.sp))
+        KText("${overlay.target}", textStyle = TextStyle(color = INK, fontSize = 22.sp))
         Spacer(Modifier.size(10.dp))
         if (overlay.otherResult != null) {
             // The discarded (dimmed) die is always overlay.otherResult and the counted (solid) one

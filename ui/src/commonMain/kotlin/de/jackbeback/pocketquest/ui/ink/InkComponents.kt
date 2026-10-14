@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -86,7 +86,7 @@ private fun <T> InkSelectCustomRows(
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { open = !open }
                 .padding(horizontal = 8.dp, vertical = 6.dp),
         ) {
-            BasicText(label(selected), style = TextStyle(color = INK, fontSize = 13.sp))
+            KText(label(selected), textStyle = TextStyle(color = INK, fontSize = 13.sp))
         }
         if (open) {
             Column(
@@ -112,7 +112,7 @@ private fun <T> InkSelectCustomRows(
                             }
                             .padding(horizontal = 8.dp, vertical = 6.dp),
                     ) {
-                        if (itemContent != null) itemContent(option) else BasicText(label(option), style = TextStyle(color = INK, fontSize = 13.sp))
+                        if (itemContent != null) itemContent(option) else KText(label(option), textStyle = TextStyle(color = INK, fontSize = 13.sp))
                     }
                 }
             }
@@ -139,7 +139,7 @@ fun InkStepper(value: Int, onValueChange: (Int) -> Unit, min: Int = 0, modifier:
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         InkButton("-", onClick = { if (value > min) onValueChange(value - 1) })
         Box(modifier = Modifier.size(32.dp, 24.dp), contentAlignment = Alignment.Center) {
-            BasicText("$value", style = TextStyle(color = INK, fontSize = 13.sp))
+            KText("$value", textStyle = TextStyle(color = INK, fontSize = 13.sp))
         }
         InkButton("+", onClick = { onValueChange(value + 1) })
     }
