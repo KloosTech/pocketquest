@@ -403,3 +403,15 @@ private fun DiceField(value: DiceSpec, onChange: (DiceSpec) -> Unit) {
         InkTextField(mod, onValueChange = { mod = it; it.toIntOrNull()?.let { n -> onChange(value.copy(modifier = n)) } }, modifier = Modifier.width(36.dp))
     }
 }
+
+/**
+ * docs/64: the graph editor's inspector edits ONE effect (the selected node) with the same row the list editor
+ * uses, so every field editor exists once. [onRemove] deletes the node there.
+ */
+@Composable
+fun EffectTemplateRowEditor(value: EffectTemplate, catalog: Catalog, onChange: (EffectTemplate) -> Unit, onRemove: () -> Unit, gateIds: List<GateId> = emptyList()) =
+    EffectRow(value, catalog, gateIds, onChange, onRemove)
+
+/** docs/64: one fresh default effect per kind, in the form editor's own order, for the graph's "add node" menu. */
+fun defaultEffectTemplates(catalog: Catalog, gateIds: List<GateId> = emptyList()): List<EffectTemplate> =
+    EffectKind.entries.map { defaultFor(it, catalog, gateIds) }

@@ -63,17 +63,19 @@ private fun portLabel(port: String) = when (port) {
     else -> port
 }
 
+/** Ports of a node: start has only `out`; an effect has `in` plus its outputs. Every port takes one wire (chains and forks, no merges — docs/64). */
+internal fun portsOf(template: EffectTemplate?): List<PortSpec> = buildList {
+    if (template == null) add(PortSpec.output(PORT_OUT, portLabel(PORT_OUT), FLOW, PortCapacity.One))
+    else {
+        add(PortSpec.input(PORT_IN, "", FLOW))
+        outputPorts(template).forEach { add(PortSpec.output(it, portLabel(it), FLOW, PortCapacity.One)) }
+    }
+}
+
 /** Positions come from [GraphLayout]; node `data` carries the [FxNode] so the renderer needs no side table. */
 internal fun EffectGraph.toKompound(): Graph {
     val nodes = nodes.map { n ->
-        val ports = buildList {
-            if (n.isStart) add(PortSpec.output(PORT_OUT, portLabel(PORT_OUT), FLOW, PortCapacity.One))
-            else {
-                add(PortSpec.input(PORT_IN, "", FLOW))
-                outputPorts(n.template!!).forEach { add(PortSpec.output(it, portLabel(it), FLOW, PortCapacity.One)) }
-            }
-        }
-        GraphNode(NodeId(n.id), if (n.isStart) "start" else "effect", Offset.Zero, ports, data = n)
+        GraphNode(NodeId(n.id), if (n.isStart) "start" else "effect", Offset.Zero, portsOf(n.template), data = n)
     }
     val edges = edges.map { Edge(EdgeId(it.id), PortRef(NodeId(it.from.node), PortId(it.from.port)), PortRef(NodeId(it.to), PortId(PORT_IN))) }
     val unplaced = Graph.of(nodes, edges)
@@ -87,10 +89,10 @@ internal fun EffectGraph.toKompound(): Graph {
     return Graph.of(unplaced.nodes.values.map { it.copy(position = layout[it.id] ?: it.position) }, edges)
 }
 
-private fun EffectTemplate.title(): String = this::class.simpleName.orEmpty().replace(Regex("([a-z])([A-Z])"), "$1 $2")
+internal fun EffectTemplate.title(): String = this::class.simpleName.orEmpty().replace(Regex("([a-z])([A-Z])"), "$1 $2")
 
 /** Header colour by what the effect does, from the ink palette. */
-private fun EffectTemplate.accent(): Color = when (this) {
+internal fun EffectTemplate.accent(): Color = when (this) {
     is EffectTemplate.DealDamage, is EffectTemplate.RollAttack, is EffectTemplate.DestroyEntity -> DANGER
     is EffectTemplate.Heal, is EffectTemplate.RemoveStatus -> OK
     is EffectTemplate.ApplyStatus -> Color(0xFF6A1B9A)
@@ -105,7 +107,7 @@ private fun EffectTemplate.accent(): Color = when (this) {
  * `describeEffects` throws on a dangling reference (e.g. an `ApplyStatus` whose status was deleted or is
  * mid-edit). A node must show that problem, not take the whole editor down with it.
  */
-private fun describe(template: EffectTemplate, catalog: Catalog): String =
+internal fun describe(template: EffectTemplate, catalog: Catalog): String =
     try {
         describeEffects(listOf(template), catalog).ifBlank { "(no description)" }
     } catch (e: IllegalStateException) {
@@ -120,26 +122,30 @@ fun EffectGraphView(effects: List<EffectTemplate>, catalog: Catalog, owner: Stri
     key(graph) {
         val state = rememberKGraphState(graph)
         KNodeGraph(state, modifier = modifier.fillMaxWidth().height(420.dp), fitOnFirstLayout = true, readOnly = true) { node ->
-            val fxNode = node.data as FxNode
-            val template = fxNode.template
-            if (template == null) {
-                KNode(node, title = owner.substringAfter(':'), width = 160.dp, headerStyle = Style { background(INK); contentColor(PAPER) }) {
-                    Output(PORT_OUT)
-                }
-            } else {
-                KNode(node, title = template.title(), width = 230.dp, headerStyle = Style { background(template.accent()); contentColor(PAPER) }) {
-                    Input(PORT_IN)
-                    Content { KText(describe(template, catalog), maxLines = 3) }
-                    outputPorts(template).forEach { Output(it) }
-                }
-            }
+            EffectGraphNode(node, catalog, owner)
+        }
+    }
+}
+
+/** One node: the start marker or an effect with its header colour, summary and ports. Shared by the read-only view and the editor. */
+@Composable
+internal fun EffectGraphNode(node: GraphNode, catalog: Catalog, owner: String) {
+    val template = (node.data as FxNode).template
+    if (template == null) {
+        KNode(node, title = owner.substringAfter(':'), width = 160.dp, headerStyle = Style { background(INK); contentColor(PAPER) }) {
+            Output(PORT_OUT)
+        }
+    } else {
+        KNode(node, title = template.title(), width = 230.dp, headerStyle = Style { background(template.accent()); contentColor(PAPER) }) {
+            Input(PORT_IN)
+            Content { KText(describe(template, catalog), maxLines = 3) }
+            outputPorts(template).forEach { Output(it) }
         }
     }
 }
 
 /**
- * The effects editor with a Form/Graph switch: Form is the existing editor (the only way to edit until phase 3b),
- * Graph is the read-only flow view. The choice is remembered per [owner].
+ * The effects editor with a Form/Graph switch: Form is the existing editor, Graph the flow view (editable when [onChange] is given). The choice is remembered per [owner].
  */
 @Composable
 fun EffectsEditorWithGraph(
@@ -147,6 +153,8 @@ fun EffectsEditorWithGraph(
     catalog: Catalog,
     owner: String,
     modifier: Modifier = Modifier,
+    /** Writes an edited list back. `null` keeps the graph read-only (the Form stays the only way to edit). */
+    onChange: ((List<EffectTemplate>) -> Unit)? = null,
     form: @Composable () -> Unit,
 ) {
     var showGraph by rememberSaveable(owner) { mutableStateOf(false) }
@@ -156,8 +164,11 @@ fun EffectsEditorWithGraph(
             InkButton("Graph", emphasized = showGraph, onClick = { showGraph = true })
         }
         if (showGraph) {
-            EffectGraphView(effects, catalog, owner, Modifier.padding(top = 4.dp))
-            KText("Read-only for now — edit in Form.")
+            if (onChange != null) EffectGraphEditor(effects, catalog, owner, onChange, Modifier.padding(top = 4.dp))
+            else {
+                EffectGraphView(effects, catalog, owner, Modifier.padding(top = 4.dp))
+                KText("Read-only — edit in Form.")
+            }
         } else form()
     }
 }

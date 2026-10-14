@@ -1,6 +1,6 @@
 # 64 — Kompound adoption and graph authoring
 
-Status: **phases 0-2 done** (toolchain, theme + `Ink*` facades, codec); phase 3 (graph tab) next. Supersedes the earlier designer-only
+Status: **phases 0-2 done** (toolchain, theme + `Ink*` facades, codec); **3a/3b done** (read-only view, editable graph in the Action panel behind a Form/Graph switch); 3c (pipeline lane view), status/hazard panels and phase 4 next. Supersedes the earlier designer-only
 version of this doc (file renamed from `64-graph-authoring.md`).
 
 [Kompound](https://github.com/KloosTech/Kompound) (the owner's own KMP UI
@@ -253,7 +253,7 @@ plugin supplies the opt-in; apply it in every module that calls Kompound
    current look (live render, not reasoning from code).
 2. **Codec, no UI. (done)** `designer/.../graph/EffectGraph.kt`, 22 tests in `EffectGraphCodecTest` incl. a round trip of every effect list in `content/catalog.json` (actions, status hooks, hazard hooks, map triggers) and a reflection guard that fails if a new `EffectTemplate` subtype or a new nested-effects field appears without codec support. `project`/`compile` in the `:designer` source set, plus
    catalog-wide round-trip test, deterministic ids, validation errors.
-3. **Graph tab.** (a) read-only tab beside the form editor in `ActionPanel`,
+3. **Graph tab. (a, b done)** (a) read-only tab beside the form editor in `ActionPanel`,
    `StatusPanel`, `HazardPanel`; (b) editing with `GraphCommand` undo, compile
    on every change, validation on nodes, preview decoration (needs `EffectCause`
    path); (c) pipeline lane view.
@@ -287,3 +287,26 @@ plugin supplies the opt-in; apply it in every module that calls Kompound
 3. Publish plan for Kompound: which version contains graph + templates and
    goes to Central?
 4. iOS: is the iOS target in scope for phase 1 verification, or compile-only?
+
+
+## Phase 3b notes (editing, as built)
+
+- **Write-back rule:** every graph change is compiled; only a valid result is written to the owner
+  (`EffectGraphSync`). An invalid graph (an unconnected node, a removed wire) is shown under the canvas with the
+  offending nodes flagged `Failed`, never written, never repaired. Undo/redo are written back too.
+- **Echo guard:** the parent passes our own output back down as `effects`; `externalChange` ignores it so the
+  user's layout, selection and undo history survive. A real outside change (Form tab, other action) reloads.
+- **Fields are edited in an inspector** under the canvas (the form editor's own row, via the public
+  `EffectTemplateRowEditor`), not inside nodes: a RollAttack row has eight fields and does not fit a 230 dp node.
+- **Delete:** the inspector's Remove deletes the effect with its nested chains and bridges the neighbours
+  (`deleteEffectNode`), like the form's Remove. The Delete *key* on the canvas is Kompound's plain
+  `removeSelection` and does NOT bridge: the tail becomes an orphan and is reported. Known footgun; fix by
+  intercepting delete in the canvas if it bites.
+- **Change kind** (RollSave -> DealDamage) drops the chains hanging off ports that no longer exist.
+- Port capacity One + `ConnectionPolicy(allowCycles = false)` means fan-in, fan-out and cycles cannot be drawn;
+  a new wire into an occupied port replaces the old one, and the displaced node shows up as unconnected.
+- **Not done:** status/hazard/trigger panels still use the form only; node positions are not persisted
+  (`graph-layout.json` sidecar); copy/paste and multi-select edits are Kompound's defaults, untested here.
+- **Verification:** unit tests on a bare `KGraphState` (ops, sync) plus Compose UI tests that click a node,
+  see the inspector, press Remove and observe the written-back list. Not hand-driven in the real designer
+  window (synthetic clicks are blocked by macOS accessibility permissions in this environment).
