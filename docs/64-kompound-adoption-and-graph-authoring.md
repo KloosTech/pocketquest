@@ -1,6 +1,6 @@
 # 64 — Kompound adoption and graph authoring
 
-Status: **phases 0-2 done** (toolchain, theme + `Ink*` facades, codec); **3a-3c done** (read-only view, editable graph behind a Form/Graph switch on actions, status hooks, hazard hooks and map triggers, saved layout, damage-pipeline lane view); phase 4 (screen-by-screen migration) next. Supersedes the earlier designer-only
+Status: **phases 0-2 done** (toolchain, theme + `Ink*` facades, codec); **3a-3c done, phase 4 largely done** (read-only view, editable graph behind a Form/Graph switch on actions, status hooks, hazard hooks and map triggers, saved layout, damage-pipeline lane view); phase 4 (screen-by-screen migration) next. Supersedes the earlier designer-only
 version of this doc (file renamed from `64-graph-authoring.md`).
 
 [Kompound](https://github.com/KloosTech/Kompound) (the owner's own KMP UI
@@ -344,3 +344,35 @@ plugin supplies the opt-in; apply it in every module that calls Kompound
 - **Rule for each screen:** one screen per commit, screenshot before and after (live render), keep gameplay behaviour
   identical (hit flash colours, 64 px targets), delete a facade only when its last caller is gone. The battle screen and the
   action sheet (docs/15, docs/25) need a device pass, not only desktop.
+
+## Phase 4 outcome (2026-10-14)
+
+Done, all on Kompound components and verified by a live render where it is visual:
+
+- **Text:** every `BasicText(text, style = TextStyle(..))` in `:ui` and `:designer` (236 calls, 40 files) is now
+  `KText(text, textStyle = TextStyle(..))`; colours and sizes are unchanged because the ink type scale is set in
+  `InkKompoundTheme` without line heights.
+- **Tabs:** `KTabRow(scrollable = true)` for the 22 designer tabs.
+- **Toggles:** five identical hand-built chip boxes -> `InkToggleChip` (`KChip`), the ☐/☑ glyph row -> `InkCheckbox`
+  (`KCheckbox`), the Settings On/Off button -> `InkSwitch` (`KSwitch`).
+- **List + editor shell:** `CatalogListDetailPanel` (used by 15 designer panels) is now `KSplitPane` + `KListItem`: draggable
+  divider (starts at 220 dp and tracks the window until the user drags it), dense rows, selected row highlighted.
+- **Graph surfaces, step editor, pipeline:** written on `K*` from the start.
+
+Deliberately NOT migrated, with the reason:
+
+- **Cursor-following hover popups** on the map canvases (`MapCanvas`, `OverworldMapPanel`): `KTooltip` anchors to a component,
+  not a pointer position. Kept as `Popup`.
+- **The board** (`BoardRendering`, `Director`, `AnimationPlayer`): one `Canvas` by design (AGENTS.md).
+- **Battle HUD (`CombatHud`, `App.kt`) and the action sheet** (`KBottomSheet` candidate, docs/25): gameplay-critical, tuned for
+  portrait phones; they need a device pass, not a desktop screenshot. Their `BasicText` -> `KText` rewrite is applied in the
+  working tree.
+- **`InkSelect` rows with thumbnails, `InkStepper`:** Kompound gaps (see top of `InkComponents.kt`): a per-row slot on
+  `KDropdown`, and a stepper component.
+- **Run screens' lists (Inventory, Shop) -> `KListItem`/`KDataTable`:** not done; they are laid out around artwork icons and
+  prices and would be reflowed. Worth doing together with a device pass.
+- **No hand-built dialogs existed** (the three `Dialog(` hits were Swing file choosers).
+
+Commit hygiene: roughly 30 files carry both this migration and unrelated uncommitted work in the same working tree; the
+migration was committed only for files where it was the sole difference from HEAD (see `git log`). The rest is applied but
+uncommitted: commit them together with their other changes.

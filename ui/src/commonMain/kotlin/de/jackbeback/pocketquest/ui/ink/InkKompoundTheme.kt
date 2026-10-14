@@ -2,6 +2,7 @@ package de.jackbeback.pocketquest.ui.ink
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.style.contentPadding
+import androidx.compose.foundation.style.selected
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
@@ -95,13 +96,20 @@ fun InkKompoundTheme(density: KDensity = KDensity.Comfortable, content: @Composa
  * register is a dense 28-32 dp square-cornered one, so the designer's long forms keep their rhythm.
  * If these grow past a handful of properties, upstream a "dense" preset to Kompound instead.
  */
-internal object InkKStyles {
+object InkKStyles {
     /** [flash], when set, replaces the container colour (a caller-driven transient state, see `InkButton`). */
     fun button(flash: androidx.compose.ui.graphics.Color? = null): androidx.compose.foundation.style.Style = androidx.compose.foundation.style.Style {
         shape(RoundedCornerShape(2.dp))
         minHeight(30.dp)
         contentPadding(horizontal = 12.dp, vertical = 4.dp)
         if (flash != null) background(flash)
+    }
+    /** A dense list row (Kompound's default is 48-56 dp tall, which makes a 20-entry editor sidebar scroll for no reason). */
+    val listRow: androidx.compose.foundation.style.Style = androidx.compose.foundation.style.Style {
+        minHeight(30.dp)
+        contentPadding(horizontal = 8.dp, vertical = 4.dp)
+        // Sidebars are PAPER_SHEET; Kompound's selected colour is the same sheet tone there, so the selection must be the lighter paper.
+        selected { background(PAPER) }
     }
     val field: androidx.compose.foundation.style.Style = androidx.compose.foundation.style.Style {
         shape(RoundedCornerShape(1.dp))
