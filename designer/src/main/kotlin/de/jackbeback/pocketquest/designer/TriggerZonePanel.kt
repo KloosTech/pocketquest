@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -73,7 +73,7 @@ fun TriggerZonePanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modif
                             .background(if (def.id == selectedId) PAPER else PAPER_SHEET)
                             .padding(8.dp),
                     ) {
-                        BasicText("${def.name.ifBlank { def.id.raw }} [${def.content.nodeType.name}]", style = TextStyle(color = INK, fontSize = 13.sp))
+                        KText("${def.name.ifBlank { def.id.raw }} [${def.content.nodeType.name}]", textStyle = TextStyle(color = INK, fontSize = 13.sp))
                     }
                 }
             }
@@ -94,7 +94,7 @@ fun TriggerZonePanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modif
         val zone = selectedId?.let { catalog.triggerZones[it] }
         if (zone == null) {
             Box(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                BasicText("No trigger zone selected.", style = TextStyle(color = INK_FAINT, fontSize = 13.sp))
+                KText("No trigger zone selected.", textStyle = TextStyle(color = INK_FAINT, fontSize = 13.sp))
             }
             return
         }
@@ -158,10 +158,10 @@ private fun TriggerContentEditor(catalog: Catalog, zone: TriggerZoneDef, onChang
             )
 
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
-                BasicText(if (content.skipCheck != null) "☑" else "☐", style = TextStyle(color = INK, fontSize = 14.sp), modifier = Modifier.padding(end = 4.dp))
-                BasicText(
+                KText(if (content.skipCheck != null) "☑" else "☐", textStyle = TextStyle(color = INK, fontSize = 14.sp), modifier = Modifier.padding(end = 4.dp))
+                KText(
                     "Skip check (party can avoid this fight entirely on success — no reward)",
-                    style = TextStyle(color = INK, fontSize = 12.sp),
+                    textStyle = TextStyle(color = INK, fontSize = 12.sp),
                     modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                         onChange(zone.copy(content = content.copy(skipCheck = if (content.skipCheck != null) null else EventCheck(Ability.Str, 10))))
                     },

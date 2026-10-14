@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -98,7 +98,7 @@ fun PropPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modifier: Mo
                         val meta = remember(prop.id) { AssetManifest.prop(prop.id.raw) }
                         val bmp = meta?.let { remember(it.file) { SpriteLoader.load(PROPS_DIR + it.file) } }
                         if (bmp != null) PropThumbnail(bmp, modifier = Modifier.padding(end = 6.dp))
-                        BasicText(prop.name.ifBlank { prop.id.raw }, style = TextStyle(color = INK, fontSize = 13.sp))
+                        KText(prop.name.ifBlank { prop.id.raw }, textStyle = TextStyle(color = INK, fontSize = 13.sp))
                     }
                 }
             }
@@ -109,7 +109,7 @@ fun PropPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modifier: Mo
             PropEditor(prop = prop, onChange = { updated -> updateProp(prop.id) { updated } })
         } else {
             Box(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                BasicText("No prop selected — place a sprite in the Map editor's Prop tool, or import one there, to see it here.", style = TextStyle(color = INK_FAINT, fontSize = 13.sp))
+                KText("No prop selected — place a sprite in the Map editor's Prop tool, or import one there, to see it here.", textStyle = TextStyle(color = INK_FAINT, fontSize = 13.sp))
             }
         }
     }
@@ -166,7 +166,7 @@ private fun PropEditor(prop: PropDef, onChange: (PropDef) -> Unit) {
                 InkTextField(prop.name, onValueChange = { onChange(prop.copy(name = it)) }, modifier = Modifier.width(220.dp))
             }
         }
-        BasicText("Sprite: ${prop.id.raw} (fixed — see this tab's own doc comment)", style = TextStyle(color = INK_FAINT, fontSize = 12.sp), modifier = Modifier.padding(top = 8.dp))
+        KText("Sprite: ${prop.id.raw} (fixed — see this tab's own doc comment)", textStyle = TextStyle(color = INK_FAINT, fontSize = 12.sp), modifier = Modifier.padding(top = 8.dp))
 
         Box(modifier = Modifier.padding(top = 12.dp)) {
             InkLabel("RENDER SIZE: ${meta?.tilesW ?: 1}x${meta?.tilesH ?: 1} tiles — how big this sprite actually draws, for a grid prop, a decoration, or a gate sprite alike")

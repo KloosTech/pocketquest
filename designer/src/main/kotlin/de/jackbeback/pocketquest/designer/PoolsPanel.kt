@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -107,7 +107,7 @@ private fun EncounterPoolRow(pool: EncounterPool, catalog: Catalog, onChange: (E
         }
         val encounters = catalog.encounters.values.toList()
         if (encounters.isEmpty()) {
-            BasicText("No encounters in the working catalog.", style = TextStyle(color = DANGER, fontSize = 12.sp), modifier = Modifier.padding(top = 8.dp))
+            KText("No encounters in the working catalog.", textStyle = TextStyle(color = DANGER, fontSize = 12.sp), modifier = Modifier.padding(top = 8.dp))
         } else {
             Row(modifier = Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState())) {
                 encounters.forEach { encounter ->
@@ -131,7 +131,7 @@ private fun EventPoolRow(pool: EventPool, catalog: Catalog, onChange: (EventPool
         }
         val events = catalog.events.values.toList()
         if (events.isEmpty()) {
-            BasicText("No events in the working catalog.", style = TextStyle(color = DANGER, fontSize = 12.sp), modifier = Modifier.padding(top = 8.dp))
+            KText("No events in the working catalog.", textStyle = TextStyle(color = DANGER, fontSize = 12.sp), modifier = Modifier.padding(top = 8.dp))
         } else {
             Row(modifier = Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState())) {
                 events.forEach { event ->
@@ -155,7 +155,7 @@ private fun ShopPoolRow(pool: ShopPool, catalog: Catalog, onChange: (ShopPool) -
         }
         val shops = catalog.shops.values.toList()
         if (shops.isEmpty()) {
-            BasicText("No shops in the working catalog.", style = TextStyle(color = DANGER, fontSize = 12.sp), modifier = Modifier.padding(top = 8.dp))
+            KText("No shops in the working catalog.", textStyle = TextStyle(color = DANGER, fontSize = 12.sp), modifier = Modifier.padding(top = 8.dp))
         } else {
             Row(modifier = Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState())) {
                 shops.forEach { shop ->
@@ -179,6 +179,6 @@ private fun IdToggle(label: String, has: Boolean, onToggle: () -> Unit) {
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onToggle)
             .padding(horizontal = 10.dp, vertical = 6.dp),
     ) {
-        BasicText((if (has) "✓ " else "") + label, style = TextStyle(color = INK, fontSize = 12.sp))
+        KText((if (has) "✓ " else "") + label, textStyle = TextStyle(color = INK, fontSize = 12.sp))
     }
 }
