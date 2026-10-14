@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.kotlinJvm)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.kompound)
     alias(libs.plugins.composeHotReload)
     alias(libs.plugins.serialization)
     application
@@ -53,6 +54,8 @@ dependencies {
     implementation(compose.foundation)
     implementation(compose.runtime)
     implementation(compose.ui)
+    implementation(libs.kompound)
+    implementation(libs.kompound.graph)
 }
 
 application {

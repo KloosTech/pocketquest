@@ -1,0 +1,289 @@
+# 64 — Kompound adoption and graph authoring
+
+Status: **plan, phase 0 in progress.** Supersedes the earlier designer-only
+version of this doc (file renamed from `64-graph-authoring.md`).
+
+[Kompound](https://github.com/KloosTech/Kompound) (the owner's own KMP UI
+library) becomes the UI component library for **both** `:designer` and the
+player-facing `:ui`, replacing the hand-rolled `Ink*` widgets. Its node graph
+(`kompound-graph`) becomes the editor for effect trees (skills, statuses,
+hazards, triggers).
+
+## Decisions (made with the user)
+
+1. **Kompound is the main UI library** in the editor and the game, used wherever
+   a component fits.
+2. **Keep the ink/parchment identity for now** (docs/16) by *theming* Kompound
+   to it. Design is expected to be adjusted later; the theme is one file so
+   that is cheap.
+3. **Graph is for the designer first.** A player-facing graph (reconfiguring
+   skills when upgrading, docs/59) is a possible later feature and is
+   explicitly *not* designed here. Phase 3 keeps the codec UI-independent so
+   it stays possible. See "Player-facing graphs (later)".
+4. **Codec lives in the `:designer` source set**, plain Kotlin with no Compose
+   imports. If a player-facing graph happens, extract it then.
+5. **`RollAttack` stays a leaf node** (no hit/miss ports; no model change).
+6. **Rollout order:** toolchain bump, theme + `Ink*` facades, graph codec and
+   tab, then screen-by-screen migration.
+
+## What does not change
+
+- `:core:*` is untouched. AGENTS.md rules 1-7 and "no module depends on `:ui`"
+  hold. Kompound is a UI library; it only enters `:ui`, `:designer`, `:app`,
+  `:androidApp`.
+- The board is one `Canvas` (`BoardRendering.kt`, `Director`,
+  `AnimationPlayer`). Kompound replaces the *chrome* around it, never the board.
+- **`GraphEngine` is not the runtime.** See "Why the graph is not the runtime".
+
+## Current UI surface (measured)
+
+| Ink widget | Calls | Kompound target |
+| --- | --- | --- |
+| `InkLabel` | 247 | `KText` |
+| `InkButton` | 168 | `KButton` (variant, `emphasized` -> Filled) |
+| `InkSelect` | 91 | `KDropdown` |
+| `InkTextField` | 57 | `KTextField` |
+| `InkStepper` | 50 | `KNumberField` / `KSlider`; no stepper in Kompound: **add `KStepper` upstream** |
+| `InkTooltip` (desktop only) | 6 | `KTooltip` (common code, also gives mobile long-press) |
+
+~613 call sites in 48 files; 4 files use raw Material. Total UI code ~18k
+lines. Beyond widgets, Kompound also covers: `KBottomSheet` (action sheet,
+docs/25), `KTabRow`/`KNavigationBar`, `KDialog`/`KAlertDialog`,
+`KSnackbar`, `KDataTable`/`KTreeView` (inventory docs/47, catalog lists),
+`KSplitPane`/`KScaffold` (designer layout), `KForm`+`KValidators`,
+`KCommandPalette` (designer search), `KColorPicker`.
+
+## Theming (phase 1)
+
+Kompound reads colours, typography and shapes from `MaterialTheme` and its own
+`KompoundTheme.tokens`. One new file, `ui/.../theme/InkKompoundTheme.kt`:
+
+- `InkKompoundTheme { }` wraps `KompoundTheme(colorScheme = inkColorScheme,
+  typography = inkTypography, shapes = inkShapes, tokens = inkTokens)`. Values
+  come from the existing `InkTheme.kt` constants; nothing duplicated.
+- Component-level deviations (e.g. parchment buttons with a hand-drawn
+  outline) go through Kompound's `style = Style { }` defaults
+  (`KButtonDefaults.style(...)` as base), centralised in the same file, never
+  inline at call sites.
+- Gaps found while theming are **fixed upstream in Kompound** (the owner
+  controls it) rather than worked around here: record each as a Kompound issue
+  and bump the pinned version.
+- Dark/light: ink theme is single-mode today; provide the one scheme, do not
+  add a toggle.
+
+## `Ink*` facades (phase 1)
+
+Keep every `Ink*` function and signature; reimplement the body on Kompound.
+Zero call-site churn, one visual switch, easy to compare before/after.
+
+```kotlin
+@Composable fun InkButton(label: String, modifier: Modifier = Modifier,
+    emphasized: Boolean = false, flashColor: Color? = null, onClick: () -> Unit) =
+    KButton(onClick, modifier, variant = if (emphasized) Filled else Tonal) { KText(label) }
+```
+
+Features the facades must preserve (they exist for gameplay reasons):
+`flashColor` (hit/heal flash), the 64 px touch-target minimum, portrait-phone
+layout (docs/15). If Kompound cannot do one, fix upstream or keep that facade
+custom and document it here.
+
+Then migrate call sites to `K*` directly screen by screen (phase 4) and delete
+the facade only when no call site remains. Deviation from "use Kompound
+components everywhere" is allowed and must be documented at the deviation.
+
+## Why the graph is not the runtime
+
+| AGENTS.md rule | `GraphEngine` conflict |
+| --- | --- |
+| 1. No Compose/coroutines in `:core:model`, `:core:rules` | Engine needs both. |
+| 2. All rolls via `RngState` | Concurrent runners cannot thread an `RngState` deterministically. |
+| 4. State immutable, engine is a reducer | Signal-driven observable engine is not `(GameState) -> (GameState, events)`. |
+| One code path per question | `preview()` runs the real resolver in `RngMode.Expected`; a graph executor would be a second implementation. |
+| Event order is a contract | Concurrent node completion has no stable order; golden event lists would flake. |
+
+`EffectTemplate` / `DamageStep` stay the serialized source of truth in
+`content/catalog.json`. The graph is a **view and editing surface** with a
+codec to and from them.
+
+## Graph authoring design
+
+### Node vocabulary
+
+One node kind per `EffectTemplate` subtype; ports derived from fields.
+
+| `EffectTemplate` | Node | In | Out | Notes |
+| --- | --- | --- | --- | --- |
+| `DealDamage`, `ApplyStatus`, `Heal`, `RemoveStatus`, `Teleport`, `SpawnEntity`, `DestroyEntity`, `ShowMessage`, `OpenGate`, `SetTerrain`, `SetHazard` | leaf | `in` | `next` | Fields in node body. |
+| `RollAttack` | leaf | `in` | `next` | Hit/miss internal to handler; **not split (decided)**. |
+| `RollSave` | branch | `in` | `success`, `fail`, `next` | Nested lists start at `success`/`fail`; `next` continues the outer list. |
+| `Push` | branch | `in` | `wallHit`, `next` | Same shape. |
+
+A **start node** per hook (`Cast`, `OnTurnStart`, `OnMoved`, `OnDeath`,
+`OnHitByAttack`, `OnEnter`, ...) owns the list head. One graph document per
+owner (`ActionDef`, `StatusDef` hook, `HazardDef` hook, `TriggerPlacement`).
+
+### Wires
+
+A wire means "then", not data. Single port type `flow`. A `ConnectionPolicy`
+enforces one outgoing wire per output and one incoming per input: chains and
+forks only, no merges (a merge has no `EffectTemplate` representation, so
+`compile` stays total). `Ref.Slot` / `StackRef` / other fields are edited in
+the node body (dropdowns), not as wires.
+
+### Compile (`Graph -> List<EffectTemplate>`)
+
+1. From the start node's `out`, follow `next`, one template per node.
+2. A branch node compiles its `success`/`fail`/`wallHit` chain into the nested
+   list, then continues along `next`.
+3. **Order is wire order, never canvas position.**
+4. Never fail silently (rule 7). Report errors with node ids: orphan node,
+   fan-in/fan-out, cycle, required field blank, anything `CatalogValidator`
+   rejects (reuse it; do not re-implement).
+5. Run `CatalogValidator` on the result. The editor is not the only defence.
+
+`project` (the inverse) is deterministic: node ids derive from the template
+path (`0.fail.1`), so saved layouts stay stable. Invariant, enforced by test:
+`compile(project(x)) == x` for every catalog entry.
+
+### Slick design (what "configurable with a slick design" means here)
+
+- Node chrome via `KNode` with per-kind accent colour from the ink palette:
+  damage = red, status = purple, movement = blue, flow/branch = neutral.
+- Inline editors in node bodies (`KNumberField`, `KDropdown`, dice-spec field),
+  type-ahead status/archetype pickers (`KCombobox`), `KCommandPalette`-style
+  "add node" (Ctrl+K / right-click via `KContextMenuArea`).
+- Branch nodes label ports "Success"/"Fail"; leaf nodes show a one-line
+  summary when collapsed (`collapsible = true`).
+- Live preview: node status chips and edge labels from `preview()` output
+  (expected damage per node), via `KNodeGraph(nodeStatus, edgeLabel)`.
+- Auto layout (`GraphLayout`) as default; user positions saved to a sidecar.
+
+### Layout storage
+
+Positions/collapsed flags go in a designer-only sidecar,
+`content/graph-layout.json` (`ownerKey -> templatePath -> x,y`), never in
+`catalog.json` (churn, ships in the player build). Missing entry means
+auto layout; stale entries are ignored.
+
+### Damage pipeline view (docs/18)
+
+A read-mostly second graph: eight fixed lane nodes (Retarget, Prevent, Convert,
+Scale, Reduce, Absorb, Apply, After). Each contributed `DamageStep` is a card
+on its lane labelled with source and `StepCondition` summary. Selecting an
+entity shows only the steps it would collect (same source order as `stats()`).
+Editing happens in the owning definition's panel; the view links back.
+
+### Preview and trace
+
+`preview()` is unchanged and the only evaluator. Mapping events to nodes needs
+the template path on `EffectCause` (docs/62), the one possible model change,
+deferred to phase 3b. Pins/test inputs use the scenario DSL, not Kompound
+pins.
+
+## Player-facing graphs (later, not designed)
+
+The user may want players to reconfigure skill graphs when upgrading (relates
+to docs/59 action upgrades). Open and deliberately not decided now:
+
+- What is configurable: swap/insert whitelisted nodes, reorder, retarget, or
+  only choose among authored variants?
+- Constraint model: the player must never produce an invalid or unbalanced
+  chain, so the editor needs a constrained mode (slots with allowed node
+  kinds) rather than the free designer canvas.
+- Persistence: a player's configured graph is run state (`:core:run`,
+  docs/11), compiled to `EffectTemplate` on save; needs a snapshot migration
+  (docs/06).
+- Mobile UX: touch graph editing on a phone; `KNodeGraph` has pinch/zoom, but
+  portrait-phone ergonomics need prototyping.
+
+Phase 3 keeps the codec Compose-free so this stays open. Explore in a separate
+doc once the designer graph exists.
+
+## Toolchain (phase 0)
+
+| | before | needed |
+| --- | --- | --- |
+| Kotlin | 2.3.0 | 2.4.20 |
+| Compose Multiplatform | 1.10.0 | 1.12.1 |
+| KSP | 2.3.0 | 2.3.6 (2.3.12 needs AGP 9) |
+| **AGP** | 8.7.3 | **9.1.0 or newer** (CMP 1.12.1's Android artifacts declare it; Kompound itself uses 9.4.1) |
+| **compileSdk** | 35 | **37** (same artifacts) |
+| Gradle | 8.9 | 9.x (AGP 9 requirement; 9.1.0, 9.5.1 and 9.8.0 are already in the local Gradle cache) |
+
+Phase 0 verification result (2026-10-14, branch `spike/kompound-graph`):
+
+- JVM/desktop (`:designer`, `:core:*` tests): **passes** on Kotlin 2.4.20 + CMP 1.12.1 + AGP 8.7.3.
+- iOS simulator (`:ui:compileKotlinIosSimulatorArm64`): **passes**.
+- Android (`:androidApp:assembleDebug`): **fails**. `checkDebugAarMetadata` reports 16
+  issues: Compose 1.12.1 AARs need AGP >= 9.1.0 and compileSdk >= 37. So the
+  bump is not "Kotlin + Compose": **it includes the AGP 9 migration**, which
+  means Gradle 9, replacing `com.android.library` in KMP modules with
+  `com.android.kotlin.multiplatform.library`, dropping `org.jetbrains.kotlin.android`
+  from app modules (AGP 9 has built-in Kotlin), and rechecking Room/KSP wiring.
+- `:ui` also fails the Android compile on `OverworldScreen.kt`: `onPointerEvent`
+  is a desktop-only Compose API used in `commonMain`, which only resolved on
+  Android by accident under CMP 1.10. Fix independent of the bump: replace with
+  `pointerInput` handling `PointerEventType.Scroll`, or an `expect/actual`.
+- Not run yet: `:app:run`, `:designer:hotRun` (Hot Reload 1.2.0), `:data` tests (stale
+  `RunRepositoryTest` from in-flight `RunState` work).
+
+Gate before phase 1: all of the above green, plus `:androidApp` on a real
+device or emulator.
+
+Kompound resolution: Maven Central only has `0.1.0-alpha01..03`;
+`kompound-graph` needs the newer local builds (`0.1.0-alpha07` in Maven Local).
+Until a release containing the graph is on Central, `mavenLocal()` (scoped to
+group `tech.kloos`) is required and makes builds machine-dependent. Treat
+"publish Kompound with graph to Central" as a prerequisite to merging
+Kompound-dependent code to `main`, or keep this work on a long-lived branch.
+Pin exact versions; wrap Kompound's graph types behind a thin `GraphCanvas`
+adapter in `:designer` so an alpha API break touches one file.
+
+The Compose Styles API is experimental. The `tech.kloos.kompound` Gradle
+plugin supplies the opt-in; apply it in every module that calls Kompound
+(`:ui`, `:designer`).
+
+## Phases
+
+0. **Toolchain.** Bump Kotlin/Compose/KSP **and migrate to AGP 9 / Gradle 9 / compileSdk 37** (split into commits: AGP+Gradle first on the old Kotlin, then Kotlin+Compose). Verify the gate
+   above. No Kompound dependency yet.
+1. **Theme + facades.** Add Kompound to `:ui` and `:designer`, write
+   `InkKompoundTheme`, reimplement `Ink*` as Kompound facades, add `KStepper`
+   upstream. Screenshot-compare designer and each game screen against the
+   current look (live render, not reasoning from code).
+2. **Codec, no UI.** `project`/`compile` in the `:designer` source set, plus
+   catalog-wide round-trip test, deterministic ids, validation errors.
+3. **Graph tab.** (a) read-only tab beside the form editor in `ActionPanel`,
+   `StatusPanel`, `HazardPanel`; (b) editing with `GraphCommand` undo, compile
+   on every change, validation on nodes, preview decoration (needs `EffectCause`
+   path); (c) pipeline lane view.
+4. **Screen-by-screen migration** to direct `K*` use: designer panels first
+   (`KSplitPane`, `KDataTable`, `KCommandPalette`, `KForm`), then `:ui`
+   (`KBottomSheet` for docs/25, inventory docs/47, dialogs, run screens). One
+   screen per commit; delete facades when unused.
+5. **Retire** `EffectTemplateEditor` after a full authoring pass in the graph
+   with no fallback needed.
+
+## Risks
+
+- **Alpha library, experimental Styles API.** Mitigation: owner controls
+  Kompound; pin versions; adapter for graph types.
+- **Look regression on every screen.** Mitigation: facades first, screenshot
+  diff per screen (see user's visual-verification preference).
+- **Mobile ergonomics.** Kompound has 24 dp minimum targets; the game's
+  portrait layout (docs/15) has its own constraints. Verify on a real
+  Android device/emulator in phase 1, not only desktop.
+- **Build coupling.** Maven Local dependency until Kompound is published.
+- **Scope.** Phase 4 touches ~48 files; keep each screen independently
+  shippable.
+
+## Open questions
+
+1. Where do the ink theme constants end and Kompound tokens begin (e.g. the
+   parchment textures are images, not colours)? Resolve in phase 1; texture
+   backgrounds probably stay a `Modifier` applied by the theme wrapper.
+2. `KStepper` upstream: new component, or `KNumberField(stepButtons = true)`?
+   Owner's call in the Kompound repo.
+3. Publish plan for Kompound: which version contains graph + templates and
+   goes to Central?
+4. iOS: is the iOS target in scope for phase 1 verification, or compile-only?

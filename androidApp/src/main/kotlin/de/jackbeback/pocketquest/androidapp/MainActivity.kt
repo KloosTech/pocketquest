@@ -1,5 +1,6 @@
 package de.jackbeback.pocketquest.androidapp
 
+import de.jackbeback.pocketquest.ui.ink.InkKompoundTheme
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,13 +21,15 @@ class MainActivity : ComponentActivity() {
         }
         val app = application as PocketQuestApplication
         setContent {
-            RunApp(
-                catalog = app.catalog,
-                metaRepository = app.metaRepository,
-                runRepository = app.runRepository,
-                pools = app.pools,
-                now = { System.currentTimeMillis() },
-            )
+            InkKompoundTheme {
+                RunApp(
+                    catalog = app.catalog,
+                    metaRepository = app.metaRepository,
+                    runRepository = app.runRepository,
+                    pools = app.pools,
+                    now = { System.currentTimeMillis() },
+                )
+            }
         }
     }
 }

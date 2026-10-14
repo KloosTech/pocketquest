@@ -1,5 +1,7 @@
 package de.jackbeback.pocketquest.designer
 
+import de.jackbeback.pocketquest.ui.ink.InkKompoundTheme
+import tech.kloos.kompound.theme.KDensity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -45,10 +47,12 @@ fun main() = application {
     var playtestSession by remember { mutableStateOf(0) }
 
     Window(onCloseRequest = ::exitApplication, title = "PocketQuest Designer", state = WindowState(placement = WindowPlacement.Maximized)) {
-        DesignerApp(onPlaytest = { state, catalog ->
-            playtestSession++
-            playtest = state to catalog
-        })
+        InkKompoundTheme(density = KDensity.Compact) {
+            DesignerApp(onPlaytest = { state, catalog ->
+                playtestSession++
+                playtest = state to catalog
+            })
+        }
     }
 
     playtest?.let { (state, catalog) ->
@@ -58,7 +62,9 @@ fun main() = application {
                 // window) — an author iterating on numbers wants the outcome, not the dice-tumble
                 // hold, every single cast. The player-facing game keeps its own real default (both
                 // on) via GameplaySettings()'s own default — this is a designer-only override.
-                BattleApp(state, catalog, settings = GameplaySettings(attackRollAnimationEnabled = false, saveRollAnimationEnabled = false))
+                InkKompoundTheme {
+                    BattleApp(state, catalog, settings = GameplaySettings(attackRollAnimationEnabled = false, saveRollAnimationEnabled = false))
+                }
             }
         }
     }

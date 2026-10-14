@@ -1,5 +1,6 @@
 package de.jackbeback.pocketquest.ui
 
+import de.jackbeback.pocketquest.ui.ink.InkKompoundTheme
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -24,7 +25,7 @@ private val PHONE_WINDOW_SIZE = DpSize(390.dp, 844.dp)
 fun runDesktopApp(initialState: GameState, catalog: Catalog) = application {
     val windowState = WindowState(size = PHONE_WINDOW_SIZE)
     Window(onCloseRequest = ::exitApplication, title = "PocketQuest", state = windowState) {
-        App(initialState, catalog)
+        InkKompoundTheme { App(initialState, catalog) }
     }
 }
 
@@ -32,6 +33,6 @@ fun runDesktopApp(initialState: GameState, catalog: Catalog) = application {
 fun runDesktopRunApp(catalog: Catalog, metaRepository: MetaRepository, runRepository: RunRepository, pools: ContentPools) = application {
     val windowState = WindowState(size = PHONE_WINDOW_SIZE)
     Window(onCloseRequest = ::exitApplication, title = "PocketQuest", state = windowState) {
-        RunApp(catalog, metaRepository, runRepository, pools, now = System::currentTimeMillis)
+        InkKompoundTheme { RunApp(catalog, metaRepository, runRepository, pools, now = System::currentTimeMillis) }
     }
 }

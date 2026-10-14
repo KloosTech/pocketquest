@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,45 +25,43 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import tech.kloos.kompound.buttons.KButton
+import tech.kloos.kompound.buttons.KButtonVariant
+import tech.kloos.kompound.dropdown.KDropdown
+import tech.kloos.kompound.text.KText
+import tech.kloos.kompound.text.KTextDefaults
+import tech.kloos.kompound.textfield.KTextField
+import tech.kloos.kompound.tooltip.KTooltip
 
 /**
- * doc16's shared "ink register" widget set — originally built twice independently (`:ui`'s own
- * private `InkButton`, `:designer`'s `DButton`/`DTextField`/`DSelect`/`Stepper`/`Label`) before this
- * existed. No `compose.material`/`material3` anywhere here — a real version-skew bug (pass 12 of
- * this project) came from pulling material3 in, and this project settled on plain `foundation`
- * primitives project-wide rather than reintroducing that risk for a handful of widgets.
+ * doc16's shared "ink register" widget set, now a thin facade over Kompound (docs/64 phase 1): every
+ * signature is unchanged so call sites need no edits, the look comes from [InkKompoundTheme] and these
+ * must be called under it. Call sites migrate to `K*` directly screen by screen (docs/64 phase 4); delete
+ * a facade only when nothing calls it.
  *
- * [InkTooltip] is *not* here — it needs desktop-only `onPointerEvent(PointerEventType)` hover
- * detection (same reason `PlatformGestures.kt` needed an expect/actual split earlier), and hover
- * isn't a mobile concept anyway. It lives in `ui/desktopMain/.../ink/InkTooltip.kt` instead.
+ * Deviations from "just use the Kompound component", each with its reason:
+ * - [InkSelect] with an `itemContent` keeps a hand-built dropdown: `KDropdown` has no per-row content
+ *   slot (needed for thumbnail rows in the prop picker). Upstream gap — add `itemContent` to `KDropdown`.
+ * - [InkStepper] is composed from buttons: Kompound has no stepper. Upstream gap — `KStepper`.
  */
 /** [flashColor], when set, overrides the normal emphasized/plain background entirely — a caller-driven transient state (e.g. "flash green after a successful save") rather than a persistent style. */
 @Composable
 fun InkButton(label: String, modifier: Modifier = Modifier, emphasized: Boolean = false, flashColor: Color? = null, onClick: () -> Unit) {
-    Box(
-        modifier = modifier
-            .border(1.dp, INK)
-            .background(flashColor ?: if (emphasized) PAPER_SHEET else PAPER)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-    ) {
-        BasicText(label, style = TextStyle(color = INK, fontSize = 14.sp))
-    }
+    KButton(
+        onClick = onClick,
+        modifier = modifier,
+        variant = if (emphasized) KButtonVariant.Filled else KButtonVariant.Outlined,
+        style = InkKStyles.button(flashColor),
+    ) { KText(label) }
 }
 
 @Composable
 fun InkTextField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier, singleLine: Boolean = true) {
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = modifier.border(1.dp, INK_FAINT).padding(6.dp),
-        textStyle = TextStyle(color = INK, fontSize = 13.sp),
-        singleLine = singleLine,
-    )
+    KTextField(value = value, onValueChange = onValueChange, modifier = modifier, singleLine = singleLine, style = InkKStyles.field)
 }
 
 /**
- * A minimal dropdown select — no `compose.material` `DropdownMenu`. Scrolls once its option list
+ * Hand-built dropdown, kept ONLY for [InkSelect]'s `itemContent` case (see the deviation note on the file header). Original rationale: no `compose.material` `DropdownMenu`. Scrolls once its option list
  * grows past a few entries (e.g. picking one of 74 props). [itemContent], when given, replaces the
  * plain [label] text for each row in the OPEN list only — the closed button always shows [label] of
  * [selected], since a thumbnail-sized button would be a much bigger layout change than a "make
@@ -72,7 +69,7 @@ fun InkTextField(value: String, onValueChange: (String) -> Unit, modifier: Modif
  * text options) is unaffected.
  */
 @Composable
-fun <T> InkSelect(
+private fun <T> InkSelectCustomRows(
     selected: T,
     options: List<T>,
     label: (T) -> String,
@@ -124,6 +121,20 @@ fun <T> InkSelect(
 }
 
 @Composable
+fun <T> InkSelect(
+    selected: T,
+    options: List<T>,
+    label: (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    itemContent: (@Composable (T) -> Unit)? = null,
+) {
+    if (itemContent != null) InkSelectCustomRows(selected, options, label, onSelect, modifier, itemContent)
+    // widthIn: KDropdown fills its parent's width; the ink select wrapped its content (and capped its list at 260 dp).
+    else KDropdown(options = options, selected = selected, onSelect = onSelect, modifier = Modifier.widthIn(max = 280.dp).then(modifier), optionLabel = label, style = InkKStyles.field)
+}
+
+@Composable
 fun InkStepper(value: Int, onValueChange: (Int) -> Unit, min: Int = 0, modifier: Modifier = Modifier) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         InkButton("-", onClick = { if (value > min) onValueChange(value - 1) })
@@ -136,5 +147,11 @@ fun InkStepper(value: Int, onValueChange: (Int) -> Unit, min: Int = 0, modifier:
 
 @Composable
 fun InkLabel(text: String, modifier: Modifier = Modifier) {
-    BasicText(text, modifier = modifier, style = TextStyle(color = INK_FAINT, fontSize = 11.sp))
+    KText(text, modifier = modifier, textStyle = KTextDefaults.caption())
+}
+
+/** Hover/long-press tooltip. Was desktop-only (`onPointerEvent`); `KTooltip` is common code, so this also works on touch. */
+@Composable
+fun InkTooltip(text: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    KTooltip(text = text, modifier = modifier, content = content)
 }

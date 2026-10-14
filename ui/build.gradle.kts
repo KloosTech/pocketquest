@@ -21,6 +21,7 @@ plugins {
     alias(libs.plugins.androidKmpLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.kompound)
     alias(libs.plugins.serialization)
 }
 
@@ -67,6 +68,7 @@ kotlin {
             implementation(compose.animation)
             implementation(compose.ui)
             implementation(compose.material3)
+            implementation(libs.kompound)
             implementation(compose.components.resources)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kotlinx.serialization.json)

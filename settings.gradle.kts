@@ -3,6 +3,9 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 pluginManagement {
     repositories {
+        // Kompound is not on Maven Central past 0.1.0-alpha03, and :kompound-graph needs a newer build —
+        // resolved from Maven Local until a release with the graph is published (docs/64). Scoped to tech.kloos.
+        mavenLocal { mavenContent { includeGroupAndSubgroups("tech.kloos") } }
         google {
             mavenContent {
                 includeGroupAndSubgroups("androidx")
@@ -23,6 +26,9 @@ plugins {
 
 dependencyResolutionManagement {
     repositories {
+        // Kompound is not on Maven Central past 0.1.0-alpha03, and :kompound-graph needs a newer build —
+        // resolved from Maven Local until a release with the graph is published (docs/64). Scoped to tech.kloos.
+        mavenLocal { mavenContent { includeGroupAndSubgroups("tech.kloos") } }
         google {
             mavenContent {
                 includeGroupAndSubgroups("androidx")
