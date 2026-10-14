@@ -160,6 +160,7 @@ fun DamagePipelineView(catalog: Catalog, modifier: Modifier = Modifier, onCatalo
         if (cards.isEmpty()) KText("No damage steps contributed by these sources. (Resistance from modifiers still applies in lane 4.)")
         key(graph) {
             val state = rememberKGraphState(graph)
+            FitWhenSettled(state)
             // The graph is rebuilt on every edit: remember the selected card by (owner, index) and re-select it.
             LaunchedEffect(state) {
                 selected?.let { sel -> cards.firstOrNull { it.owner == sel.first && it.index == sel.second }?.let { state.select(cardNodeId(it)) } }

@@ -328,3 +328,19 @@ plugin supplies the opt-in; apply it in every module that calls Kompound
   to author them (the lane decides the step type): next candidate.
 - **Tab row:** the 22 tabs scroll horizontally by design (`weight(1f, fill = false)` + `horizontalScroll`, so Save/Load stay
   visible). The clipped "Ove…" is the scroll edge, not an overlap. Proper fix is `KTabRow(scrollable = true)` in phase 4.
+
+## Phase 4 progress
+
+- **Done:** the designer tab row is `KTabRow(scrollable = true)` (keyboard navigation, selected tab kept in view, Save/Save As/Load
+  stay visible). Damage-step authoring, the pipeline editor and every graph surface are written directly on `K*` components.
+- **Fit fix:** `KNodeGraph(fitOnFirstLayout)` fits once at first layout; the designer then maximizes, so graphs opened that
+  way were fit to a stale canvas size (clipped headers, graph in a corner). `FitWhenSettled` re-fits once after the canvas
+  size is stable for 300 ms, only once, and there is a Fit button. Not verified in the maximized window by hand.
+- **Measured remaining surface** (raw `BasicText(` calls bypassing even the `Ink*` facades): `:ui` 136 across ~20 screens
+  (CombatHud, InventoryScreen, ShopScreen, EventScreen, EncounterNodeScreen, LootRevealScreen, SettingsScreen, GuideScreen,
+  RunApp, SplashScreen, UpgradeNodeScreen, OverworldScreen, ...), `:designer` 100 across the panels. `Dialog(` x3 and `Popup(` x2
+  in the designer, no `:ui` dialogs. These are the targets: `BasicText` -> `KText`, hand-built dialogs -> `KDialog`/`KAlertDialog`,
+  hand-built lists -> `KListItem`/`KDataTable`, the battle action sheet -> `KBottomSheet`.
+- **Rule for each screen:** one screen per commit, screenshot before and after (live render), keep gameplay behaviour
+  identical (hit flash colours, 64 px targets), delete a facade only when its last caller is gone. The battle screen and the
+  action sheet (docs/15, docs/25) need a device pass, not only desktop.

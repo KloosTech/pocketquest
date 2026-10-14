@@ -126,6 +126,7 @@ fun EffectGraphView(effects: List<EffectTemplate>, catalog: Catalog, owner: Stri
     // KGraphState takes its initial graph once, so a new projection needs a new state.
     key(graph) {
         val state = rememberKGraphState(graph)
+        FitWhenSettled(state)
         KNodeGraph(state, modifier = modifier.fillMaxWidth().height(420.dp), fitOnFirstLayout = true, readOnly = true) { node ->
             EffectGraphNode(node, catalog, owner)
         }

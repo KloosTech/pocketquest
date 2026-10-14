@@ -70,10 +70,12 @@ fun EffectGraphEditor(
         val flagged = problems.flatMap { it.nodeIds() }.toSet()
 
         Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            FitWhenSettled(state)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 InkButton("Undo", onClick = { state.undo() })
                 InkButton("Redo", onClick = { state.redo() })
                 InkButton("Auto layout", onClick = { state.autoLayout(fit = true) })
+                InkButton("Fit", onClick = { state.fitView() })
             }
             KNodeGraph(
                 state,
