@@ -8,9 +8,14 @@ import kotlinx.serialization.json.Json
  * One entry of assets.json's `props`/`overlays` list — the same shape `:designer`'s own
  * `ManifestAsset` uses, deliberately duplicated rather than shared (see [GameAssetManifest]'s own
  * doc comment) so a rename on one side can't silently break the other's serialization.
+ *
+ * docs/Knight-rework: [defaultRotationDegrees] is authored in the Designer's Sprites tab and read
+ * here at projectile-launch time (`ui.Director.kt`) to correct for art that wasn't drawn pointing
+ * right/east — `:designer`'s own copy also carries [tags], which this runtime side has no use for
+ * (nothing here filters sprites by tag) and so deliberately omits.
  */
 @Serializable
-data class ManifestAsset(val id: String, val file: String, val tilesW: Int? = null, val tilesH: Int? = null, val kind: String = "prop")
+data class ManifestAsset(val id: String, val file: String, val tilesW: Int? = null, val tilesH: Int? = null, val kind: String = "prop", val defaultRotationDegrees: Float = 0f)
 
 @Serializable
 internal data class AssetManifestFile(val tile: Int = 64, val props: List<ManifestAsset> = emptyList(), val overlays: List<ManifestAsset> = emptyList())

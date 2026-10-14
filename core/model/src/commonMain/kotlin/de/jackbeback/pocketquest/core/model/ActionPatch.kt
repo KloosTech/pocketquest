@@ -24,6 +24,8 @@ sealed interface ActionPatch {
     @Serializable @SerialName("increasePushDistance") data class IncreasePushDistance(val tiles: Int) : ActionPatch
     /** Authored-pool only (see `ActionUpgradeDef`) — picking a thematically fitting status needs a human, so this never appears in the generic pool `core/run/ActionUpgrades.kt` draws from. */
     @Serializable @SerialName("appendStatusOnHit") data class AppendStatusOnHit(val status: StatusId, val stacks: Int = 1, val expiry: Expiry) : ActionPatch
+    /** docs/Knight-rework: bumps `EffectTemplate.RollAttack.hits` — "3 quick jabs" becomes "4 quick jabs," each an independent roll (same self-continuation the field's own doc comment describes). */
+    @Serializable @SerialName("increaseHits") data class IncreaseHits(val n: Int = 1) : ActionPatch
 }
 
 /**

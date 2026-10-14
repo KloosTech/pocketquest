@@ -1492,7 +1492,8 @@
         {
             "id": "club_256_2",
             "file": "sprites/club_256_2.png",
-            "kind": "projectile"
+            "kind": "projectile",
+            "defaultRotationDegrees": 45.0
         },
         {
             "id": "background",
@@ -1537,12 +1538,14 @@
         {
             "id": "slice_256",
             "file": "sprites/slice_256.png",
-            "kind": "projectile"
+            "kind": "projectile",
+            "defaultRotationDegrees": 225.0
         },
         {
             "id": "shield_256_2",
             "file": "sprites/shield_256_2.png",
-            "kind": "projectile"
+            "kind": "projectile",
+            "defaultRotationDegrees": 90.0
         },
         {
             "id": "pit",

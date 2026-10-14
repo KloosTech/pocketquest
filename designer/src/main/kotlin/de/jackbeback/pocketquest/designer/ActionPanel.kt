@@ -354,6 +354,7 @@ private fun ShapeEditor(shape: Shape, onChange: (Shape) -> Unit) {
         Shape.Single -> "Single"
         is Shape.Sphere -> "Sphere"
         is Shape.Cone -> "Cone"
+        is Shape.Pattern -> "Pattern"
         is Shape.Line -> "Line"
         is Shape.Rect -> "Rect"
     }
@@ -386,7 +387,7 @@ private fun ShapeEditor(shape: Shape, onChange: (Shape) -> Unit) {
                 InkStepper(shape.width, min = 1, onValueChange = { onChange(shape.copy(width = it)) })
                 InkStepper(shape.height, min = 1, onValueChange = { onChange(shape.copy(height = it)) })
             }
-            Shape.Single -> Unit
+            Shape.Single, is Shape.Pattern -> Unit
         }
     }
 }

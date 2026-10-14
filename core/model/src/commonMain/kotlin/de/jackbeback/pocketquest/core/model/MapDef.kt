@@ -69,6 +69,8 @@ data class BattleMapDef(
     val gates: List<GatePlacement> = emptyList(),
     /** docs/52-organic-decoration-placement.md: authored, same sibling shape as [props] — purely rendering data, never a rules-engine consumer (see [DecorationPlacement]'s own doc comment). */
     val decorations: List<DecorationPlacement> = emptyList(),
+    /** docs/63-hazard-tiles.md: authored, same sibling shape as [spawns]/[triggers]. IS a rules-engine consumer — carried onto the runtime [BattleMap] and read by both the move-step hook and the turn-boundary tick, same category as [triggers]. */
+    val hazardZones: List<HazardZone> = emptyList(),
 )
 
 /**

@@ -53,6 +53,7 @@ private val GENERIC_UPGRADE_POOL: List<ActionPatch> = listOf(
     ActionPatch.IncreaseTargets(1),
     ActionPatch.WidenArea(1),
     ActionPatch.IncreasePushDistance(1),
+    ActionPatch.IncreaseHits(1),
 )
 
 /**
@@ -77,6 +78,7 @@ private fun describeGenericPatch(patch: ActionPatch): String = when (patch) {
     is ActionPatch.WidenArea -> "Wider Area"
     is ActionPatch.IncreasePushDistance -> "+${patch.tiles} Push"
     is ActionPatch.AppendStatusOnHit -> patch.status.raw // authored-only in practice; never drawn from GENERIC_UPGRADE_POOL
+    is ActionPatch.IncreaseHits -> "+${patch.n} Hit${if (patch.n != 1) "s" else ""}"
 }
 
 /**

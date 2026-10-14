@@ -54,6 +54,10 @@ class CombatLogTest {
         statuses = mapOf(
             StatusId("bleeding") to StatusDef(StatusId("bleeding"), "Bleeding", StackPolicy.AddStacks),
         ),
+        hazards = mapOf(
+            de.jackbeback.pocketquest.core.model.HazardId("lava") to
+                de.jackbeback.pocketquest.core.model.HazardDef(de.jackbeback.pocketquest.core.model.HazardId("lava"), "Lava"),
+        ),
     )
 
     private fun entity(id: EntityId, archetype: ArchetypeId) =
@@ -117,6 +121,38 @@ class CombatLogTest {
         val cause = EffectCause.FromAction(ActionId("quickJabs"), hero)
         val entry = formatEvent(GameEvent.Healed(goblin, 4, source = hero, cause = cause), state, catalog)
         assertEquals("Goblin heals 4 HP (Quick Jabs, by Hero).", entry?.text)
+    }
+
+    @Test
+    fun fromHazardCauseNamesTheHazardAndItsIgnitingCasterWhenKnown() {
+        val cause = EffectCause.FromHazard(de.jackbeback.pocketquest.core.model.HazardId("lava"), bearerId = goblin, sourceId = hero)
+        val entry = formatEvent(GameEvent.DamageTaken(goblin, 3, DamageType.Fire, cause), state, catalog)
+        assertEquals("Goblin takes 3 fire damage (Lava, by Hero).", entry?.text)
+    }
+
+    @Test
+    fun fromHazardCauseOmitsTheBySuffixForAStaticUnsourcedHazard() {
+        val cause = EffectCause.FromHazard(de.jackbeback.pocketquest.core.model.HazardId("lava"), bearerId = goblin, sourceId = null)
+        val entry = formatEvent(GameEvent.DamageTaken(goblin, 3, DamageType.Fire, cause), state, catalog)
+        assertEquals("Goblin takes 3 fire damage (Lava).", entry?.text)
+    }
+
+    @Test
+    fun hazardSetEventNamesTheHazardWhenIgnitingATile() {
+        val entry = formatEvent(GameEvent.HazardSet(GridPos(4, 2), de.jackbeback.pocketquest.core.model.HazardId("lava")), state, catalog)
+        assertEquals("The ground at (4, 2) is set alight with Lava!", entry?.text)
+    }
+
+    @Test
+    fun hazardSetEventWithNullHazardReadsAsClearedInstead() {
+        val entry = formatEvent(GameEvent.HazardSet(GridPos(4, 2), null), state, catalog)
+        assertEquals("The hazard at (4, 2) fades away.", entry?.text)
+    }
+
+    @Test
+    fun hazardExpiredEventNamesTheHazardThatBurnedOut() {
+        val entry = formatEvent(GameEvent.HazardExpired(GridPos(4, 2), de.jackbeback.pocketquest.core.model.HazardId("lava")), state, catalog)
+        assertEquals("Lava burns out at (4, 2).", entry?.text)
     }
 
     @Test

@@ -145,17 +145,27 @@ fun EffectTemplate.instantiate(state: GameState, ctx: ActionCtx, cat: Catalog, s
         if (awayFromPos == null) {
             emptyList()
         } else {
+            // One shared direction for every target, derived the same way Shapes.kt's own
+            // Cone/Line/Pattern facing is (awayFrom -> ctx.point, i.e. however the player actually
+            // aimed) — not a separate awayFrom -> targetPos vector per target. A wide Cone/Pattern
+            // hitting several targets at different bearings from the caster must push all of them
+            // the same way the action was aimed, not each one radially away from the caster (which
+            // used to scatter a multi-target hit in every direction). Falls back to the old
+            // per-target radial vector only when there's no aim point at all (e.g. a SelfOnly action
+            // with no ctx.point), so untargeted Push effects keep their previous behavior.
+            val sharedDirection = ctx.point?.let { GridPos(it.col - awayFromPos.col, it.row - awayFromPos.row) }
             // The raw (unnormalized) delta is fine to pass straight through — Effect.Push's own
             // handler clamps each component to -1..1 before using it, so there's no need to
             // duplicate that normalization here.
             resolveRef(target, ctx, state).mapNotNull { targetId ->
                 val targetPos = state.byId[targetId]?.pos ?: return@mapNotNull null
+                val direction = sharedDirection ?: GridPos(targetPos.col - awayFromPos.col, targetPos.row - awayFromPos.row)
                 // Same per-target ctx scoping RollSave's onSuccess/onFail already use — see
                 // Push.onWallHit's own doc comment.
                 val scopedCtx = ctx.copy(targets = listOf(targetId))
                 Effect.Push(
                     targetId,
-                    GridPos(targetPos.col - awayFromPos.col, targetPos.row - awayFromPos.row),
+                    direction,
                     distance,
                     onWallHit = onWallHit.flatMap { it.instantiate(state, scopedCtx, cat, shape, cause) },
                 )
@@ -199,4 +209,9 @@ fun EffectTemplate.instantiate(state: GameState, ctx: ActionCtx, cat: Catalog, s
     is EffectTemplate.OpenGate -> listOf(Effect.OpenGate(gate))
 
     is EffectTemplate.SetTerrain -> listOf(Effect.SetTerrain(at, tile))
+
+    is EffectTemplate.SetHazard -> {
+        val sourceId = source?.let { resolveRef(it, ctx, state).firstOrNull() }
+        ctx.point?.let { pos -> listOf(Effect.SetHazard(pos, hazard, sourceId, expiry)) } ?: emptyList()
+    }
 }

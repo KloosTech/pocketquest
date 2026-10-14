@@ -5,6 +5,7 @@ import de.jackbeback.pocketquest.core.model.AbilityScores
 import de.jackbeback.pocketquest.core.model.forAbility
 import de.jackbeback.pocketquest.core.model.ActionCtx
 import de.jackbeback.pocketquest.core.model.ActionId
+import de.jackbeback.pocketquest.core.model.ActiveHazard
 import de.jackbeback.pocketquest.core.model.ActiveStatus
 import de.jackbeback.pocketquest.core.model.Actor
 import de.jackbeback.pocketquest.core.model.Catalog
@@ -23,6 +24,7 @@ import de.jackbeback.pocketquest.core.model.Expiry
 import de.jackbeback.pocketquest.core.model.GameEvent
 import de.jackbeback.pocketquest.core.model.GameState
 import de.jackbeback.pocketquest.core.model.GridPos
+import de.jackbeback.pocketquest.core.model.HazardDef
 import de.jackbeback.pocketquest.core.model.Health
 import de.jackbeback.pocketquest.core.model.HealStep
 import de.jackbeback.pocketquest.core.model.LinkId
@@ -38,6 +40,7 @@ import de.jackbeback.pocketquest.core.model.TurnPhase
 import de.jackbeback.pocketquest.core.rules.TurnMoment
 import de.jackbeback.pocketquest.core.rules.abilityModifier
 import de.jackbeback.pocketquest.core.rules.fireTriggerIfAny
+import de.jackbeback.pocketquest.core.rules.hazardAt
 import de.jackbeback.pocketquest.core.rules.openLootIfAny
 import de.jackbeback.pocketquest.core.rules.action.STATUS_STACKS_SLOT
 import de.jackbeback.pocketquest.core.rules.action.instantiate
@@ -98,6 +101,7 @@ internal fun applyEffect(state: GameState, effect: Effect, answers: Map<Decision
             state.copy(map = state.map.copy(terrain = state.map.terrain + (effect.at to effect.tile))),
             listOf(GameEvent.TerrainChanged(effect.at, effect.tile)),
         )
+        is Effect.SetHazard -> setHazard(state, effect)
     }
 
 /**
@@ -422,6 +426,51 @@ private fun statusTickEffects(
     }
 }
 
+/**
+ * docs/63-hazard-tiles.md: the tile-scoped counterpart to [statusTickEffects] — resolves whichever
+ * hazard (dynamic overlay wins over static, see [hazardAt]) is at [pos] and instantiates [hook]'s
+ * template list against it, [entityId] as `Ref.EachTarget` and (absent a distinct igniter)
+ * `Ref.Caster` too — a static, map-authored hazard has no `sourceId` at all (nobody "cast" the
+ * lava), so it falls back to the standing entity itself, same "unsourced tick" shape
+ * [statusTickEffects]'s own default `caster` lambda already uses.
+ */
+private fun hazardTickEffects(state: GameState, entityId: EntityId, pos: GridPos, cat: Catalog, hook: (HazardDef) -> List<EffectTemplate>): List<Effect> {
+    val hazard = hazardAt(state, cat, pos) ?: return emptyList()
+    val templates = hook(hazard)
+    if (templates.isEmpty()) return emptyList()
+    val sourceId = state.tileHazards[pos]?.sourceId
+    val ctx = ActionCtx(caster = sourceId ?: entityId, targets = listOf(entityId))
+    val cause = EffectCause.FromHazard(hazard.id, bearerId = entityId, sourceId = sourceId)
+    return templates.flatMap { it.instantiate(state, ctx, cat, cause = cause) }
+}
+
+/** docs/63-hazard-tiles.md: writes/clears [GameState.tileHazards] — [Effect.SetHazard.hazard] null clears whatever's there instead of placing anything. */
+private fun setHazard(state: GameState, effect: Effect.SetHazard): HandlerOutcome {
+    val hazard = effect.hazard
+    val newState = if (hazard == null) {
+        state.copy(tileHazards = state.tileHazards - effect.at)
+    } else {
+        // Same Expiry.Turns resolution applyStatus does (see its own comment) — never left
+        // unresolved past this point, since expireHazards' Expiry.matches never matches Turns
+        // itself (that branch only exists for exhaustiveness), so a raw Turns(n) here would never
+        // expire at all.
+        val expiry = when (val e = effect.expiry) {
+            is Expiry.Turns -> Expiry.EndOfRound(state.turn.round + e.n)
+            else -> e
+        }
+        state.copy(tileHazards = state.tileHazards + (effect.at to ActiveHazard(hazard, effect.sourceId, expiry, state.version)))
+    }
+    return HandlerOutcome(newState, listOf(GameEvent.HazardSet(effect.at, effect.hazard)))
+}
+
+/** All dynamic hazards (`GameState.tileHazards`) whose expiry matches [moment] — same shape as [expireStatuses], one [GameEvent.HazardExpired] per removed entry. Never touches `BattleMap.hazardZones` — a static hazard has no expiry to fire. */
+private fun expireHazards(state: GameState, moment: TurnMoment, events: MutableList<GameEvent>): GameState {
+    val expired = state.tileHazards.filterValues { it.expiry.matches(moment) }
+    if (expired.isEmpty()) return state
+    for ((pos, hazard) in expired) events += GameEvent.HazardExpired(pos, hazard.def)
+    return state.copy(tileHazards = state.tileHazards - expired.keys)
+}
+
 private fun moveAlong(state: GameState, effect: Effect.MoveAlong, cat: Catalog): HandlerOutcome {
     val who = state.byId[effect.who] ?: return fizzle(state, effect, Rejection.TargetMissing(effect.who))
     val from = who.pos ?: return fizzle(state, effect, Rejection.TargetMissing(effect.who))
@@ -443,14 +492,20 @@ private fun moveAlong(state: GameState, effect: Effect.MoveAlong, cat: Catalog):
     // not once per whole move action, so a forced multi-tile push ticks it multiple times too.
     val onMovedTick = statusTickEffects(newState, who.id, cat) { it.onMoved }
 
+    // docs/63-hazard-tiles.md: same "once per tile stepped" shape as onMovedTick above — onLeave
+    // reads the OLD state/position (the hazard being stepped off), onEnter the new one. No
+    // Controller.Human gate, unlike fireTriggerIfAny below — a hazard burns everyone.
+    val onLeaveTick = hazardTickEffects(state, who.id, from, cat) { it.onLeave }
+    val onEnterTick = hazardTickEffects(newState, who.id, to, cat) { it.onEnter }
+
     // docs/36-map-triggers.md: same "stop mid-path, fire extra effects, then resume" shape
     // onWallHit already established — the trigger's own effects run before the walk continues.
     val triggerFire = fireTriggerIfAny(newState, who.id, to, cat)
     val spawn = if (triggerFire != null) {
         newState = triggerFire.first
-        triggerFire.second + continuation + onMovedTick
+        triggerFire.second + continuation + onMovedTick + onLeaveTick + onEnterTick
     } else {
-        continuation + onMovedTick
+        continuation + onMovedTick + onLeaveTick + onEnterTick
     }
 
     // docs/37-lootable-containers.md: pure state flip, no effects to push — only an event, for the log line.
@@ -899,6 +954,12 @@ private fun endTurn(state: GameState, effect: Effect.EndTurn, cat: Catalog): Han
 
     // step 6
     working = expireStatuses(working, TurnMoment.EndOfTurn(endingId, working.turn.round), events)
+    working = expireHazards(working, TurnMoment.EndOfTurn(endingId, working.turn.round), events)
+
+    // docs/63-hazard-tiles.md: the ending entity's own onTurnEnd tick, wherever it's currently
+    // standing — folded into the spawn list alongside step 4's onTurnStart tick at the very end of
+    // this function, not returned separately (this handler's HandlerOutcome carries exactly one spawn list).
+    val hazardTurnEndTick = working.byId[endingId]?.pos?.let { pos -> hazardTickEffects(working, endingId, pos, cat) { it.onTurnEnd } } ?: emptyList()
 
     // docs/42-status-stack-scaling.md: decay fires on the ENDING entity's own turn — a status ticked
     // at the start of this same turn (step 4, above, on a PRIOR call) already saw the pre-decay
@@ -939,6 +1000,7 @@ private fun endTurn(state: GameState, effect: Effect.EndTurn, cat: Catalog): Han
         nextIndex = (nextIndex + 1) % order.size
         if (nextIndex == 0) {
             working = expireStatuses(working, TurnMoment.EndOfRound(round), events)
+            working = expireHazards(working, TurnMoment.EndOfRound(round), events)
             round += 1
         }
         advanced++
@@ -951,6 +1013,7 @@ private fun endTurn(state: GameState, effect: Effect.EndTurn, cat: Catalog): Han
 
     // steps 1-2 (stats are always derived, nothing to "recompute" as a write) -3
     working = expireStatuses(working, TurnMoment.StartOfTurn(nextActiveId, round), events)
+    working = expireHazards(working, TurnMoment.StartOfTurn(nextActiveId, round), events)
 
     val nextActive = working.byId.getValue(nextActiveId)
     val stats = nextActive.stats(cat)
@@ -988,7 +1051,11 @@ private fun endTurn(state: GameState, effect: Effect.EndTurn, cat: Catalog): Han
         }
     }
 
+    // docs/63-hazard-tiles.md: the newly active entity's own onTurnStart tick, same position
+    // read every other step 4 hazard/status lookup in this function already uses.
+    val hazardTurnStartTick = nextActive.pos?.let { pos -> hazardTickEffects(working, nextActiveId, pos, cat) { it.onTurnStart } } ?: emptyList()
+
     working = working.copy(turn = working.turn.copy(phase = TurnPhase.Main)) // step 5
 
-    return HandlerOutcome(working, events, tickEffects)
+    return HandlerOutcome(working, events, tickEffects + hazardTurnStartTick + hazardTurnEndTick)
 }

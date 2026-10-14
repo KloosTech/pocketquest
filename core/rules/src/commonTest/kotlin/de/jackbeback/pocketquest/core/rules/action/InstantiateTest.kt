@@ -231,6 +231,37 @@ class InstantiateTest {
     }
 
     @Test
+    fun pushWithAnAimPointPushesEveryTargetAlongTheSameSharedDirectionRegardlessOfItsOwnBearingFromTheCaster() {
+        // A wide Cone/Pattern can catch targets standing at very different bearings from the caster
+        // (here: one due east, one due south). They must all be pushed the same way the action was
+        // aimed (caster -> ctx.point), not each one radially away from the caster — that used to
+        // scatter a multi-target hit in every direction.
+        val template = EffectTemplate.Push(target = Ref.EachTarget, awayFrom = Ref.Caster, distance = 1)
+        val s = state.copy(
+            entities = listOf(entity(caster, GridPos(5, 5)), entity(EntityId(2), GridPos(6, 5)), entity(EntityId(3), GridPos(5, 6))),
+        )
+        val ctx = ActionCtx(caster, targets = listOf(EntityId(2), EntityId(3)), point = GridPos(6, 5))
+        val result = template.instantiate(s, ctx, cat).filterIsInstance<Effect.Push>()
+
+        assertEquals(GridPos(1, 0), result.single { it.target == EntityId(2) }.direction, "pushed along the aim direction, same as if it were alone")
+        assertEquals(GridPos(1, 0), result.single { it.target == EntityId(3) }.direction, "pushed along the SAME aim direction, not its own bearing from the caster (which would be (0,1))")
+    }
+
+    @Test
+    fun pushFallsBackToPerTargetRadialDirectionWhenThereIsNoAimPoint() {
+        // No ctx.point at all (e.g. a SelfOnly action) — Push keeps its old away-from-caster-per-target behavior.
+        val template = EffectTemplate.Push(target = Ref.EachTarget, awayFrom = Ref.Caster, distance = 1)
+        val s = state.copy(
+            entities = listOf(entity(caster, GridPos(5, 5)), entity(EntityId(2), GridPos(6, 5)), entity(EntityId(3), GridPos(5, 6))),
+        )
+        val ctx = ActionCtx(caster, targets = listOf(EntityId(2), EntityId(3)))
+        val result = template.instantiate(s, ctx, cat).filterIsInstance<Effect.Push>()
+
+        assertEquals(GridPos(1, 0), result.single { it.target == EntityId(2) }.direction)
+        assertEquals(GridPos(0, 1), result.single { it.target == EntityId(3) }.direction)
+    }
+
+    @Test
     fun pushOnWallHitIsInstantiatedAgainstACtxScopedToJustTheOnePushedTarget() {
         // docs/29-push-on-wall-hit.md: same per-target scoping RollSave's onSuccess/onFail already
         // use — Ref.EachTarget inside onWallHit must mean "the one entity that hit the wall," not
@@ -372,6 +403,35 @@ class InstantiateTest {
         val template = EffectTemplate.Heal(Ref.EachTarget, 5, source = Ref.Caster)
         val ctx = ActionCtx(caster, targets = listOf(EntityId(2)))
         assertEquals(listOf(Effect.Heal(EntityId(2), 5, source = caster)), template.instantiate(state, ctx, cat))
+    }
+
+    // --- docs/63-hazard-tiles.md: SetHazard resolves ctx.point, same as SpawnEntity/Teleport.ActionPoint ---
+
+    @Test
+    fun setHazardResolvesCtxPointAndCasterRef() {
+        val template = EffectTemplate.SetHazard(de.jackbeback.pocketquest.core.model.HazardId("lava"), source = Ref.Caster)
+        val ctx = ActionCtx(caster, targets = emptyList(), point = GridPos(4, 4))
+        assertEquals(
+            listOf(de.jackbeback.pocketquest.core.model.Effect.SetHazard(GridPos(4, 4), de.jackbeback.pocketquest.core.model.HazardId("lava"), caster, de.jackbeback.pocketquest.core.model.Expiry.Permanent)),
+            template.instantiate(state, ctx, cat),
+        )
+    }
+
+    @Test
+    fun setHazardWithNullHazardResolvesToAClearInstruction() {
+        val template = EffectTemplate.SetHazard(hazard = null)
+        val ctx = ActionCtx(caster, targets = emptyList(), point = GridPos(4, 4))
+        assertEquals(
+            listOf(de.jackbeback.pocketquest.core.model.Effect.SetHazard(GridPos(4, 4), null, null, de.jackbeback.pocketquest.core.model.Expiry.Permanent)),
+            template.instantiate(state, ctx, cat),
+        )
+    }
+
+    @Test
+    fun setHazardWithNoCtxPointProducesNoEffect() {
+        val template = EffectTemplate.SetHazard(de.jackbeback.pocketquest.core.model.HazardId("lava"))
+        val ctx = ActionCtx(caster, targets = emptyList(), point = null)
+        assertEquals(emptyList(), template.instantiate(state, ctx, cat))
     }
 
     @Test

@@ -227,4 +227,16 @@ sealed interface Effect {
     /** docs/50-terrain-mutation.md: overwrites `BattleMap.terrain[at]` with [tile] and drives [GameEvent.TerrainChanged] — no consequence for whoever's standing there, see the doc's "behavior notes." */
     @Serializable @SerialName("setTerrain")
     data class SetTerrain(val at: GridPos, val tile: TileType) : Effect
+
+    /**
+     * docs/63-hazard-tiles.md: writes (or, [hazard] null, clears) `GameState.tileHazards[at]` — the
+     * "ignite/extinguish this tile at runtime" primitive, unlike [SetTerrain] deliberately resolved
+     * from `ActionCtx.point` at instantiate time rather than a literal authored position (see
+     * `EffectTemplate.SetHazard`'s own doc comment for why). [sourceId] is who gets credited
+     * (`EffectCause.FromHazard`) for whatever this hazard goes on to do — the igniting caster,
+     * resolved from `EffectTemplate.SetHazard.source` the same way `ApplyStatus.caster` resolves
+     * its own optional [Ref].
+     */
+    @Serializable @SerialName("setHazard")
+    data class SetHazard(val at: GridPos, val hazard: HazardId?, val sourceId: EntityId?, val expiry: Expiry) : Effect
 }

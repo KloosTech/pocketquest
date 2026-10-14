@@ -60,6 +60,14 @@ data class GameState(
     val openedLoot: Set<GridPos> = emptySet(),
     /** docs/48-gates-and-wander-ai.md: [GateId]s currently open — monotonic, one-way (no `CloseGate` effect exists), same shape as [firedTriggers]. Read by [BattleMap.canCross] via `findPath`/`reachableTiles`. */
     val openGates: Set<GateId> = emptySet(),
+    /**
+     * docs/63-hazard-tiles.md: the runtime-only dynamic hazard overlay — an action igniting the
+     * ground (`Effect.SetHazard`), never map content. Wins over a matching `BattleMap.hazardZones`
+     * entry on the same tile while present (see `hazardAt`); once it expires (or is explicitly
+     * cleared, `SetHazard(hazard = null)`), whatever static hazard was already on that tile is what
+     * `hazardAt` resolves to again.
+     */
+    val tileHazards: Map<GridPos, ActiveHazard> = emptyMap(),
 ) {
     @Transient
     val byId: Map<EntityId, Entity> = entities.associateBy { it.id }

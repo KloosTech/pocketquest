@@ -147,6 +147,8 @@ data class Catalog(
     val actOverworldMaps: Map<Int, OverworldMapId> = emptyMap(),
     /** docs/61-flexible-encounters-and-trigger-zones.md's reusable, centralized marker-zone content — see [TriggerZoneDef]. */
     val triggerZones: Map<TriggerZoneId, TriggerZoneDef> = emptyMap(),
+    /** docs/63-hazard-tiles.md's reusable, centralized tile-effect content — see [HazardDef]. */
+    val hazards: Map<HazardId, HazardDef> = emptyMap(),
 ) {
     fun archetype(id: ArchetypeId): Archetype =
         archetypes[id] ?: error("Unknown archetype: ${id.raw}")
@@ -162,6 +164,9 @@ data class Catalog(
 
     fun triggerZoneDef(id: TriggerZoneId): TriggerZoneDef =
         triggerZones[id] ?: error("Unknown trigger zone: ${id.raw}")
+
+    fun hazardDef(id: HazardId): HazardDef =
+        hazards[id] ?: error("Unknown hazard: ${id.raw}")
 
     fun itemDef(id: ItemId): ItemDef =
         items[id] ?: error("Unknown item: ${id.raw}")

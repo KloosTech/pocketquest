@@ -81,6 +81,8 @@ fun GameEvent.kind(): ReactionTriggerKind = when (this) {
     is GameEvent.LootOpened -> ReactionTriggerKind.LootOpened
     is GameEvent.GateOpened -> ReactionTriggerKind.GateOpened
     is GameEvent.TerrainChanged -> ReactionTriggerKind.TerrainChanged
+    is GameEvent.HazardSet -> ReactionTriggerKind.HazardSet
+    is GameEvent.HazardExpired -> ReactionTriggerKind.HazardExpired
 }
 
 /** Which entities this event's reaction naturally concerns — feeds the reaction's ActionCtx.targets. */
@@ -118,6 +120,9 @@ internal fun targetsFor(event: GameEvent): List<EntityId> = when (event) {
     // Same reasoning — a gate/tile isn't an Entity either.
     is GameEvent.GateOpened -> emptyList()
     is GameEvent.TerrainChanged -> emptyList()
+    // Same reasoning — a tile isn't an Entity either.
+    is GameEvent.HazardSet -> emptyList()
+    is GameEvent.HazardExpired -> emptyList()
 }
 
 /**

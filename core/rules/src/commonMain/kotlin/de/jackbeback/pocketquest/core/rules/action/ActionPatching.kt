@@ -25,6 +25,7 @@ fun ActionPatch.appliesTo(def: ActionDef): Boolean = when (this) {
     is ActionPatch.WidenArea -> def.targeting.shape.let { it is Shape.Sphere || it is Shape.Cone || it is Shape.Line || it is Shape.Rect }
     is ActionPatch.IncreasePushDistance -> containsPush(def.effects)
     is ActionPatch.AppendStatusOnHit -> def.effects.any { it is EffectTemplate.RollAttack || it is EffectTemplate.RollSave }
+    is ActionPatch.IncreaseHits -> containsRollAttack(def.effects)
 }
 
 /** docs/59-action-upgrades.md: the actual transform — always call after confirming [appliesTo], applyTo does not re-check legality (a patch applied where it doesn't apply would silently no-op at best, e.g. IncreaseRange on a Melee action). */
@@ -50,7 +51,7 @@ fun ActionPatch.applyTo(def: ActionDef): ActionDef = when (this) {
             is Shape.Cone -> shape.copy(length = shape.length + n)
             is Shape.Line -> shape.copy(length = shape.length + n)
             is Shape.Rect -> if (shape.width >= shape.height) shape.copy(width = shape.width + n) else shape.copy(height = shape.height + n)
-            Shape.Single -> shape
+            Shape.Single, is Shape.Pattern -> shape
         }
         def.copy(targeting = def.targeting.copy(shape = widened))
     }
@@ -70,6 +71,11 @@ fun ActionPatch.applyTo(def: ActionDef): ActionDef = when (this) {
             def.copy(effects = def.effects + rider)
         }
     }
+    is ActionPatch.IncreaseHits -> def.copy(
+        effects = mapLeafEffects(def.effects) { effect ->
+            if (effect is EffectTemplate.RollAttack) effect.copy(hits = effect.hits + n) else effect
+        },
+    )
 }
 
 /** Same "recurse into RollSave's own branches" shape `:core:ai`'s `categoryOf`/`:ui`'s `describeEffects` already use independently — this module's own copy, kept small and local rather than shared across module boundaries for a handful of lines. */
@@ -86,6 +92,15 @@ private fun containsPush(effects: List<EffectTemplate>): Boolean = effects.any {
     when (effect) {
         is EffectTemplate.Push -> true
         is EffectTemplate.RollSave -> containsPush(effect.onSuccess) || containsPush(effect.onFail)
+        else -> false
+    }
+}
+
+/** Same recursion shape as [containsDamage]/[containsPush] — [ActionPatch.IncreaseHits] only makes sense on an actual attack roll, not a save-only or pure-damage action. */
+private fun containsRollAttack(effects: List<EffectTemplate>): Boolean = effects.any { effect ->
+    when (effect) {
+        is EffectTemplate.RollAttack -> true
+        is EffectTemplate.RollSave -> containsRollAttack(effect.onSuccess) || containsRollAttack(effect.onFail)
         else -> false
     }
 }

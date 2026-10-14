@@ -103,11 +103,25 @@ object CatalogValidator {
             }
         }
 
+        // docs/63-hazard-tiles.md: same shape as the status hook-list check just above.
+        for (hazard in catalog.hazards.values) {
+            hazard.onEnter.forEach { checkEffectTemplate(it, "hazard '${hazard.id.raw}'.onEnter", catalog, problems) }
+            hazard.onLeave.forEach { checkEffectTemplate(it, "hazard '${hazard.id.raw}'.onLeave", catalog, problems) }
+            hazard.onTurnStart.forEach { checkEffectTemplate(it, "hazard '${hazard.id.raw}'.onTurnStart", catalog, problems) }
+            hazard.onTurnEnd.forEach { checkEffectTemplate(it, "hazard '${hazard.id.raw}'.onTurnEnd", catalog, problems) }
+        }
+
         // docs/36-map-triggers.md: same referential-integrity check as an action's own effects.
         for (map in catalog.maps.values) {
             for (trigger in map.triggers) {
                 trigger.effects.forEach {
                     checkEffectTemplate(it, "map '${map.id.raw}' trigger '${trigger.id.raw}'", catalog, problems)
+                }
+            }
+            // docs/63-hazard-tiles.md: a static hazard placement referencing an unknown HazardId.
+            for (zone in map.hazardZones) {
+                if (zone.hazard !in catalog.hazards) {
+                    problems += "Map '${map.id.raw}' hazard zone references unknown hazard '${zone.hazard.raw}'"
                 }
             }
         }
@@ -336,6 +350,13 @@ object CatalogValidator {
                 val stacksOf = template.stacksOf
                 if (stacksOf is StackRef.StatusOn && stacksOf.status !in catalog.statuses) {
                     problems += "$owner references unknown status '${stacksOf.status.raw}' in stacksOf"
+                }
+            }
+
+            is EffectTemplate.SetHazard -> {
+                val hazard = template.hazard
+                if (hazard != null && hazard !in catalog.hazards) {
+                    problems += "$owner references unknown hazard '${hazard.raw}'"
                 }
             }
 

@@ -26,6 +26,8 @@ import de.jackbeback.pocketquest.core.model.Expiry
 import de.jackbeback.pocketquest.core.model.Faction
 import de.jackbeback.pocketquest.core.model.GateId
 import de.jackbeback.pocketquest.core.model.GridPos
+import de.jackbeback.pocketquest.core.model.HazardDef
+import de.jackbeback.pocketquest.core.model.HazardId
 import de.jackbeback.pocketquest.core.model.Ref
 import de.jackbeback.pocketquest.core.model.StackRef
 import de.jackbeback.pocketquest.core.model.StatusId
@@ -36,7 +38,7 @@ import de.jackbeback.pocketquest.ui.ink.InkLabel
 import de.jackbeback.pocketquest.ui.ink.InkSelect
 import de.jackbeback.pocketquest.ui.ink.InkTextField
 
-private enum class EffectKind { DealDamage, ApplyStatus, RemoveStatus, RollAttack, RollSave, Push, Teleport, SpawnEntity, DestroyEntity, Heal, ShowMessage, OpenGate, SetTerrain }
+private enum class EffectKind { DealDamage, ApplyStatus, RemoveStatus, RollAttack, RollSave, Push, Teleport, SpawnEntity, DestroyEntity, Heal, ShowMessage, OpenGate, SetTerrain, SetHazard }
 
 private fun EffectTemplate.kind(): EffectKind = when (this) {
     is EffectTemplate.DealDamage -> EffectKind.DealDamage
@@ -52,6 +54,7 @@ private fun EffectTemplate.kind(): EffectKind = when (this) {
     is EffectTemplate.ShowMessage -> EffectKind.ShowMessage
     is EffectTemplate.OpenGate -> EffectKind.OpenGate
     is EffectTemplate.SetTerrain -> EffectKind.SetTerrain
+    is EffectTemplate.SetHazard -> EffectKind.SetHazard
 }
 
 private fun defaultFor(kind: EffectKind, catalog: Catalog, gateIds: List<GateId> = emptyList()): EffectTemplate = when (kind) {
@@ -68,6 +71,7 @@ private fun defaultFor(kind: EffectKind, catalog: Catalog, gateIds: List<GateId>
     EffectKind.ShowMessage -> EffectTemplate.ShowMessage("")
     EffectKind.OpenGate -> EffectTemplate.OpenGate(gateIds.firstOrNull() ?: GateId(""))
     EffectKind.SetTerrain -> EffectTemplate.SetTerrain(GridPos(0, 0), TileType.Floor)
+    EffectKind.SetHazard -> EffectTemplate.SetHazard(catalog.hazards.keys.firstOrNull())
 }
 
 /**
@@ -206,6 +210,13 @@ private fun EffectRow(value: EffectTemplate, catalog: Catalog, gateIds: List<Gat
                     IntField(value.at.row) { onChange(value.copy(at = value.at.copy(row = it))) }
                     TerrainKindSelect(value.tile, modifier = Modifier.padding(start = 8.dp)) { onChange(value.copy(tile = it)) }
                 }
+                // docs/63-hazard-tiles.md: resolved from ActionCtx.point at cast time (unlike
+                // SetTerrain's literal col/row above) — the target tile is wherever this action's
+                // own targeting already aimed, so nothing to author here beyond which hazard/expiry.
+                is EffectTemplate.SetHazard -> {
+                    HazardSelect(value.hazard, catalog) { onChange(value.copy(hazard = it)) }
+                    ExpirySelect(value.expiry) { onChange(value.copy(expiry = it)) }
+                }
             }
         }
         if (value is EffectTemplate.RollSave) {
@@ -269,6 +280,19 @@ private fun StatusSelect(selected: StatusId, catalog: Catalog, onSelect: (Status
             modifier = Modifier.padding(end = 8.dp),
         )
     }
+}
+
+/** docs/63-hazard-tiles.md: `null` (== [EffectTemplate.SetHazard.hazard] being null) means "erase whatever's on this tile" — same nullable-doubles-as-erase idiom [OverworldTool.MarkerZone]/the Overworld texture tool already use. */
+@Composable
+internal fun HazardSelect(selected: HazardId?, catalog: Catalog, onSelect: (HazardId?) -> Unit) {
+    val options = listOf<HazardDef?>(null) + catalog.hazards.values
+    InkSelect(
+        options.find { it?.id == selected },
+        options,
+        { it?.name ?: "— clear hazard —" },
+        { onSelect(it?.id) },
+        modifier = Modifier.padding(end = 8.dp),
+    )
 }
 
 private enum class StackRefKind { TickingStatus, StatusOn }

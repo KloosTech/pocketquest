@@ -375,9 +375,51 @@
                     "type": "melee"
                 },
                 "shape": {
-                    "type": "cone",
-                    "length": 2,
-                    "degrees": 182
+                    "type": "pattern",
+                    "cardinal": [
+                        {
+                            "col": 0,
+                            "row": 0
+                        },
+                        {
+                            "col": -1,
+                            "row": -1
+                        },
+                        {
+                            "col": -1,
+                            "row": 1
+                        },
+                        {
+                            "col": 0,
+                            "row": 1
+                        },
+                        {
+                            "col": 0,
+                            "row": -1
+                        }
+                    ],
+                    "diagonal": [
+                        {
+                            "col": 0,
+                            "row": 0
+                        },
+                        {
+                            "col": -1,
+                            "row": 0
+                        },
+                        {
+                            "col": 0,
+                            "row": -1
+                        },
+                        {
+                            "col": 0,
+                            "row": -2
+                        },
+                        {
+                            "col": -2,
+                            "row": 0
+                        }
+                    ]
                 },
                 "maxTargets": 3
             },
@@ -457,14 +499,23 @@
                     "type": "melee"
                 },
                 "shape": {
-                    "type": "rect",
-                    "width": 1,
-                    "height": 3
+                    "type": "pattern",
+                    "cardinal": [
+                        {
+                            "col": 0,
+                            "row": 0
+                        }
+                    ],
+                    "diagonal": [
+                        {
+                            "col": 0,
+                            "row": 0
+                        }
+                    ]
                 },
                 "filter": {
                     "excludeSelf": true
-                },
-                "maxTargets": 3
+                }
             },
             "effects": [
                 {
@@ -789,7 +840,19 @@
                     "type": "melee"
                 },
                 "shape": {
-                    "type": "single"
+                    "type": "pattern",
+                    "cardinal": [
+                        {
+                            "col": 0,
+                            "row": 0
+                        }
+                    ],
+                    "diagonal": [
+                        {
+                            "col": 0,
+                            "row": 0
+                        }
+                    ]
                 }
             },
             "effects": [
@@ -839,7 +902,27 @@
                     "type": "melee"
                 },
                 "shape": {
-                    "type": "single"
+                    "type": "pattern",
+                    "cardinal": [
+                        {
+                            "col": 0,
+                            "row": 0
+                        },
+                        {
+                            "col": 1,
+                            "row": 0
+                        }
+                    ],
+                    "diagonal": [
+                        {
+                            "col": 0,
+                            "row": 0
+                        },
+                        {
+                            "col": 1,
+                            "row": 1
+                        }
+                    ]
                 }
             },
             "effects": [
@@ -879,7 +962,27 @@
                     "type": "melee"
                 },
                 "shape": {
-                    "type": "single"
+                    "type": "pattern",
+                    "cardinal": [
+                        {
+                            "col": 0,
+                            "row": 0
+                        },
+                        {
+                            "col": 1,
+                            "row": 0
+                        }
+                    ],
+                    "diagonal": [
+                        {
+                            "col": 0,
+                            "row": 0
+                        },
+                        {
+                            "col": 1,
+                            "row": 1
+                        }
+                    ]
                 },
                 "maxTargets": 2
             },
@@ -919,7 +1022,27 @@
                     "type": "melee"
                 },
                 "shape": {
-                    "type": "single"
+                    "type": "pattern",
+                    "cardinal": [
+                        {
+                            "col": 0,
+                            "row": 0
+                        },
+                        {
+                            "col": 1,
+                            "row": 0
+                        }
+                    ],
+                    "diagonal": [
+                        {
+                            "col": 0,
+                            "row": 0
+                        },
+                        {
+                            "col": 1,
+                            "row": 1
+                        }
+                    ]
                 },
                 "maxTargets": 4
             },
@@ -9553,6 +9676,33 @@
             "content": {
                 "type": "upgrade"
             }
+        }
+    },
+    "hazards": {
+        "hazard1": {
+            "id": "hazard1",
+            "name": "Lava",
+            "description": "Molten rock — scorches anything that steps onto it, and keeps burning whoever's still standing there when their turn begins.",
+            "onEnter": [
+                {
+                    "type": "dealDamage",
+                    "target": {
+                        "type": "eachTarget"
+                    },
+                    "amount": 3,
+                    "damageType": "Fire"
+                }
+            ],
+            "onTurnStart": [
+                {
+                    "type": "dealDamage",
+                    "target": {
+                        "type": "eachTarget"
+                    },
+                    "amount": 2,
+                    "damageType": "Fire"
+                }
+            ]
         }
     }
 }

@@ -227,13 +227,14 @@ private fun ActionUpgradeEditor(upgrade: ActionUpgradeDef, catalog: Catalog, onC
     }
 }
 
-private enum class PatchKind { IncreaseDamage, ReduceCost, IncreaseRange, IncreaseTargets, WidenArea, IncreasePushDistance, AppendStatusOnHit }
+private enum class PatchKind { IncreaseDamage, ReduceCost, IncreaseRange, IncreaseTargets, WidenArea, IncreasePushDistance, AppendStatusOnHit, IncreaseHits }
 
 private fun ActionPatch.kind(): PatchKind = when (this) {
     is ActionPatch.IncreaseDamage -> PatchKind.IncreaseDamage
     is ActionPatch.ReduceCost -> PatchKind.ReduceCost
     is ActionPatch.IncreaseRange -> PatchKind.IncreaseRange
     is ActionPatch.IncreaseTargets -> PatchKind.IncreaseTargets
+    is ActionPatch.IncreaseHits -> PatchKind.IncreaseHits
     is ActionPatch.WidenArea -> PatchKind.WidenArea
     is ActionPatch.IncreasePushDistance -> PatchKind.IncreasePushDistance
     is ActionPatch.AppendStatusOnHit -> PatchKind.AppendStatusOnHit
@@ -247,6 +248,7 @@ private fun defaultPatch(kind: PatchKind, catalog: Catalog): ActionPatch = when 
     PatchKind.WidenArea -> ActionPatch.WidenArea(1)
     PatchKind.IncreasePushDistance -> ActionPatch.IncreasePushDistance(1)
     PatchKind.AppendStatusOnHit -> ActionPatch.AppendStatusOnHit(catalog.statuses.keys.firstOrNull() ?: StatusId(""), 1, Expiry.Permanent)
+    PatchKind.IncreaseHits -> ActionPatch.IncreaseHits(1)
 }
 
 @Composable
@@ -281,6 +283,7 @@ private fun ActionPatchRow(patch: ActionPatch, catalog: Catalog, onChange: (Acti
             is ActionPatch.ReduceCost -> IntField(patch.by, label = "by") { onChange(patch.copy(by = it)) }
             is ActionPatch.IncreaseRange -> IntField(patch.tiles, label = "tiles") { onChange(patch.copy(tiles = it)) }
             is ActionPatch.IncreaseTargets -> IntField(patch.n, label = "n") { onChange(patch.copy(n = it)) }
+            is ActionPatch.IncreaseHits -> IntField(patch.n, label = "n") { onChange(patch.copy(n = it)) }
             is ActionPatch.WidenArea -> IntField(patch.n, label = "n") { onChange(patch.copy(n = it)) }
             is ActionPatch.IncreasePushDistance -> IntField(patch.tiles, label = "tiles") { onChange(patch.copy(tiles = it)) }
             is ActionPatch.AppendStatusOnHit -> {

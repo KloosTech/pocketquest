@@ -88,4 +88,10 @@ sealed interface GameEvent {
 
     /** docs/50-terrain-mutation.md: [Effect.SetTerrain]'s event — Director.kt re-renders the affected tile with its new appearance, instant. */
     @Serializable @SerialName("terrainChanged") data class TerrainChanged(val at: GridPos, val tile: TileType) : GameEvent
+
+    /** docs/63-hazard-tiles.md: [Effect.SetHazard]'s event — [hazard] null means the tile was cleared, not ignited. */
+    @Serializable @SerialName("hazardSet") data class HazardSet(val at: GridPos, val hazard: HazardId?) : GameEvent
+
+    /** docs/63-hazard-tiles.md: a dynamic (`GameState.tileHazards`) hazard's expiry firing — never for a static `BattleMap.hazardZones` entry, which has no expiry to fire. */
+    @Serializable @SerialName("hazardExpired") data class HazardExpired(val at: GridPos, val hazard: HazardId) : GameEvent
 }

@@ -84,6 +84,21 @@ class ActionUpgradesTest {
         assertEquals(listOf("+2 Damage"), options.map { it.name })
     }
 
+    private val jabs = ActionDef(
+        ActionId("jabs"), "Jabs", Cost(ActionCost.Main, apCost = 1),
+        Targeting(TargetMode.SingleEntity, Range.Melee, Shape.Single),
+        listOf(EffectTemplate.RollAttack(Ref.Caster, Ref.EachTarget, 0, damage = de.jackbeback.pocketquest.core.model.DiceSpec(1, 4), damageType = DamageType.Piercing, hits = 2)),
+    )
+    private val catJabs = cat.copy(actions = cat.actions + (jabs.id to jabs))
+
+    @Test
+    fun candidateUpgradesOffersIncreaseHitsForARollAttackAction() {
+        // jabs is Melee/Single/1-AP with a RollAttack — same legality shape as strike's own
+        // IncreaseDamage-only case above, but this time IncreaseHits is the one that applies.
+        val options = candidateUpgrades(ActionId("jabs"), catJabs)
+        assertTrue(options.any { it.name == "+1 Hit" })
+    }
+
     @Test
     fun candidateUpgradesIncludesAuthoredUpgradesForThisAction() {
         val authored = ActionUpgradeDef(ActionUpgradeId("u1"), ActionId("strike"), "Wicked Edge", "Bleeds on hit", patches = listOf(ActionPatch.IncreaseDamage(5)))

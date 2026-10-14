@@ -349,23 +349,24 @@ private suspend fun VisualWorld.fireProjectile(event: GameEvent.ActionStarted, s
 
     val hits = cat.actionDef(event.actionId).effects.filterIsInstance<EffectTemplate.RollAttack>().firstOrNull()?.hits ?: 1
     val targets = event.targets
+    val rotationOffset = meta.defaultRotationDegrees
 
     if (targets.size <= 1 && hits <= 1) {
         val destination = event.point?.toOffset(tilePx)
             ?: targets.firstOrNull()?.let { entities[it]?.pos?.value }
             ?: return
-        flingProjectile(casterVisual.pos.value, destination, bitmap)
+        flingProjectile(casterVisual.pos.value, destination, bitmap, rotationOffset)
     } else if (targets.isEmpty()) {
         // An AoE spell resolved purely off the tapped point, no discrete entity targets at all.
         val destination = event.point?.toOffset(tilePx) ?: return
-        flingProjectile(casterVisual.pos.value, destination, bitmap)
+        flingProjectile(casterVisual.pos.value, destination, bitmap, rotationOffset)
     } else {
         coroutineScope {
             targets.flatMap { target -> List(hits) { target } }.forEachIndexed { i, target ->
                 launch {
                     if (i > 0) delay(scaled(i * PROJECTILE_STAGGER_MS).toLong())
                     val destination = entities[target]?.pos?.value ?: return@launch
-                    flingProjectile(casterVisual.pos.value, destination, bitmap)
+                    flingProjectile(casterVisual.pos.value, destination, bitmap, rotationOffset)
                 }
             }
         }
@@ -379,11 +380,17 @@ private suspend fun VisualWorld.fireProjectile(event: GameEvent.ActionStarted, s
     }
 }
 
-/** One flight — the exact origin -> destination travel+fade tween every call site of [fireProjectile] shares. */
-private suspend fun VisualWorld.flingProjectile(origin: Offset, destination: Offset, bitmap: ImageBitmap) {
-    // Source art assumed to face east/rightward by default — atan2's own convention already matches
-    // that (0 rad == pointing along +x), so the raw angle needs no offset correction.
-    val angleDegrees = (atan2((destination.y - origin.y).toDouble(), (destination.x - origin.x).toDouble()) * 180.0 / PI).toFloat()
+/**
+ * One flight — the exact origin -> destination travel+fade tween every call site of [fireProjectile]
+ * shares. [rotationOffsetDegrees] (docs/Knight-rework, authored per-sprite in the Designer's Sprites
+ * tab as [de.jackbeback.pocketquest.ui.assets.ManifestAsset.defaultRotationDegrees]) corrects for art
+ * that wasn't drawn pointing right/east — atan2's own convention (0deg == +x) assumes it was, so a
+ * sprite drawn facing some other direction needs this added on top to still visually point the way
+ * it's actually flying. Zero for any sprite already drawn facing right, which is why this was safe
+ * to add without re-authoring every existing projectile.
+ */
+private suspend fun VisualWorld.flingProjectile(origin: Offset, destination: Offset, bitmap: ImageBitmap, rotationOffsetDegrees: Float = 0f) {
+    val angleDegrees = (atan2((destination.y - origin.y).toDouble(), (destination.x - origin.x).toDouble()) * 180.0 / PI).toFloat() + rotationOffsetDegrees
     val distanceTiles = (destination - origin).getDistance() / tilePx
     val travelMs = (distanceTiles * PROJECTILE_MS_PER_TILE).roundToInt().coerceIn(PROJECTILE_MIN_MS, PROJECTILE_MAX_MS)
 

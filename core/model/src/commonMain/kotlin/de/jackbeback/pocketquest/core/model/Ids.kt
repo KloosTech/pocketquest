@@ -34,3 +34,5 @@ import kotlin.jvm.JvmInline
 @JvmInline @Serializable value class OverworldMapId(val raw: String)
 /** docs/61-flexible-encounters-and-trigger-zones.md's reusable, centralized marker-zone content — see [TriggerZoneDef]. */
 @JvmInline @Serializable value class TriggerZoneId(val raw: String)
+/** docs/63-hazard-tiles.md's reusable, centralized tile-effect content — see [HazardDef]. */
+@JvmInline @Serializable value class HazardId(val raw: String)

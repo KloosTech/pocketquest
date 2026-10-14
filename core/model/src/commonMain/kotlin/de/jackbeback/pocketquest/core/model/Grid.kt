@@ -18,6 +18,13 @@ fun GridPos.euclideanDistanceTo(other: GridPos): Double {
     return kotlin.math.sqrt(dx * dx + dy * dy)
 }
 
+/** [this] as an offset, rotated 90°*[quarters] (mod 4) around (0,0) — exact integer rotation, used by Shape.Pattern instead of a lossy 45° step. */
+fun GridPos.rotatedQuarters(quarters: Int): GridPos {
+    var result = this
+    repeat(((quarters % 4) + 4) % 4) { result = GridPos(-result.row, result.col) }
+    return result
+}
+
 /**
  * What the rules need from a tile and nothing else (docs/16-art-direction.md) — walkable,
  * movement cost, blocks line of sight, and hazard are independent axes on purpose: rubble blocks
@@ -140,6 +147,8 @@ data class BattleMap(
     val gates: List<GatePlacement> = emptyList(),
     /** docs/52-organic-decoration-placement.md: carried straight from [BattleMapDef] — purely rendering data, `:ui`'s Board only ever draws it, never a rules-engine consumer. */
     val decorations: List<DecorationPlacement> = emptyList(),
+    /** docs/63-hazard-tiles.md: carried straight from [BattleMapDef] — read by both the move-step hook (`Handlers.kt`'s `moveAlong`) and the turn-boundary tick (`endTurn`), same category as [triggers]. */
+    val hazardZones: List<HazardZone> = emptyList(),
 ) {
     fun inBounds(pos: GridPos): Boolean =
         pos.col in 0 until width && pos.row in 0 until height

@@ -230,4 +230,54 @@ class ActionPatchingTest {
         val def = action(targeting = meleeSingle, effects = listOf(EffectTemplate.Heal(Ref.EachTarget, 5)))
         assertFalse(ActionPatch.AppendStatusOnHit(StatusId("bleed"), 1, Expiry.Permanent).appliesTo(def))
     }
+
+    // --- IncreaseHits — docs/Knight-rework's multi-hit weapons, now upgradeable ---
+
+    @Test
+    fun increaseHitsAppliesToATopLevelRollAttack() {
+        val def = action(
+            targeting = meleeSingle,
+            effects = listOf(EffectTemplate.RollAttack(Ref.Caster, Ref.EachTarget, 0, damage = DiceSpec(1, 4), damageType = DamageType.Piercing, hits = 3)),
+        )
+        assertTrue(ActionPatch.IncreaseHits(1).appliesTo(def))
+        val patched = ActionPatch.IncreaseHits(1).applyTo(def)
+        assertEquals(4, (patched.effects.single() as EffectTemplate.RollAttack).hits)
+    }
+
+    @Test
+    fun increaseHitsDefaultsTheBaseActionsImplicitSingleHitToTwo() {
+        // No `hits` authored at all (defaults to 1, an ordinary single-hit attack) — the patch still
+        // applies and turns it into a real multi-hit weapon, not a no-op.
+        val def = action(
+            targeting = meleeSingle,
+            effects = listOf(EffectTemplate.RollAttack(Ref.Caster, Ref.EachTarget, 0, damage = DiceSpec(1, 8), damageType = DamageType.Slashing)),
+        )
+        val patched = ActionPatch.IncreaseHits(1).applyTo(def)
+        assertEquals(2, (patched.effects.single() as EffectTemplate.RollAttack).hits)
+    }
+
+    @Test
+    fun increaseHitsReachesIntoARollSavesOnFail() {
+        // Big Swing's own real shape: a top-level RollAttack AND a separate RollSave — confirms the
+        // recursion also finds a RollAttack nested inside a save's own branch, not just top-level.
+        val def = action(
+            targeting = meleeSingle,
+            effects = listOf(
+                EffectTemplate.RollSave(
+                    Ref.EachTarget, ability = de.jackbeback.pocketquest.core.model.Ability.Dex, dc = 10,
+                    onFail = listOf(EffectTemplate.RollAttack(Ref.Caster, Ref.EachTarget, 0, damage = DiceSpec(1, 6), damageType = DamageType.Fire, hits = 2)),
+                ),
+            ),
+        )
+        assertTrue(ActionPatch.IncreaseHits(1).appliesTo(def))
+        val patched = ActionPatch.IncreaseHits(1).applyTo(def)
+        val save = patched.effects.single() as EffectTemplate.RollSave
+        assertEquals(3, (save.onFail.single() as EffectTemplate.RollAttack).hits)
+    }
+
+    @Test
+    fun increaseHitsDoesNotApplyWithNoRollAttackAtAll() {
+        val def = action(targeting = meleeSingle, effects = listOf(EffectTemplate.DealDamage(Ref.EachTarget, 3, DamageType.Fire)))
+        assertFalse(ActionPatch.IncreaseHits(1).appliesTo(def), "a plain DealDamage/RollSave action has no attack roll to hit multiple times")
+    }
 }

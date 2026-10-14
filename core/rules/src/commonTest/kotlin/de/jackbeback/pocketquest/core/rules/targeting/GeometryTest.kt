@@ -98,6 +98,31 @@ class GeometryTest {
     }
 
     @Test
+    fun patternAnchorsOnAimTileAndRotatesCardinalMaskInExact90DegreeSteps() {
+        // Anchor (0,0) + one tile forward (1,0), authored facing East.
+        val pattern = Shape.Pattern(cardinal = setOf(GridPos(0, 0), GridPos(1, 0)), diagonal = setOf(GridPos(0, 0), GridPos(1, 1)))
+        val origin = GridPos(5, 5)
+        assertEquals(setOf(GridPos(6, 5), GridPos(7, 5)), tilesInShape(origin, GridPos(6, 5), pattern, openMap), "aimed East: unrotated")
+        assertEquals(setOf(GridPos(5, 6), GridPos(5, 7)), tilesInShape(origin, GridPos(5, 6), pattern, openMap), "aimed South: rotated 90 degrees")
+    }
+
+    @Test
+    fun patternRotatesDiagonalMaskSeparatelyFromCardinal() {
+        // Anchor (0,0) + one tile forward (1,1), authored facing South-East.
+        val pattern = Shape.Pattern(cardinal = setOf(GridPos(0, 0), GridPos(1, 0)), diagonal = setOf(GridPos(0, 0), GridPos(1, 1)))
+        val origin = GridPos(5, 5)
+        assertEquals(setOf(GridPos(6, 6), GridPos(7, 7)), tilesInShape(origin, GridPos(6, 6), pattern, openMap), "aimed South-East: unrotated diagonal mask")
+        assertEquals(setOf(GridPos(6, 4), GridPos(7, 3)), tilesInShape(origin, GridPos(6, 4), pattern, openMap), "aimed North-East: diagonal mask rotated 270 degrees")
+    }
+
+    @Test
+    fun patternFallsBackToUnrotatedCardinalMaskAnchoredOnOriginWhenAimedAtOwnTile() {
+        val pattern = Shape.Pattern(cardinal = setOf(GridPos(0, 0), GridPos(1, 0)), diagonal = setOf(GridPos(0, 0), GridPos(1, 1)))
+        val origin = GridPos(5, 5)
+        assertEquals(setOf(GridPos(5, 5), GridPos(6, 5)), tilesInShape(origin, origin, pattern, openMap))
+    }
+
+    @Test
     fun shapesNeverIncludeOutOfBoundsTiles() {
         val small = BattleMap(3, 3)
         val tiles = tilesInShape(GridPos(0, 0), GridPos(0, 0), Shape.Sphere(5), small)

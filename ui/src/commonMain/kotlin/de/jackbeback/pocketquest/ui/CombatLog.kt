@@ -49,6 +49,10 @@ private fun GameState.causeSuffix(cause: EffectCause, cat: Catalog): String {
             " (${cat.statusDef(cause.statusId).name}$by)"
         }
         is EffectCause.FromMapTrigger -> " (map trigger)"
+        is EffectCause.FromHazard -> {
+            val by = cause.sourceId?.takeIf { it != cause.bearerId }?.let { ", by ${name(it)}" } ?: ""
+            " (${cat.hazardDef(cause.hazardId).name}$by)"
+        }
         EffectCause.Unknown -> ""
     }
 }
@@ -134,6 +138,10 @@ fun formatEvent(event: GameEvent, state: GameState, cat: Catalog): LogEntry? {
         is GameEvent.GateOpened -> LogEntry("A gate grinds open.", LogCategory.Info)
         // docs/50-terrain-mutation.md: no name to show ("the floor" isn't a named thing) — noted but not worth a log line every time.
         is GameEvent.TerrainChanged -> null
+        // docs/63-hazard-tiles.md: null hazard means the tile was cleared, not ignited.
+        is GameEvent.HazardSet -> event.hazard?.let { LogEntry("The ground at (${event.at.col}, ${event.at.row}) is set alight with ${cat.hazardDef(it).name}!", LogCategory.Info) }
+            ?: LogEntry("The hazard at (${event.at.col}, ${event.at.row}) fades away.", LogCategory.Info)
+        is GameEvent.HazardExpired -> LogEntry("${cat.hazardDef(event.hazard).name} burns out at (${event.at.col}, ${event.at.row}).", LogCategory.Info)
     }
 }
 

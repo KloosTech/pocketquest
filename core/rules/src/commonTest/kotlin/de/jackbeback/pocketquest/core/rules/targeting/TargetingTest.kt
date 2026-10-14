@@ -80,6 +80,20 @@ class TargetingTest {
     }
 
     @Test
+    fun legalTargetsExcludesTilesInsideMinRange() {
+        val s = scenario {
+            map(10, 10)
+            archetype("dummy") { hp = 10 }
+            entity("hero") { archetype("dummy"); at(0, 0); hp(10) }
+        }
+        val def = actionDefWith(Targeting(TargetMode.Point, Range.Tiles(5), Shape.Single, requiresLoS = false, minRange = 3))
+        val legal = legalTargets(s.state, s.id("hero"), def, s.catalog)
+        assertFalse(GridPos(2, 0) in legal, "closer than minRange must be excluded")
+        assertTrue(GridPos(3, 0) in legal, "exactly at minRange must still be legal")
+        assertTrue(GridPos(5, 0) in legal, "up to maxRange must still be legal")
+    }
+
+    @Test
     fun legalTargetsExcludesTilesBehindAWallWhenLoSRequired() {
         val s = scenario {
             map(10, 10)

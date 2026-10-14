@@ -8,6 +8,7 @@ import de.jackbeback.pocketquest.core.model.GameState
 import de.jackbeback.pocketquest.core.model.GridPos
 import de.jackbeback.pocketquest.core.model.TargetFilter
 import de.jackbeback.pocketquest.core.model.TargetMode
+import de.jackbeback.pocketquest.core.model.chebyshevDistanceTo
 
 /** Sanity bound for area effects (docs/04-resolver.md's guard constants table) — a candidate list this large is misconfigured content, not a case to silently truncate. */
 const val MAX_TARGETS = 32
@@ -31,6 +32,7 @@ fun legalTargets(state: GameState, caster: EntityId, def: ActionDef, cat: Catalo
 
     val maxRange = rangeInTiles(targeting.range)
     val inRange = tilesWithinRange(origin, maxRange, state.map)
+        .filter { origin.chebyshevDistanceTo(it) >= targeting.minRange }
     val visible = if (targeting.requiresLoS) inRange.filter { hasLineOfSight(origin, it, state.map) } else inRange
 
     return when (targeting.mode) {

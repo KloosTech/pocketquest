@@ -181,6 +181,31 @@ class CatalogValidatorTest {
     }
 
     @Test
+    fun actionSetHazardReferencingAnUndefinedHazardFailsValidation() {
+        val action = strikeAction().copy(effects = listOf(EffectTemplate.SetHazard(de.jackbeback.pocketquest.core.model.HazardId("lava"))))
+        val catalog = Catalog(actions = mapOf(action.id to action))
+        val e = assertFailsWith<CatalogValidationException> { CatalogValidator.validate(catalog) }
+        assertTrue(e.problems.single().contains("references unknown hazard 'lava'"))
+    }
+
+    @Test
+    fun hazardOnTurnStartReferencingAnUndefinedStatusFailsValidation() {
+        val apply = EffectTemplate.ApplyStatus(target = Ref.Caster, status = StatusId("burning-marker"), expiry = Expiry.Permanent)
+        val hazard = de.jackbeback.pocketquest.core.model.HazardDef(id = de.jackbeback.pocketquest.core.model.HazardId("lava"), name = "Lava", onTurnStart = listOf(apply))
+        val catalog = Catalog(hazards = mapOf(hazard.id to hazard))
+        val e = assertFailsWith<CatalogValidationException> { CatalogValidator.validate(catalog) }
+        assertTrue(e.problems.single().contains("hazard 'lava'.onTurnStart references unknown status 'burning-marker'"))
+    }
+
+    @Test
+    fun mapHazardZoneReferencingAnUndefinedHazardFailsValidation() {
+        val zone = de.jackbeback.pocketquest.core.model.HazardZone(de.jackbeback.pocketquest.core.model.HazardId("lava"), listOf(GridPos(0, 0)))
+        val catalog = Catalog(maps = mapOf(MapId("room1") to mapDef().copy(hazardZones = listOf(zone))))
+        val e = assertFailsWith<CatalogValidationException> { CatalogValidator.validate(catalog) }
+        assertTrue(e.problems.single().contains("hazard zone references unknown hazard 'lava'"))
+    }
+
+    @Test
     fun featureGrantingAnUndefinedActionFailsValidation() {
         val feature = FeatureDef(id = FeatureId("cleaveTraining"), name = "Cleave Training", grantsActions = listOf(ActionId("cleave")))
         val catalog = Catalog(features = mapOf(feature.id to feature))

@@ -20,6 +20,15 @@ sealed interface Shape {
     @Serializable @SerialName("cone") data class Cone(val length: Int, val degrees: Int) : Shape
     @Serializable @SerialName("line") data class Line(val length: Int) : Shape
     @Serializable @SerialName("rect") data class Rect(val width: Int, val height: Int) : Shape
+
+    /**
+     * A click-authored custom footprint, anchored on the aim tile (like [Sphere]/[Rect]) and rotated
+     * toward it in exact 90° steps — never a lossy 45° rotation of a baked tile mask. [cardinal] is
+     * authored facing East ((1,0)) and used as-is/rotated for N/E/S/W aims; [diagonal] is authored
+     * facing South-East ((1,1)) and used for the four diagonal aims — consecutive directions within
+     * each family are always 90° apart, so both only ever need exact integer rotation.
+     */
+    @Serializable @SerialName("pattern") data class Pattern(val cardinal: Set<GridPos>, val diagonal: Set<GridPos>) : Shape
 }
 
 /** All non-null fields must match (AND) — e.g. faction=Enemy + requireAlive=true is "living enemies". */
@@ -39,4 +48,6 @@ data class Targeting(
     val filter: TargetFilter = TargetFilter(),
     val requiresLoS: Boolean = true,
     val maxTargets: Int = 1,
+    /** Chebyshev-distance floor on legal aim tiles, same metric as [range]'s ceiling — 0 means no minimum (every existing action). */
+    val minRange: Int = 0,
 )

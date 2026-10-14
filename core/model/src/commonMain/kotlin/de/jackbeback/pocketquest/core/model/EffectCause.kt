@@ -25,6 +25,10 @@ sealed interface EffectCause {
     @Serializable @SerialName("mapTrigger")
     data class FromMapTrigger(val triggerId: TriggerId) : EffectCause
 
+    /** docs/63-hazard-tiles.md: a hazard tile's own hook firing on whoever's standing on it. [bearerId] is who's standing there (== the tick's own target); [sourceId] is the igniting caster for a dynamic hazard (`Effect.SetHazard`), null for a static map-authored one — nobody "cast" the lava. */
+    @Serializable @SerialName("hazard")
+    data class FromHazard(val hazardId: HazardId, val bearerId: EntityId, val sourceId: EntityId? = null) : EffectCause
+
     /** No cause was threaded through this particular instantiate() call yet, or the effect was hand-constructed by a handler outside the template pipeline entirely. Log falls back to today's plain phrasing — never a crash, never "null" printed. */
     @Serializable @SerialName("unknown")
     data object Unknown : EffectCause

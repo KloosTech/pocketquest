@@ -91,7 +91,7 @@ fun BattleMapDef.toBattleMap(cat: Catalog): BattleMap {
             }
         }
     }
-    return BattleMap(width, height, terrainWithProps, wallEdges.toSet(), props, floorTexture, wallStyle, fogOfWar, wallHatchOsr, backgroundMarginTiles, triggers, gates, decorations)
+    return BattleMap(width, height, terrainWithProps, wallEdges.toSet(), props, floorTexture, wallStyle, fogOfWar, wallHatchOsr, backgroundMarginTiles, triggers, gates, decorations, hazardZones)
 }
 
 /**

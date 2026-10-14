@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -119,6 +119,10 @@ private fun describeEffect(effect: EffectTemplate, catalog: Catalog): String = w
     is EffectTemplate.RemoveStatus -> "Removes ${catalog.statusDef(effect.status).name}."
     is EffectTemplate.OpenGate -> "Opens a gate."
     is EffectTemplate.SetTerrain -> "Changes the terrain of one tile."
+    is EffectTemplate.SetHazard -> {
+        val hazard = effect.hazard
+        if (hazard != null) "Sets ${catalog.hazardDef(hazard).name} on one tile." else "Clears whatever hazard is on one tile."
+    }
 }
 
 /**
@@ -226,6 +230,7 @@ fun previewShape(targeting: Targeting): ShapePreview {
         is Shape.Cone -> s.length
         is Shape.Line -> s.length
         is Shape.Rect -> maxOf(s.width, s.height)
+        is Shape.Pattern -> (s.cardinal + s.diagonal).maxOfOrNull { maxOf(kotlin.math.abs(it.col), kotlin.math.abs(it.row)) } ?: 1
     }
     val half = maxOf(range + extent, 3)
     val size = half * 2 + 1
@@ -285,7 +290,7 @@ fun ActionIcon(bitmap: ImageBitmap?, modifier: Modifier = Modifier) {
         if (bitmap != null) {
             Image(bitmap = bitmap, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else {
-            BasicText("✦", style = TextStyle(color = INK_FAINT, fontSize = 18.sp))
+            KText("✦", textStyle = TextStyle(color = INK_FAINT, fontSize = 18.sp))
         }
     }
 }
@@ -304,14 +309,14 @@ fun ActionDetailsPanel(actionId: ActionId, icon: ImageBitmap?, catalog: Catalog,
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ActionIcon(icon, modifier = Modifier.padding(end = 8.dp))
-            BasicText(def.name, style = TextStyle(color = INK, fontSize = 16.sp))
+            KText(def.name, textStyle = TextStyle(color = INK, fontSize = 16.sp))
         }
         Spacer(modifier = Modifier.size(12.dp))
         Row {
             ShapePreviewGrid(remember(def.targeting) { previewShape(def.targeting) }, modifier = Modifier.padding(end = 12.dp))
-            BasicText(
+            KText(
                 describeEffects(def.effects, catalog),
-                style = TextStyle(color = INK, fontSize = 13.sp),
+                textStyle = TextStyle(color = INK, fontSize = 13.sp),
                 modifier = Modifier.weight(1f),
             )
         }

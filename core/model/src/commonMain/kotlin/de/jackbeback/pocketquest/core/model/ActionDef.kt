@@ -139,6 +139,19 @@ sealed interface EffectTemplate {
     /** docs/50-terrain-mutation.md: [Effect.SetTerrain]'s template — [at] is a literal authored position, NOT resolved from `ActionCtx.point` (unlike [SpawnEntity]/[Teleport]), so one trigger's effect list can reshape several different cells in one placement. */
     @Serializable @SerialName("setTerrain")
     data class SetTerrain(val at: GridPos, val tile: TileType) : EffectTemplate
+
+    /**
+     * docs/63-hazard-tiles.md: [Effect.SetHazard]'s template — unlike [SetTerrain], resolved from
+     * `ActionCtx.point` (same as [SpawnEntity]/[Teleport.ActionPoint]) rather than a literal authored
+     * position, since the whole point is "ignite wherever this actually landed" (a Fireball's impact
+     * tile), not a fixed map cell. A map trigger wanting a fixed tile can still get one — triggers
+     * already carry `point = at` (`Triggers.kt`). [hazard] null clears whatever's there instead of
+     * placing anything — the same nullable-doubles-as-erase idiom the Overworld texture/marker tools
+     * already use. [source] resolves into [Effect.SetHazard.sourceId] the same way [ApplyStatus.caster]
+     * resolves into [Effect.ApplyStatus.sourceId].
+     */
+    @Serializable @SerialName("setHazard")
+    data class SetHazard(val hazard: HazardId?, val expiry: Expiry = Expiry.Permanent, val source: Ref? = null) : EffectTemplate
 }
 
 /** See [EffectTemplate.Teleport.destination]'s doc comment for why [ActionPoint] alone isn't enough for every teleport. */

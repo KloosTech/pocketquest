@@ -4,6 +4,7 @@ import de.jackbeback.pocketquest.core.model.BattleMap
 import de.jackbeback.pocketquest.core.model.GridPos
 import de.jackbeback.pocketquest.core.model.Shape
 import de.jackbeback.pocketquest.core.model.euclideanDistanceTo
+import de.jackbeback.pocketquest.core.model.rotatedQuarters
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -16,6 +17,7 @@ fun tilesInShape(origin: GridPos, at: GridPos, shape: Shape, map: BattleMap): Se
         is Shape.Cone -> coneTiles(origin, at, shape.length, shape.degrees, map)
         is Shape.Line -> lineTiles(origin, at, shape.length, map)
         is Shape.Rect -> rectTiles(at, shape.width, shape.height, map)
+        is Shape.Pattern -> patternTiles(origin, at, shape, map)
     }
 
 private fun boundedBox(center: GridPos, radius: Int, map: BattleMap): List<GridPos> = buildList {
@@ -77,4 +79,36 @@ private fun rectTiles(at: GridPos, width: Int, height: Int, map: BattleMap): Set
             }
         }
     }
+}
+
+/**
+ * A click-authored mask, anchored on [at] (like [rectTiles]/[sphereTiles], unlike [coneTiles]/
+ * [lineTiles]'s origin-anchored convention) and rotated in exact 90° steps toward [origin]→[at].
+ * [Shape.Pattern.cardinal] is authored facing East and picked (with 0/1/2/3 quarter-turns) for the
+ * four cardinal aims; [Shape.Pattern.diagonal] is authored facing South-East and picked for the four
+ * diagonal aims — never a 45° rotation between the two families, which would be lossy. [origin] ==
+ * [at] (no facing available, e.g. a Point-mode self-tap) falls back to the unrotated cardinal mask
+ * anchored on [origin].
+ */
+private fun patternTiles(origin: GridPos, at: GridPos, pattern: Shape.Pattern, map: BattleMap): Set<GridPos> {
+    val (mask, quarters, anchor) = if (origin == at) {
+        Triple(pattern.cardinal, 0, origin)
+    } else {
+        val dx = (at.col - origin.col).sign()
+        val dy = (at.row - origin.row).sign()
+        val (mask, quarters) = when {
+            dy == 0 -> pattern.cardinal to (if (dx == 1) 0 else 2) // East=0, West=2
+            dx == 0 -> pattern.cardinal to (if (dy == 1) 1 else 3) // South=1, North=3
+            else -> pattern.diagonal to when {
+                dx == 1 && dy == 1 -> 0 // South-East
+                dx == -1 && dy == 1 -> 1 // South-West
+                dx == -1 && dy == -1 -> 2 // North-West
+                else -> 3 // North-East
+            }
+        }
+        Triple(mask, quarters, at)
+    }
+    return mask.map { it.rotatedQuarters(quarters) }
+        .map { GridPos(anchor.col + it.col, anchor.row + it.row) }
+        .filterTo(mutableSetOf()) { map.inBounds(it) }
 }
