@@ -5,6 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -96,12 +99,20 @@ class DamagePipelineEditTest {
 
     // ---- the view, end to end ----
 
+    /** The tab shows a picture; the interactive canvas, add buttons and inspector live in the full-window editor. */
+    private fun androidx.compose.ui.test.ComposeUiTest.openEditor() {
+        onNodeWithText("Edit pipeline…").performClick()
+        waitForIdle()
+    }
+    private val inEditor get() = hasAnyAncestor(hasTestTag(FULLSCREEN_EDITOR_TAG))
+
     @Test fun addingAStepFromALaneWritesItToTheChosenOwnerAndSelectsIt() = runComposeUiTest {
         // the add target defaults to the owner of the first card shown, else the first source in the picker
         var c by mutableStateOf(catalog)
         val owner = pipelineCards(c).firstOrNull()?.owner ?: c.stepOwners().first()
         val writes = mutableListOf<Catalog>()
         setContent { InkKompoundTheme { DamagePipelineView(c, onCatalogChange = { c = it; writes += it }) } }
+        openEditor()
         // lane order: Retarget, Prevent, Convert, Scale, Reduce, ... -> the 5th "+ Add step" is Reduce
         onAllNodesWithText("+ Add step")[4].performClick()
         waitForIdle()
@@ -116,7 +127,9 @@ class DamagePipelineEditTest {
         val owner = status
         var c by mutableStateOf(catalog.withDamageSteps(owner, listOf(DamageStep.Convert(null, DamageType.Cold))))
         setContent { InkKompoundTheme { DamagePipelineView(c, onCatalogChange = { c = it }) } }
-        onAllNodesWithText("Convert")[0].performClick() // exact match: the lane title is "3 · Convert", so this is the card
+        openEditor()
+        // exact match: the lane title is "3 · Convert", so this is the card — the one inside the editor, not the picture behind it
+        onAllNodes(hasText("Convert") and inEditor)[0].performClick()
         waitForIdle()
         onNodeWithText("Remove step").performClick()
         waitForIdle()
@@ -127,5 +140,21 @@ class DamagePipelineEditTest {
     @Test fun readOnlyViewOffersNoEditing() = runComposeUiTest {
         setContent { InkKompoundTheme { DamagePipelineView(catalog) } }
         onAllNodesWithText("+ Add step").assertCountEquals(0)
+        onAllNodesWithText("Edit pipeline…").assertCountEquals(0)
+    }
+
+    @Test fun theTabItselfHasNoAddButtonsOnlyTheEditorDoes() = runComposeUiTest {
+        setContent { InkKompoundTheme { DamagePipelineView(catalog, onCatalogChange = {}) } }
+        onAllNodesWithText("+ Add step").assertCountEquals(0)
+        openEditor()
+        assertTrue(onAllNodes(hasText("+ Add step") and inEditor).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test fun doneClosesTheEditor() = runComposeUiTest {
+        setContent { InkKompoundTheme { DamagePipelineView(catalog, onCatalogChange = {}) } }
+        openEditor()
+        onNodeWithText("Done").performClick()
+        waitForIdle()
+        onAllNodesWithText("Done").assertCountEquals(0)
     }
 }

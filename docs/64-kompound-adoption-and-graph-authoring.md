@@ -376,3 +376,19 @@ Deliberately NOT migrated, with the reason:
 Commit hygiene: roughly 30 files carry both this migration and unrelated uncommitted work in the same working tree; the
 migration was committed only for files where it was the sole difference from HEAD (see `git log`). The rest is applied but
 uncommitted: commit them together with their other changes.
+
+## View mode and edit mode (2026-10-14)
+
+A `KNodeGraph` inside a scrolling panel takes the mouse wheel (zoom/pan) and drags for itself, so the page could not be
+scrolled with the pointer over it. Embedded graphs are therefore **pictures**, and editing is a separate full-window mode:
+
+- **View mode (in the panel):** `StaticGraph` — as wide as the panel, as tall as the graph needs (120-460 dp, from estimated
+  node sizes), fitted to fill that box, no grid, and covered by a shield that takes no scroll or drag, so the wheel scrolls
+  the page. A click on it, or the **Edit graph… / Edit pipeline…** button, opens edit mode.
+- **Edit mode:** `FullscreenEditor`, a window-filling `Dialog` (not `KDialog`, which wraps its body in its own vertical
+  scroll) with a Done button. The canvas owns the pointer: drag to pan, wheel to zoom, click to select, double-click to add.
+  Toolbar, status line and inspector are in the dialog; a tall inspector scrolls inside a bounded strip.
+- Both the effect graph (`EffectsEditorWithGraph`) and the pipeline tab (`DamagePipelineView`) work this way. Writes go
+  through the same `onChange` / `onCatalogChange` as before, so the picture behind the dialog updates live.
+- **Tests:** `GraphViewModeTest` scrolls the page with the wheel over a picture (and a control test pins that an unshielded
+  canvas does swallow the wheel: if Kompound ever stops doing that, the shield can go).

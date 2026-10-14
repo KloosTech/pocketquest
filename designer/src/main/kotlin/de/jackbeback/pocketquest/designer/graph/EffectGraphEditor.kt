@@ -1,5 +1,8 @@
 package de.jackbeback.pocketquest.designer.graph
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,6 +51,8 @@ fun EffectGraphEditor(
     onChange: (List<EffectTemplate>) -> Unit,
     modifier: Modifier = Modifier,
     gateIds: List<GateId> = emptyList(),
+    /** True in the full-window editor: the canvas takes all the room the surface gives it instead of a fixed 420 dp. */
+    fillSpace: Boolean = false,
 ) {
     key(owner) {
         val layouts = LocalGraphLayoutStore.current
@@ -79,7 +84,7 @@ fun EffectGraphEditor(
             }
             KNodeGraph(
                 state,
-                modifier = Modifier.fillMaxWidth().height(420.dp),
+                modifier = if (fillSpace) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth().height(420.dp),
                 fitOnFirstLayout = true,
                 nodeTypes = nodeTypes,
                 nodeStatus = { n -> if (n.id.value in flagged) KNodeStatus.Failed else null },
@@ -87,7 +92,7 @@ fun EffectGraphEditor(
             InkLabel("Double-click the canvas to add an effect. Drag from a port to connect. Select a node to edit its fields.")
             StatusLine(state, problems)
             sync.layoutError?.let { KText(it) }
-            Inspector(state, catalog, gateIds)
+            Inspector(state, catalog, gateIds, scrollable = fillSpace)
         }
     }
 }
@@ -116,10 +121,11 @@ private fun describeProblem(p: GraphProblem, state: KGraphState): String = when 
 }
 
 @Composable
-private fun Inspector(state: KGraphState, catalog: Catalog, gateIds: List<GateId>) {
+private fun Inspector(state: KGraphState, catalog: Catalog, gateIds: List<GateId>, scrollable: Boolean) {
     val id = state.selection.singleOrNull() ?: return
     val template = (state.graph.node(id)?.data as? FxNode)?.template ?: return
-    Column(modifier = Modifier.padding(top = 4.dp)) {
+    // In the full-window editor the canvas takes the space, so a tall field row scrolls inside a bounded strip.
+    Column(modifier = Modifier.padding(top = 4.dp).then(if (scrollable) Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState()) else Modifier)) {
         InkLabel("SELECTED EFFECT")
         EffectTemplateRowEditor(
             value = template,

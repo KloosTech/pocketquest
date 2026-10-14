@@ -18,9 +18,9 @@ import tech.kloos.kompound.graph.KGraphState
  */
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @Composable
-internal fun FitWhenSettled(state: KGraphState, settleMillis: Long = 300) {
+internal fun FitWhenSettled(state: KGraphState, settleMillis: Long = 300, padding: Float = 48f) {
     LaunchedEffect(state) {
         snapshotFlow { state.canvasSize }.filter { it.width > 0f && it.height > 0f }.debounce(settleMillis).first()
-        state.fitView()
+        state.fitView(padding)
     }
 }

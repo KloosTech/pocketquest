@@ -1,5 +1,6 @@
 package de.jackbeback.pocketquest.designer.graph
 
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -81,10 +82,7 @@ internal fun EffectGraph.toKompound(saved: Map<String, SavedPos> = emptyMap()): 
     val unplaced = Graph.of(nodes, edges)
     // Kompound lays out from sizes; nodes are measured only after layout, so give it an estimate that errs tall
     // (header + three summary lines + one row per output port) — too small overlaps nodes, too big only adds air.
-    val sizes = this.nodes.associate { n ->
-        val rows = if (n.isStart) 1 else outputPorts(n.template!!).size + 1
-        NodeId(n.id) to Size(if (n.isStart) 160f else 230f, if (n.isStart) 80f else 84f + 24f * rows)
-    }
+    val sizes = this.nodes.associate { n -> NodeId(n.id) to estimatedSize(n) }
     val layout = GraphLayout.layered(unplaced, sizes, options = LayoutOptions(layerSpacing = 90f, nodeSpacing = 28f))
     fun kindOf(id: String) = (this.nodes.first { it.id == id }.template)?.let { it::class.simpleName.orEmpty() } ?: "start"
     return Graph.of(unplaced.nodes.values.map { n ->
@@ -92,6 +90,12 @@ internal fun EffectGraph.toKompound(saved: Map<String, SavedPos> = emptyMap()): 
         val keep = saved[n.id.value]?.takeIf { it.kind == kindOf(n.id.value) }?.let { Offset(it.x, it.y) }
         n.copy(position = keep ?: layout[n.id] ?: n.position)
     }, edges)
+}
+
+/** Nodes are measured only after layout, so layout and the preview's height both use this estimate, which errs tall (header + three summary lines + one row per port). */
+internal fun estimatedSize(n: FxNode): Size {
+    val rows = if (n.isStart) 1 else outputPorts(n.template!!).size + 1
+    return Size(if (n.isStart) 160f else 230f, if (n.isStart) 80f else 84f + 24f * rows)
 }
 
 internal fun EffectTemplate.title(): String = this::class.simpleName.orEmpty().replace(Regex("([a-z])([A-Z])"), "$1 $2")
@@ -119,17 +123,13 @@ internal fun describe(template: EffectTemplate, catalog: Catalog): String =
         "Invalid reference: ${e.message}"
     }
 
+/** A read-only, fixed-size picture of the list (see [StaticGraph]); [onOpen] makes a click on it open the editor. */
 @Composable
-fun EffectGraphView(effects: List<EffectTemplate>, catalog: Catalog, owner: String, modifier: Modifier = Modifier) {
+fun EffectGraphView(effects: List<EffectTemplate>, catalog: Catalog, owner: String, modifier: Modifier = Modifier, onOpen: (() -> Unit)? = null) {
     val fx = remember(effects, owner) { EffectGraphCodec.project(owner, effects) }
     val graph = remember(fx) { fx.toKompound() }
-    // KGraphState takes its initial graph once, so a new projection needs a new state.
-    key(graph) {
-        val state = rememberKGraphState(graph)
-        FitWhenSettled(state)
-        KNodeGraph(state, modifier = modifier.fillMaxWidth().height(420.dp), fitOnFirstLayout = true, readOnly = true) { node ->
-            EffectGraphNode(node, catalog, owner)
-        }
+    StaticGraph(graph, sizeOf = { estimatedSize(it.data as FxNode) }, modifier = modifier, onOpen = onOpen) { node ->
+        EffectGraphNode(node, catalog, owner)
     }
 }
 
@@ -171,8 +171,19 @@ fun EffectsEditorWithGraph(
             InkButton("Graph", emphasized = showGraph, onClick = { showGraph = true })
         }
         if (showGraph) {
-            if (onChange != null) EffectGraphEditor(effects, catalog, owner, onChange, Modifier.padding(top = 4.dp), gateIds)
-            else {
+            var editing by remember(owner) { mutableStateOf(false) }
+            if (onChange != null) {
+                EffectGraphView(effects, catalog, owner, Modifier.padding(top = 4.dp), onOpen = { editing = true })
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    InkButton("Edit graph…", emphasized = true, onClick = { editing = true })
+                    KText("Opens a full-window editor. Drag the canvas to pan, scroll to zoom.")
+                }
+                if (editing) {
+                    FullscreenEditor(title = "Edit effects — $owner", onClose = { editing = false }) { fill ->
+                        EffectGraphEditor(effects, catalog, owner, onChange, fill, gateIds, fillSpace = true)
+                    }
+                }
+            } else {
                 EffectGraphView(effects, catalog, owner, Modifier.padding(top = 4.dp))
                 KText("Read-only — edit in Form.")
             }
