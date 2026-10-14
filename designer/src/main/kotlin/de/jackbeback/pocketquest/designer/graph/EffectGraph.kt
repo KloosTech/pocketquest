@@ -81,8 +81,12 @@ sealed interface GraphProblem {
     data class Orphan(val node: String) : GraphProblem { override val message get() = "$node is not reachable from the start node" }
 }
 
-/** [effects] is `null` exactly when [problems] is non-empty. */
-data class CompileResult(val effects: List<EffectTemplate>?, val problems: List<GraphProblem>)
+/**
+ * [effects] is `null` exactly when [problems] is non-empty. [canonicalIds] maps every node id of the compiled graph to the
+ * deterministic path id [EffectGraphCodec.project] would give it (`0`, `1.fail.0`, [START]); a node added in the editor is
+ * called `DealDamage_3` live but `2` once projected again, and saved layouts are keyed by the canonical one.
+ */
+data class CompileResult(val effects: List<EffectTemplate>?, val problems: List<GraphProblem>, val canonicalIds: Map<String, String> = emptyMap())
 
 object EffectGraphCodec {
 
@@ -150,24 +154,28 @@ object EffectGraphCodec {
         }
 
         val visited = HashSet<String>()
-        fun chain(head: String?): List<EffectTemplate> {
+        val canonical = LinkedHashMap<String, String>()
+        fun chain(head: String?, prefix: String): List<EffectTemplate> {
             val out = mutableListOf<EffectTemplate>()
             var cur = head
             while (cur != null) {
                 if (!visited.add(cur)) { problems += GraphProblem.Cycle(cur); break }
                 val template = byId.getValue(cur).template ?: break // a wire into start was already reported
-                val nested = outputPorts(template).filter { it != PORT_NEXT }.associateWith { chain(outgoing[FxPort(cur!!, it)]) }
+                val id = if (prefix.isEmpty()) "${out.size}" else "$prefix.${out.size}"
+                canonical[cur] = id
+                val nested = outputPorts(template).filter { it != PORT_NEXT }.associateWith { chain(outgoing[FxPort(cur!!, it)], "$id.$it") }
                 out += withNested(template, nested)
                 cur = outgoing[FxPort(cur, PORT_NEXT)]
             }
             return out
         }
 
-        val effects = if (starts.size == 1) chain(outgoing[FxPort(starts.single().id, PORT_OUT)]) else emptyList()
+        val effects = if (starts.size == 1) chain(outgoing[FxPort(starts.single().id, PORT_OUT)], "") else emptyList()
         if (starts.size == 1) {
             visited += starts.single().id
+            canonical[starts.single().id] = START
             for (n in graph.nodes) if (n.id !in visited && n.id in byId) problems += GraphProblem.Orphan(n.id)
         }
-        return CompileResult(if (problems.isEmpty()) effects else null, problems)
+        return CompileResult(if (problems.isEmpty()) effects else null, problems, if (problems.isEmpty()) canonical else emptyMap())
     }
 }

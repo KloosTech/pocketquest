@@ -50,9 +50,10 @@ fun EffectGraphEditor(
     gateIds: List<GateId> = emptyList(),
 ) {
     key(owner) {
-        val state = rememberKGraphState(EffectGraphCodec.project(owner, effects).toKompound(), ConnectionPolicy(allowCycles = false, replaceExisting = true))
+        val layouts = LocalGraphLayoutStore.current
+        val state = rememberKGraphState(EffectGraphCodec.project(owner, effects).toKompound(layouts?.positions(owner).orEmpty()), ConnectionPolicy(allowCycles = false, replaceExisting = true))
         val emit by rememberUpdatedState(onChange)
-        val sync = remember(state) { EffectGraphSync(owner, state, effects) { emit(it) } }
+        val sync = remember(state) { EffectGraphSync(owner, state, effects, layouts) { emit(it) } }
         DisposableEffect(sync) {
             sync.install()
             onDispose { sync.uninstall() }
@@ -83,6 +84,7 @@ fun EffectGraphEditor(
             ) { node -> EffectGraphNode(node, catalog, owner) }
             InkLabel("Double-click the canvas to add an effect. Drag from a port to connect. Select a node to edit its fields.")
             StatusLine(state, problems)
+            sync.layoutError?.let { KText(it) }
             Inspector(state, catalog, gateIds)
         }
     }

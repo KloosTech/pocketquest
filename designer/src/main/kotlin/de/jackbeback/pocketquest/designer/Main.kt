@@ -1,5 +1,8 @@
 package de.jackbeback.pocketquest.designer
 
+import androidx.compose.runtime.CompositionLocalProvider
+import de.jackbeback.pocketquest.designer.graph.GraphLayoutStore
+import de.jackbeback.pocketquest.designer.graph.LocalGraphLayoutStore
 import de.jackbeback.pocketquest.ui.ink.InkKompoundTheme
 import tech.kloos.kompound.theme.KDensity
 import androidx.compose.runtime.getValue
@@ -47,11 +50,14 @@ fun main() = application {
     var playtestSession by remember { mutableStateOf(0) }
 
     Window(onCloseRequest = ::exitApplication, title = "PocketQuest Designer", state = WindowState(placement = WindowPlacement.Maximized)) {
-        InkKompoundTheme(density = KDensity.Compact) {
-            DesignerApp(onPlaytest = { state, catalog ->
-                playtestSession++
-                playtest = state to catalog
-            })
+        val layouts = remember { GraphLayoutStore(DesignerFileIo.defaultCatalogFile().resolveSibling("graph-layout.json")) }
+        CompositionLocalProvider(LocalGraphLayoutStore provides layouts) {
+            InkKompoundTheme(density = KDensity.Compact) {
+                DesignerApp(onPlaytest = { state, catalog ->
+                    playtestSession++
+                    playtest = state to catalog
+                })
+            }
         }
     }
 

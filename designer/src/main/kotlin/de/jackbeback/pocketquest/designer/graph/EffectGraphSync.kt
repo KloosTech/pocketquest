@@ -19,10 +19,17 @@ internal class EffectGraphSync(
     private val owner: String,
     private val state: KGraphState,
     initial: List<EffectTemplate>,
+    private val layouts: GraphLayoutStore? = null,
     private val emit: (List<EffectTemplate>) -> Unit,
 ) {
     var problems: List<GraphProblem> by mutableStateOf(emptyList())
         private set
+
+    /** Why the last layout write failed, shown by the editor; `null` when fine. */
+    var layoutError: String? by mutableStateOf(null)
+        private set
+
+    private var loading = false
 
     private var lastEmitted: List<EffectTemplate> = initial
 
@@ -38,6 +45,7 @@ internal class EffectGraphSync(
         val result = EffectGraphCodec.compile(graph.toFx(owner))
         problems = result.problems
         val compiled = result.effects ?: return
+        if (!loading) saveLayout(graph, result.canonicalIds)
         if (compiled != lastEmitted) {
             lastEmitted = compiled
             emit(compiled)
@@ -47,6 +55,22 @@ internal class EffectGraphSync(
     fun externalChange(effects: List<EffectTemplate>) {
         if (effects == lastEmitted) return
         lastEmitted = effects
-        state.load(EffectGraphCodec.project(owner, effects).toKompound())
+        loading = true // reloading is not the user moving anything: do not write the auto layout out as if they had
+        try {
+            state.load(EffectGraphCodec.project(owner, effects).toKompound(layouts?.positions(owner).orEmpty()))
+        } finally {
+            loading = false
+        }
+    }
+
+    /** Every valid change records where all nodes are, under their canonical ids; an invalid graph records nothing. */
+    private fun saveLayout(graph: Graph, canonical: Map<String, String>) {
+        val store = layouts ?: return
+        val positions = graph.nodes.values.mapNotNull { n ->
+            val id = canonical[n.id.value] ?: return@mapNotNull null
+            val kind = (n.data as FxNode).template?.let { it::class.simpleName.orEmpty() } ?: "start"
+            id to SavedPos(n.position.x, n.position.y, kind)
+        }.toMap()
+        layoutError = store.save(owner, positions)?.let { "Layout not saved: ${it.message}" }
     }
 }

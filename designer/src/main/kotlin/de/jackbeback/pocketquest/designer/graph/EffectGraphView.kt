@@ -73,7 +73,7 @@ internal fun portsOf(template: EffectTemplate?): List<PortSpec> = buildList {
 }
 
 /** Positions come from [GraphLayout]; node `data` carries the [FxNode] so the renderer needs no side table. */
-internal fun EffectGraph.toKompound(): Graph {
+internal fun EffectGraph.toKompound(saved: Map<String, SavedPos> = emptyMap()): Graph {
     val nodes = nodes.map { n ->
         GraphNode(NodeId(n.id), if (n.isStart) "start" else "effect", Offset.Zero, portsOf(n.template), data = n)
     }
@@ -86,7 +86,12 @@ internal fun EffectGraph.toKompound(): Graph {
         NodeId(n.id) to Size(if (n.isStart) 160f else 230f, if (n.isStart) 80f else 84f + 24f * rows)
     }
     val layout = GraphLayout.layered(unplaced, sizes, options = LayoutOptions(layerSpacing = 90f, nodeSpacing = 28f))
-    return Graph.of(unplaced.nodes.values.map { it.copy(position = layout[it.id] ?: it.position) }, edges)
+    fun kindOf(id: String) = (this.nodes.first { it.id == id }.template)?.let { it::class.simpleName.orEmpty() } ?: "start"
+    return Graph.of(unplaced.nodes.values.map { n ->
+        // A saved position wins, but only for a node that is still the same kind of thing (ids are paths and shift on insert).
+        val keep = saved[n.id.value]?.takeIf { it.kind == kindOf(n.id.value) }?.let { Offset(it.x, it.y) }
+        n.copy(position = keep ?: layout[n.id] ?: n.position)
+    }, edges)
 }
 
 internal fun EffectTemplate.title(): String = this::class.simpleName.orEmpty().replace(Regex("([a-z])([A-Z])"), "$1 $2")
@@ -155,6 +160,7 @@ fun EffectsEditorWithGraph(
     modifier: Modifier = Modifier,
     /** Writes an edited list back. `null` keeps the graph read-only (the Form stays the only way to edit). */
     onChange: ((List<EffectTemplate>) -> Unit)? = null,
+    gateIds: List<de.jackbeback.pocketquest.core.model.GateId> = emptyList(),
     form: @Composable () -> Unit,
 ) {
     var showGraph by rememberSaveable(owner) { mutableStateOf(false) }
@@ -164,7 +170,7 @@ fun EffectsEditorWithGraph(
             InkButton("Graph", emphasized = showGraph, onClick = { showGraph = true })
         }
         if (showGraph) {
-            if (onChange != null) EffectGraphEditor(effects, catalog, owner, onChange, Modifier.padding(top = 4.dp))
+            if (onChange != null) EffectGraphEditor(effects, catalog, owner, onChange, Modifier.padding(top = 4.dp), gateIds)
             else {
                 EffectGraphView(effects, catalog, owner, Modifier.padding(top = 4.dp))
                 KText("Read-only — edit in Form.")
