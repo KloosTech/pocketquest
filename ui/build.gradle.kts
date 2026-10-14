@@ -18,16 +18,20 @@ rootDir.resolve("content/catalog.json").let { source ->
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
-    alias(libs.plugins.androidLibrary)
+    alias(libs.plugins.androidKmpLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.serialization)
 }
 
 kotlin {
-    androidTarget {
-        compilerOptions {
-            jvmTarget.set(JvmTarget.JVM_11)
+    android {
+        namespace = "de.jackbeback.pocketquest.ui"
+        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        minSdk = libs.versions.android.minSdk.get().toInt()
+        androidResources { enable = true } // Compose Multiplatform resources on Android
+        compilations.configureEach {
+            compileTaskProvider.configure { compilerOptions.jvmTarget.set(JvmTarget.JVM_11) }
         }
     }
 
@@ -88,15 +92,3 @@ compose.resources {
     packageOfResClass = "de.jackbeback.pocketquest.ui.generated.resources"
 }
 
-android {
-    namespace = "de.jackbeback.pocketquest.ui"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
-
-    defaultConfig {
-        minSdk = libs.versions.android.minSdk.get().toInt()
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
-    }
-}

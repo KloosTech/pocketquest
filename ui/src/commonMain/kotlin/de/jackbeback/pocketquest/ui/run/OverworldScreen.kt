@@ -31,7 +31,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextStyle
@@ -146,10 +145,18 @@ fun OverworldScreen(run: RunState, map: OverworldMapDef, cat: Catalog, onMove: (
                     .pointerInput(map.id) {
                         detectTransformGestures { _, pan, _, _ -> camera -= pan / zoom }
                     }
-                    .onPointerEvent(PointerEventType.Scroll) { event ->
-                        val scrollY = event.changes.firstOrNull()?.scrollDelta?.y ?: return@onPointerEvent
-                        val factor = if (scrollY < 0f) 1.1f else 1f / 1.1f
-                        zoom = (zoom * factor).coerceIn(OVERWORLD_MIN_ZOOM, OVERWORLD_MAX_ZOOM)
+                    // Scroll-wheel zoom via common pointerInput (not the desktop-only Modifier.onPointerEvent, which only
+                    // resolved on Android by accident under CMP 1.10 — see docs/64).
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                if (event.type != PointerEventType.Scroll) continue
+                                val scrollY = event.changes.firstOrNull()?.scrollDelta?.y ?: continue
+                                val factor = if (scrollY < 0f) 1.1f else 1f / 1.1f
+                                zoom = (zoom * factor).coerceIn(OVERWORLD_MIN_ZOOM, OVERWORLD_MAX_ZOOM)
+                            }
+                        }
                     }
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                         if (animating) return@clickable
