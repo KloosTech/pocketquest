@@ -1,0 +1,163 @@
+package de.jackbeback.pocketquest.designer.graph
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.style.Style
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import de.jackbeback.pocketquest.core.model.Catalog
+import de.jackbeback.pocketquest.core.model.EffectTemplate
+import de.jackbeback.pocketquest.ui.describeEffects
+import de.jackbeback.pocketquest.ui.ink.ACCENT
+import de.jackbeback.pocketquest.ui.ink.DANGER
+import de.jackbeback.pocketquest.ui.ink.INK
+import de.jackbeback.pocketquest.ui.ink.INK_FAINT
+import de.jackbeback.pocketquest.ui.ink.InkButton
+import de.jackbeback.pocketquest.ui.ink.OK
+import de.jackbeback.pocketquest.ui.ink.PAPER
+import tech.kloos.kompound.graph.KNode
+import tech.kloos.kompound.graph.KNodeGraph
+import tech.kloos.kompound.graph.layout.GraphLayout
+import tech.kloos.kompound.graph.layout.LayoutOptions
+import tech.kloos.kompound.graph.model.Edge
+import tech.kloos.kompound.graph.model.EdgeId
+import tech.kloos.kompound.graph.model.Graph
+import tech.kloos.kompound.graph.model.GraphNode
+import tech.kloos.kompound.graph.model.NodeId
+import tech.kloos.kompound.graph.model.PortCapacity
+import tech.kloos.kompound.graph.model.PortId
+import tech.kloos.kompound.graph.model.PortRef
+import tech.kloos.kompound.graph.model.PortSpec
+import tech.kloos.kompound.graph.model.PortType
+import tech.kloos.kompound.graph.rememberKGraphState
+import tech.kloos.kompound.text.KText
+
+/*
+ * docs/64 phase 3a: READ-ONLY projection of an authored effect list onto Kompound's node graph. The pure
+ * EffectGraph (EffectGraph.kt) stays Compose-free; this file is the only place that knows about Kompound.
+ * Editing arrives in phase 3b; until then the form editor stays the way to change anything.
+ */
+
+private val FLOW = PortType.of("flow")
+
+private fun portLabel(port: String) = when (port) {
+    PORT_OUT -> "Cast"
+    PORT_NEXT -> "Then"
+    PORT_SUCCESS -> "Success"
+    PORT_FAIL -> "Fail"
+    PORT_WALL_HIT -> "Wall hit"
+    else -> port
+}
+
+/** Positions come from [GraphLayout]; node `data` carries the [FxNode] so the renderer needs no side table. */
+internal fun EffectGraph.toKompound(): Graph {
+    val nodes = nodes.map { n ->
+        val ports = buildList {
+            if (n.isStart) add(PortSpec.output(PORT_OUT, portLabel(PORT_OUT), FLOW, PortCapacity.One))
+            else {
+                add(PortSpec.input(PORT_IN, "", FLOW))
+                outputPorts(n.template!!).forEach { add(PortSpec.output(it, portLabel(it), FLOW, PortCapacity.One)) }
+            }
+        }
+        GraphNode(NodeId(n.id), if (n.isStart) "start" else "effect", Offset.Zero, ports, data = n)
+    }
+    val edges = edges.map { Edge(EdgeId(it.id), PortRef(NodeId(it.from.node), PortId(it.from.port)), PortRef(NodeId(it.to), PortId(PORT_IN))) }
+    val unplaced = Graph.of(nodes, edges)
+    // Kompound lays out from sizes; nodes are measured only after layout, so give it an estimate that errs tall
+    // (header + three summary lines + one row per output port) — too small overlaps nodes, too big only adds air.
+    val sizes = this.nodes.associate { n ->
+        val rows = if (n.isStart) 1 else outputPorts(n.template!!).size + 1
+        NodeId(n.id) to Size(if (n.isStart) 160f else 230f, if (n.isStart) 80f else 84f + 24f * rows)
+    }
+    val layout = GraphLayout.layered(unplaced, sizes, options = LayoutOptions(layerSpacing = 90f, nodeSpacing = 28f))
+    return Graph.of(unplaced.nodes.values.map { it.copy(position = layout[it.id] ?: it.position) }, edges)
+}
+
+private fun EffectTemplate.title(): String = this::class.simpleName.orEmpty().replace(Regex("([a-z])([A-Z])"), "$1 $2")
+
+/** Header colour by what the effect does, from the ink palette. */
+private fun EffectTemplate.accent(): Color = when (this) {
+    is EffectTemplate.DealDamage, is EffectTemplate.RollAttack, is EffectTemplate.DestroyEntity -> DANGER
+    is EffectTemplate.Heal, is EffectTemplate.RemoveStatus -> OK
+    is EffectTemplate.ApplyStatus -> Color(0xFF6A1B9A)
+    is EffectTemplate.Push, is EffectTemplate.Teleport -> Color(0xFF1565C0)
+    is EffectTemplate.RollSave -> INK
+    is EffectTemplate.SetTerrain, is EffectTemplate.SetHazard, is EffectTemplate.OpenGate -> Color(0xFF8D6E63)
+    is EffectTemplate.SpawnEntity -> ACCENT
+    is EffectTemplate.ShowMessage -> INK_FAINT
+}
+
+/**
+ * `describeEffects` throws on a dangling reference (e.g. an `ApplyStatus` whose status was deleted or is
+ * mid-edit). A node must show that problem, not take the whole editor down with it.
+ */
+private fun describe(template: EffectTemplate, catalog: Catalog): String =
+    try {
+        describeEffects(listOf(template), catalog).ifBlank { "(no description)" }
+    } catch (e: IllegalStateException) {
+        "Invalid reference: ${e.message}"
+    }
+
+@Composable
+fun EffectGraphView(effects: List<EffectTemplate>, catalog: Catalog, owner: String, modifier: Modifier = Modifier) {
+    val fx = remember(effects, owner) { EffectGraphCodec.project(owner, effects) }
+    val graph = remember(fx) { fx.toKompound() }
+    // KGraphState takes its initial graph once, so a new projection needs a new state.
+    key(graph) {
+        val state = rememberKGraphState(graph)
+        KNodeGraph(state, modifier = modifier.fillMaxWidth().height(420.dp), fitOnFirstLayout = true, readOnly = true) { node ->
+            val fxNode = node.data as FxNode
+            val template = fxNode.template
+            if (template == null) {
+                KNode(node, title = owner.substringAfter(':'), width = 160.dp, headerStyle = Style { background(INK); contentColor(PAPER) }) {
+                    Output(PORT_OUT)
+                }
+            } else {
+                KNode(node, title = template.title(), width = 230.dp, headerStyle = Style { background(template.accent()); contentColor(PAPER) }) {
+                    Input(PORT_IN)
+                    Content { KText(describe(template, catalog), maxLines = 3) }
+                    outputPorts(template).forEach { Output(it) }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The effects editor with a Form/Graph switch: Form is the existing editor (the only way to edit until phase 3b),
+ * Graph is the read-only flow view. The choice is remembered per [owner].
+ */
+@Composable
+fun EffectsEditorWithGraph(
+    effects: List<EffectTemplate>,
+    catalog: Catalog,
+    owner: String,
+    modifier: Modifier = Modifier,
+    form: @Composable () -> Unit,
+) {
+    var showGraph by rememberSaveable(owner) { mutableStateOf(false) }
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            InkButton("Form", emphasized = !showGraph, onClick = { showGraph = false })
+            InkButton("Graph", emphasized = showGraph, onClick = { showGraph = true })
+        }
+        if (showGraph) {
+            EffectGraphView(effects, catalog, owner, Modifier.padding(top = 4.dp))
+            KText("Read-only for now — edit in Form.")
+        } else form()
+    }
+}
