@@ -1,5 +1,6 @@
 package de.jackbeback.pocketquest.designer
 
+import de.jackbeback.pocketquest.ui.ink.InkToggleChip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,19 +9,17 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,7 +32,6 @@ import de.jackbeback.pocketquest.core.model.ItemDef
 import de.jackbeback.pocketquest.core.model.ItemId
 import de.jackbeback.pocketquest.core.model.Slot
 import de.jackbeback.pocketquest.ui.ink.INK
-import de.jackbeback.pocketquest.ui.ink.INK_FAINT
 import de.jackbeback.pocketquest.ui.ink.InkButton
 import de.jackbeback.pocketquest.ui.ink.InkLabel
 import de.jackbeback.pocketquest.ui.ink.InkSelect
@@ -50,58 +48,34 @@ import de.jackbeback.pocketquest.ui.ink.PAPER_SHEET
  */
 @Composable
 fun ItemPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modifier: Modifier = Modifier) {
-    var selectedId by remember { mutableStateOf<ItemId?>(catalog.items.keys.firstOrNull()) }
-
     fun updateItem(id: ItemId, transform: (ItemDef) -> ItemDef) {
         val current = catalog.items[id] ?: return
         onCatalogChange(catalog.copy(items = catalog.items + (id to transform(current))))
     }
 
-    Row(modifier = modifier.fillMaxHeight()) {
-        Column(modifier = Modifier.width(220.dp).fillMaxHeight().background(PAPER_SHEET).padding(8.dp)) {
-            InkLabel("ITEMS")
-            LazyColumn(modifier = Modifier.weight(1f)) {
-                items(catalog.items.values.toList()) { item ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { selectedId = item.id }
-                            .background(if (item.id == selectedId) PAPER else PAPER_SHEET)
-                            .padding(8.dp),
-                    ) {
-                        BasicText(item.name, style = TextStyle(color = INK, fontSize = 13.sp))
-                    }
-                }
-            }
-            InkButton(
-                "+ New Item",
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                onClick = {
-                    var n = catalog.items.size + 1
-                    while (ItemId("item$n") in catalog.items) n++
-                    val id = ItemId("item$n")
-                    onCatalogChange(catalog.copy(items = catalog.items + (id to ItemDef(id, "New Item $n"))))
-                    selectedId = id
-                },
-            )
-        }
-
-        val item = selectedId?.let { catalog.items[it] }
-        if (item != null) {
-            ItemEditor(
-                item = item,
-                catalog = catalog,
-                onChange = { updated -> updateItem(item.id) { updated } },
-                onRemove = {
-                    onCatalogChange(catalog.copy(items = catalog.items - item.id))
-                    selectedId = catalog.items.keys.firstOrNull { it != item.id }
-                },
-            )
-        } else {
-            Box(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                BasicText("No item selected.", style = TextStyle(color = INK_FAINT, fontSize = 13.sp))
-            }
-        }
+    CatalogListDetailPanel(
+        entries = catalog.items.values.toList(),
+        idOf = { it.id },
+        labelOf = { it.name },
+        title = "ITEMS",
+        newButtonLabel = "+ New Item",
+        onNew = {
+            val id = freshId(catalog.items.size, "item", ::ItemId) { it in catalog.items }
+            onCatalogChange(catalog.copy(items = catalog.items + (id to ItemDef(id, "New Item"))))
+            id
+        },
+        modifier = modifier,
+        noSelectionText = "No item selected.",
+    ) { item, selectId ->
+        ItemEditor(
+            item = item,
+            catalog = catalog,
+            onChange = { updated -> updateItem(item.id) { updated } },
+            onRemove = {
+                onCatalogChange(catalog.copy(items = catalog.items - item.id))
+                selectId(catalog.items.keys.firstOrNull { it != item.id })
+            },
+        )
     }
 }
 
@@ -143,10 +117,10 @@ private fun ItemEditor(item: ItemDef, catalog: Catalog, onChange: (ItemDef) -> U
         )
 
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
-            BasicText(if (item.twoHanded) "☑" else "☐", style = TextStyle(color = INK, fontSize = 14.sp), modifier = Modifier.padding(end = 4.dp))
-            BasicText(
+            KText(if (item.twoHanded) "☑" else "☐", textStyle = TextStyle(color = INK, fontSize = 14.sp), modifier = Modifier.padding(end = 4.dp))
+            KText(
                 "Two-handed (occupies MainHand + OffHand)",
-                style = TextStyle(color = INK, fontSize = 12.sp),
+                textStyle = TextStyle(color = INK, fontSize = 12.sp),
                 modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onChange(item.copy(twoHanded = !item.twoHanded)) },
             )
         }
@@ -189,7 +163,7 @@ private fun ItemIconPicker(selectedId: String?, onSelect: (String?) -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val bmp = asset?.let { remember(it.file) { SpriteLoader.load(PROPS_DIR + it.file) } }
                     if (bmp != null) PropThumbnail(bmp, modifier = Modifier.padding(end = 6.dp))
-                    BasicText(asset?.id ?: "(none)", style = TextStyle(color = INK, fontSize = 13.sp))
+                    KText(asset?.id ?: "(none)", textStyle = TextStyle(color = INK, fontSize = 13.sp))
                 }
             },
         )
@@ -215,14 +189,5 @@ private fun ItemIconPicker(selectedId: String?, onSelect: (String?) -> Unit) {
 
 @Composable
 private fun SlotToggle(slot: Slot, has: Boolean, onToggle: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .padding(end = 8.dp)
-            .border(1.dp, INK)
-            .background(if (has) PAPER_SHEET else PAPER)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onToggle)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-    ) {
-        BasicText((if (has) "✓ " else "") + slot.name, style = TextStyle(color = INK, fontSize = 12.sp))
-    }
+    InkToggleChip(slot.name, has, onToggle)
 }

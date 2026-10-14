@@ -17,9 +17,28 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-/** One entry of assets.json's `props`/`overlays` list — `tilesW`/`tilesH` are null for non-footprint kinds (decal, compass, number). */
+/**
+ * One entry of assets.json's `props`/`overlays` list — `tilesW`/`tilesH` are null for non-footprint
+ * kinds (decal, compass, number).
+ *
+ * docs/Knight-rework: [tags]/[defaultRotationDegrees] back the new Sprites tab (designer/SpritePanel.kt)
+ * — a general-purpose tag set covering EVERY kind, independent of [PropDef.tags] (which stays exactly
+ * what it was: prop-placement filtering for [designer.PropPicker]/[designer.MapEditorPanel], scoped
+ * to `kind == "prop"` only). [defaultRotationDegrees] is "how many degrees to rotate this sprite's raw
+ * pixels so the art visually points right/east" — the same convention `ui.Director.kt`'s projectile
+ * launch already assumes for EVERY sprite (`atan2`'s own 0deg == +x), authored here per-sprite instead
+ * of requiring every projectile image to be hand-drawn already facing that way.
+ */
 @Serializable
-data class ManifestAsset(val id: String, val file: String, val tilesW: Int? = null, val tilesH: Int? = null, val kind: String = "prop")
+data class ManifestAsset(
+    val id: String,
+    val file: String,
+    val tilesW: Int? = null,
+    val tilesH: Int? = null,
+    val kind: String = "prop",
+    val tags: List<String> = emptyList(),
+    val defaultRotationDegrees: Float = 0f,
+)
 
 @Serializable
 private data class AssetManifestFile(val tile: Int = 64, val props: List<ManifestAsset> = emptyList(), val overlays: List<ManifestAsset> = emptyList())
@@ -74,6 +93,15 @@ object AssetManifest {
 
     val overlays: List<ManifestAsset> get() = file.overlays
 
+    /** docs/Knight-rework: every imported sprite, every kind, unfiltered — the Sprites tab's own browse list. */
+    val allSprites: List<ManifestAsset> get() = file.props
+
+    /** Every distinct kind actually present, for the Sprites tab's kind filter — not a fixed enum, since new kinds get added by convention (docs/23 etc), not by touching this file. */
+    val allKinds: List<String> get() = file.props.map { it.kind }.toSortedSet().toList()
+
+    /** Every distinct tag across every sprite, for the Sprites tab's tag-filter chip row. */
+    val allTags: List<String> get() = file.props.flatMap { it.tags }.toSortedSet().toList()
+
     fun prop(id: String): ManifestAsset? = file.props.find { it.id == id }
     fun floorTexture(id: String): ManifestAsset? = floorTextures.find { it.id == id }
 
@@ -115,11 +143,33 @@ object AssetManifest {
      * `importSprite`'s caller can get [tilesW]/[tilesH] wrong at import time (found live: a prop
      * imported before the aspect-ratio-inference fix existed got hardcoded 1x1, squishing any
      * non-square image into a square every time it's drawn — [ManifestAsset.tilesW]/[tilesH], not
-     * `PropDef`'s own footprint, is what actually sizes the rendered sprite). Same raw
-     * [JsonObject]-surgery approach [importSprite] uses, on the matching existing entry instead of
-     * appending a new one. No-op (returns false) if [id] isn't a known prop.
+     * `PropDef`'s own footprint, is what actually sizes the rendered sprite). No-op (returns false)
+     * if [id] isn't a known prop.
      */
-    fun updateFootprint(id: String, tilesW: Int, tilesH: Int): Boolean {
+    fun updateFootprint(id: String, tilesW: Int, tilesH: Int): Boolean =
+        mutateAsset(id) { put("tilesW", JsonPrimitive(tilesW)); put("tilesH", JsonPrimitive(tilesH)) }
+
+    /** docs/Knight-rework: the Sprites tab's tag editor — same free-text tag set every other picker already tags things with, just general-purpose instead of prop-only (see [ManifestAsset.tags]'s own doc comment). */
+    fun updateTags(id: String, tags: List<String>): Boolean =
+        mutateAsset(id) { put("tags", JsonArray(tags.map { JsonPrimitive(it) })) }
+
+    /** docs/Knight-rework: "how many degrees to rotate this sprite so it visually points right" — see [ManifestAsset.defaultRotationDegrees]'s own doc comment. */
+    fun updateDefaultRotation(id: String, degrees: Float): Boolean =
+        mutateAsset(id) { put("defaultRotationDegrees", JsonPrimitive(degrees)) }
+
+    /** docs/Knight-rework: the Sprites tab's kind reassignment — moving an already-imported sprite between prop/floor/character/projectile/item/status/etc without re-importing the file. */
+    fun updateKind(id: String, kind: String): Boolean =
+        mutateAsset(id) { put("kind", JsonPrimitive(kind)) }
+
+    /**
+     * Shared raw-[JsonObject]-surgery core every per-field mutator above uses — reads the manifest,
+     * finds the entry matching [id], applies [transform] to just its fields, writes the whole file
+     * back, and reloads [file] so every open picker sees the change immediately (same contract
+     * [importSprite] already documents). Not [AssetManifestFile]'s own typed serializer for the
+     * same reason [importSprite] avoids it: the on-disk file carries a `characters` top-level array
+     * no Kotlin type here models, and a round-trip through the typed model would silently drop it.
+     */
+    private fun mutateAsset(id: String, transform: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit): Boolean {
         val manifestFile = resolvedManifestFile ?: return false
         if (file.props.none { it.id == id }) return false
 
@@ -129,7 +179,7 @@ object AssetManifest {
             props.map { element ->
                 val obj = element.jsonObject
                 if (obj["id"]?.jsonPrimitive?.content == id) {
-                    JsonObject(obj.toMutableMap().apply { put("tilesW", JsonPrimitive(tilesW)); put("tilesH", JsonPrimitive(tilesH)) })
+                    JsonObject(buildJsonObject { obj.forEach { (k, v) -> put(k, v) }; transform() })
                 } else {
                     element
                 }

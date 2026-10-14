@@ -82,7 +82,7 @@ private fun ModifierRow(value: StatModifier, onChange: (StatModifier) -> Unit, o
             }
             is StatModifier.Mul -> {
                 StatSelect(value.stat) { onChange(value.copy(stat = it)) }
-                FloatField(value.factor) { onChange(value.copy(factor = it)) }
+                FloatField(value.factor, onChange = { onChange(value.copy(factor = it)) }, modifier = Modifier.width(60.dp).padding(end = 8.dp))
             }
             is StatModifier.Override -> {
                 StatSelect(value.stat) { onChange(value.copy(stat = it)) }
@@ -115,11 +115,8 @@ private fun IntField(value: Int, onChange: (Int) -> Unit) {
     InkTextField(text, onValueChange = { text = it; it.toIntOrNull()?.let(onChange) }, modifier = Modifier.width(60.dp).padding(end = 8.dp))
 }
 
-@Composable
-private fun FloatField(value: Float, onChange: (Float) -> Unit) {
-    var text by remember(value) { mutableStateOf(value.toString()) }
-    InkTextField(text, onValueChange = { text = it; it.toFloatOrNull()?.let(onChange) }, modifier = Modifier.width(60.dp).padding(end = 8.dp))
-}
+// docs/CLEANUP.md #2/#5: FloatField moved to MapEditorPanel.kt (shared, internal) — this was an
+// identical private copy, only the modifier differed, now passed explicitly at the one call site.
 
 private enum class RollContextKind { AttackRoll, SavingThrow, AbilityCheck }
 

@@ -1,25 +1,15 @@
 package de.jackbeback.pocketquest.designer
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
@@ -32,13 +22,10 @@ import de.jackbeback.pocketquest.core.model.ShopEntry
 import de.jackbeback.pocketquest.core.model.ShopId
 import de.jackbeback.pocketquest.ui.ink.DANGER
 import de.jackbeback.pocketquest.ui.ink.INK
-import de.jackbeback.pocketquest.ui.ink.INK_FAINT
 import de.jackbeback.pocketquest.ui.ink.InkButton
 import de.jackbeback.pocketquest.ui.ink.InkLabel
 import de.jackbeback.pocketquest.ui.ink.InkSelect
 import de.jackbeback.pocketquest.ui.ink.InkStepper
-import de.jackbeback.pocketquest.ui.ink.PAPER
-import de.jackbeback.pocketquest.ui.ink.PAPER_SHEET
 
 /**
  * docs/13-encounters-and-events.md's Shops section — "a Shop node picks N entries at random from
@@ -47,58 +34,34 @@ import de.jackbeback.pocketquest.ui.ink.PAPER_SHEET
  */
 @Composable
 fun ShopPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modifier: Modifier = Modifier) {
-    var selectedId by remember { mutableStateOf<ShopId?>(catalog.shops.keys.firstOrNull()) }
-
     fun updateShop(id: ShopId, transform: (ShopDef) -> ShopDef) {
         val current = catalog.shops[id] ?: return
         onCatalogChange(catalog.copy(shops = catalog.shops + (id to transform(current))))
     }
 
-    Row(modifier = modifier.fillMaxHeight()) {
-        Column(modifier = Modifier.width(220.dp).fillMaxHeight().background(PAPER_SHEET).padding(8.dp)) {
-            InkLabel("SHOPS")
-            LazyColumn(modifier = Modifier.weight(1f)) {
-                items(catalog.shops.values.toList()) { shop ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { selectedId = shop.id }
-                            .background(if (shop.id == selectedId) PAPER else PAPER_SHEET)
-                            .padding(8.dp),
-                    ) {
-                        BasicText("${shop.id.raw} (act ${shop.act})", style = TextStyle(color = INK, fontSize = 13.sp))
-                    }
-                }
-            }
-            InkButton(
-                "+ New Shop",
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                onClick = {
-                    var n = catalog.shops.size + 1
-                    while (ShopId("shop$n") in catalog.shops) n++
-                    val id = ShopId("shop$n")
-                    onCatalogChange(catalog.copy(shops = catalog.shops + (id to ShopDef(id = id, act = 1, stock = emptyList()))))
-                    selectedId = id
-                },
-            )
-        }
-
-        val shop = selectedId?.let { catalog.shops[it] }
-        if (shop != null) {
-            ShopEditor(
-                shop = shop,
-                catalog = catalog,
-                onChange = { updated -> updateShop(shop.id) { updated } },
-                onRemove = {
-                    onCatalogChange(catalog.copy(shops = catalog.shops - shop.id))
-                    selectedId = catalog.shops.keys.firstOrNull { it != shop.id }
-                },
-            )
-        } else {
-            Box(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                BasicText("No shop selected.", style = TextStyle(color = INK_FAINT, fontSize = 13.sp))
-            }
-        }
+    CatalogListDetailPanel(
+        entries = catalog.shops.values.toList(),
+        idOf = { it.id },
+        labelOf = { "${it.id.raw} (act ${it.act})" },
+        title = "SHOPS",
+        newButtonLabel = "+ New Shop",
+        onNew = {
+            val id = freshId(catalog.shops.size, "shop", ::ShopId) { it in catalog.shops }
+            onCatalogChange(catalog.copy(shops = catalog.shops + (id to ShopDef(id = id, act = 1, stock = emptyList()))))
+            id
+        },
+        modifier = modifier,
+        noSelectionText = "No shop selected.",
+    ) { shop, selectId ->
+        ShopEditor(
+            shop = shop,
+            catalog = catalog,
+            onChange = { updated -> updateShop(shop.id) { updated } },
+            onRemove = {
+                onCatalogChange(catalog.copy(shops = catalog.shops - shop.id))
+                selectId(catalog.shops.keys.firstOrNull { it != shop.id })
+            },
+        )
     }
 }
 
@@ -125,7 +88,7 @@ private fun ShopEditor(shop: ShopDef, catalog: Catalog, onChange: (ShopDef) -> U
             )
         }
         if (items.isEmpty()) {
-            BasicText("No items in the working catalog.", style = TextStyle(color = DANGER, fontSize = 12.sp), modifier = Modifier.padding(top = 4.dp))
+            KText("No items in the working catalog.", textStyle = TextStyle(color = DANGER, fontSize = 12.sp), modifier = Modifier.padding(top = 4.dp))
         } else {
             InkButton(
                 "+ Add Stock Entry",
@@ -140,7 +103,7 @@ private fun ShopEditor(shop: ShopDef, catalog: Catalog, onChange: (ShopDef) -> U
 private fun ShopEntryRow(entry: ShopEntry, items: List<ItemDef>, onChange: (ShopEntry) -> Unit, onRemove: () -> Unit) {
     Row(modifier = Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (items.isEmpty()) {
-            BasicText(entry.item.raw, style = TextStyle(color = DANGER, fontSize = 12.sp), modifier = Modifier.padding(end = 8.dp))
+            KText(entry.item.raw, textStyle = TextStyle(color = DANGER, fontSize = 12.sp), modifier = Modifier.padding(end = 8.dp))
         } else {
             InkSelect(
                 selected = items.find { it.id == entry.item } ?: items.first(),
@@ -150,7 +113,7 @@ private fun ShopEntryRow(entry: ShopEntry, items: List<ItemDef>, onChange: (Shop
                 modifier = Modifier.padding(end = 8.dp),
             )
         }
-        BasicText("Price:", style = TextStyle(color = INK, fontSize = 12.sp), modifier = Modifier.padding(end = 8.dp))
+        KText("Price:", textStyle = TextStyle(color = INK, fontSize = 12.sp), modifier = Modifier.padding(end = 8.dp))
         InkStepper(entry.price, min = 0, onValueChange = { onChange(entry.copy(price = it)) })
         InkButton("Remove", modifier = Modifier.padding(start = 8.dp), onClick = onRemove)
     }

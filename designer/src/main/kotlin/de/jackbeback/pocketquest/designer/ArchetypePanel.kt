@@ -1,5 +1,6 @@
 package de.jackbeback.pocketquest.designer
 
+import de.jackbeback.pocketquest.ui.ink.InkToggleChip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -8,19 +9,17 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,14 +27,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.jackbeback.pocketquest.core.model.AbilityScores
-import de.jackbeback.pocketquest.core.model.ActionId
 import de.jackbeback.pocketquest.core.model.Archetype
 import de.jackbeback.pocketquest.core.model.ArchetypeId
 import de.jackbeback.pocketquest.core.model.AiProfileId
 import de.jackbeback.pocketquest.core.model.Catalog
 import de.jackbeback.pocketquest.ui.ink.DANGER
 import de.jackbeback.pocketquest.ui.ink.INK
-import de.jackbeback.pocketquest.ui.ink.INK_FAINT
 import de.jackbeback.pocketquest.ui.ink.InkButton
 import de.jackbeback.pocketquest.ui.ink.InkLabel
 import de.jackbeback.pocketquest.ui.ink.InkSelect
@@ -54,64 +51,40 @@ import de.jackbeback.pocketquest.ui.ink.PAPER_SHEET
  */
 @Composable
 fun ArchetypePanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modifier: Modifier = Modifier) {
-    var selectedId by remember { mutableStateOf<ArchetypeId?>(catalog.archetypes.keys.firstOrNull()) }
-
     fun updateArchetype(id: ArchetypeId, transform: (Archetype) -> Archetype) {
         val current = catalog.archetypes[id] ?: return
         onCatalogChange(catalog.copy(archetypes = catalog.archetypes + (id to transform(current))))
     }
 
-    Row(modifier = modifier.fillMaxHeight()) {
-        Column(modifier = Modifier.width(220.dp).fillMaxHeight().background(PAPER_SHEET).padding(8.dp)) {
-            InkLabel("ARCHETYPES")
-            LazyColumn(modifier = Modifier.weight(1f)) {
-                items(catalog.archetypes.values.toList()) { archetype ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { selectedId = archetype.id }
-                            .background(if (archetype.id == selectedId) PAPER else PAPER_SHEET)
-                            .padding(8.dp),
-                    ) {
-                        BasicText(archetype.name, style = TextStyle(color = INK, fontSize = 13.sp))
-                    }
-                }
-            }
-            InkButton(
-                "+ New Archetype",
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                onClick = {
-                    var n = catalog.archetypes.size + 1
-                    while (ArchetypeId("archetype$n") in catalog.archetypes) n++
-                    val id = ArchetypeId("archetype$n")
-                    val archetype = Archetype(
-                        id = id, name = "New Archetype $n",
-                        abilities = AbilityScores(10, 10, 10, 10, 10, 10),
-                        baseMaxHp = 10, baseAc = 10, speedTiles = 6, baseMaxAp = 2, baseMaxMana = 0,
-                        actions = listOfNotNull(MOVE_ACTION_ID.takeIf { it in catalog.actions }),
-                    )
-                    onCatalogChange(catalog.copy(archetypes = catalog.archetypes + (id to archetype)))
-                    selectedId = id
-                },
+    CatalogListDetailPanel(
+        entries = catalog.archetypes.values.toList(),
+        idOf = { it.id },
+        labelOf = { it.name },
+        title = "ARCHETYPES",
+        newButtonLabel = "+ New Archetype",
+        onNew = {
+            val id = freshId(catalog.archetypes.size, "archetype", ::ArchetypeId) { it in catalog.archetypes }
+            val archetype = Archetype(
+                id = id, name = "New Archetype",
+                abilities = AbilityScores(10, 10, 10, 10, 10, 10),
+                baseMaxHp = 10, baseAc = 10, speedTiles = 6, baseMaxAp = 2, baseMaxMana = 0,
+                actions = listOfNotNull(MOVE_ACTION_ID.takeIf { it in catalog.actions }),
             )
-        }
-
-        val archetype = selectedId?.let { catalog.archetypes[it] }
-        if (archetype != null) {
-            ArchetypeEditor(
-                archetype = archetype,
-                catalog = catalog,
-                onChange = { updated -> updateArchetype(archetype.id) { updated } },
-                onRemove = {
-                    onCatalogChange(catalog.copy(archetypes = catalog.archetypes - archetype.id))
-                    selectedId = catalog.archetypes.keys.firstOrNull { it != archetype.id }
-                },
-            )
-        } else {
-            Box(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                BasicText("No archetype selected.", style = TextStyle(color = INK_FAINT, fontSize = 13.sp))
-            }
-        }
+            onCatalogChange(catalog.copy(archetypes = catalog.archetypes + (id to archetype)))
+            id
+        },
+        modifier = modifier,
+        noSelectionText = "No archetype selected.",
+    ) { archetype, selectId ->
+        ArchetypeEditor(
+            archetype = archetype,
+            catalog = catalog,
+            onChange = { updated -> updateArchetype(archetype.id) { updated } },
+            onRemove = {
+                onCatalogChange(catalog.copy(archetypes = catalog.archetypes - archetype.id))
+                selectId(catalog.archetypes.keys.firstOrNull { it != archetype.id })
+            },
+        )
     }
 }
 
@@ -141,7 +114,7 @@ private fun ArchetypeEditor(archetype: Archetype, catalog: Catalog, onChange: (A
 
         Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ACTIONS") }
         if (catalog.actions.isEmpty()) {
-            BasicText("No actions defined in this catalog.", style = TextStyle(color = DANGER, fontSize = 12.sp))
+            KText("No actions defined in this catalog.", textStyle = TextStyle(color = DANGER, fontSize = 12.sp))
         } else {
             // Same "many items, no wrap" shape that overflowed the top tab bar — scrolls instead
             // of pushing later toggles off-screen once enough actions exist.
@@ -174,7 +147,7 @@ private fun ArchetypeEditor(archetype: Archetype, catalog: Catalog, onChange: (A
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val bmp = asset?.let { remember(it.file) { SpriteLoader.load(PROPS_DIR + it.file) } }
                         if (bmp != null) PropThumbnail(bmp, modifier = Modifier.padding(end = 6.dp))
-                        BasicText(asset?.id ?: "None (colored circle)", style = TextStyle(color = INK, fontSize = 13.sp))
+                        KText(asset?.id ?: "None (colored circle)", textStyle = TextStyle(color = INK, fontSize = 13.sp))
                     }
                 },
             )
@@ -240,22 +213,13 @@ private fun ArchetypeEditor(archetype: Archetype, catalog: Catalog, onChange: (A
  */
 @Composable
 fun ActionToggle(label: String, has: Boolean, onToggle: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .padding(end = 8.dp)
-            .border(1.dp, INK)
-            .background(if (has) PAPER_SHEET else PAPER)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onToggle)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-    ) {
-        BasicText((if (has) "✓ " else "") + label, style = TextStyle(color = INK, fontSize = 12.sp))
-    }
+    InkToggleChip(label, has, onToggle)
 }
 
 @Composable
 private fun AbilityRow(label: String, value: Int, onValueChange: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
-        BasicText(label, style = TextStyle(color = INK, fontSize = 12.sp), modifier = Modifier.width(40.dp))
+        KText(label, textStyle = TextStyle(color = INK, fontSize = 12.sp), modifier = Modifier.width(40.dp))
         InkStepper(value, min = 1, onValueChange = onValueChange)
     }
 }
@@ -263,7 +227,7 @@ private fun AbilityRow(label: String, value: Int, onValueChange: (Int) -> Unit) 
 @Composable
 private fun StatRow(label: String, value: Int, onValueChange: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
-        BasicText(label, style = TextStyle(color = INK, fontSize = 12.sp), modifier = Modifier.width(120.dp))
+        KText(label, textStyle = TextStyle(color = INK, fontSize = 12.sp), modifier = Modifier.width(120.dp))
         InkStepper(value, min = 0, onValueChange = onValueChange)
     }
 }

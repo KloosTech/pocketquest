@@ -1,26 +1,18 @@
 package de.jackbeback.pocketquest.designer
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
@@ -36,8 +28,6 @@ import de.jackbeback.pocketquest.ui.ink.INK_FAINT
 import de.jackbeback.pocketquest.ui.ink.InkButton
 import de.jackbeback.pocketquest.ui.ink.InkLabel
 import de.jackbeback.pocketquest.ui.ink.InkTextField
-import de.jackbeback.pocketquest.ui.ink.PAPER
-import de.jackbeback.pocketquest.ui.ink.PAPER_SHEET
 
 /**
  * docs/13-encounters-and-events.md's Events section — "handcrafted text + choices... 1-4 choices,
@@ -45,59 +35,35 @@ import de.jackbeback.pocketquest.ui.ink.PAPER_SHEET
  */
 @Composable
 fun EventPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modifier: Modifier = Modifier) {
-    var selectedId by remember { mutableStateOf<EventId?>(catalog.events.keys.firstOrNull()) }
-
     fun updateEvent(id: EventId, transform: (EventDef) -> EventDef) {
         val current = catalog.events[id] ?: return
         onCatalogChange(catalog.copy(events = catalog.events + (id to transform(current))))
     }
 
-    Row(modifier = modifier.fillMaxHeight()) {
-        Column(modifier = Modifier.width(220.dp).fillMaxHeight().background(PAPER_SHEET).padding(8.dp)) {
-            InkLabel("EVENTS")
-            LazyColumn(modifier = Modifier.weight(1f)) {
-                items(catalog.events.values.toList()) { event ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { selectedId = event.id }
-                            .background(if (event.id == selectedId) PAPER else PAPER_SHEET)
-                            .padding(8.dp),
-                    ) {
-                        BasicText(event.title, style = TextStyle(color = INK, fontSize = 13.sp))
-                    }
-                }
-            }
-            InkButton(
-                "+ New Event",
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                onClick = {
-                    var n = catalog.events.size + 1
-                    while (EventId("event$n") in catalog.events) n++
-                    val id = EventId("event$n")
-                    val def = EventDef(id = id, title = "New Event $n", body = "", choices = listOf(EventChoice(label = "Continue", outcomeText = "")))
-                    onCatalogChange(catalog.copy(events = catalog.events + (id to def)))
-                    selectedId = id
-                },
-            )
-        }
-
-        val event = selectedId?.let { catalog.events[it] }
-        if (event != null) {
-            EventEditor(
-                event = event,
-                catalog = catalog,
-                onChange = { updated -> updateEvent(event.id) { updated } },
-                onRemove = {
-                    onCatalogChange(catalog.copy(events = catalog.events - event.id))
-                    selectedId = catalog.events.keys.firstOrNull { it != event.id }
-                },
-            )
-        } else {
-            Box(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                BasicText("No event selected.", style = TextStyle(color = INK_FAINT, fontSize = 13.sp))
-            }
-        }
+    CatalogListDetailPanel(
+        entries = catalog.events.values.toList(),
+        idOf = { it.id },
+        labelOf = { it.title },
+        title = "EVENTS",
+        newButtonLabel = "+ New Event",
+        onNew = {
+            val id = freshId(catalog.events.size, "event", ::EventId) { it in catalog.events }
+            val def = EventDef(id = id, title = "New Event", body = "", choices = listOf(EventChoice(label = "Continue", outcomeText = "")))
+            onCatalogChange(catalog.copy(events = catalog.events + (id to def)))
+            id
+        },
+        modifier = modifier,
+        noSelectionText = "No event selected.",
+    ) { event, selectId ->
+        EventEditor(
+            event = event,
+            catalog = catalog,
+            onChange = { updated -> updateEvent(event.id) { updated } },
+            onRemove = {
+                onCatalogChange(catalog.copy(events = catalog.events - event.id))
+                selectId(catalog.events.keys.firstOrNull { it != event.id })
+            },
+        )
     }
 }
 
@@ -115,7 +81,7 @@ private fun EventEditor(event: EventDef, catalog: Catalog, onChange: (EventDef) 
 
         Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("CHOICES (1-4, each can help or hurt)") }
         if (event.choices.size !in 1..4) {
-            BasicText("${event.choices.size} choices — must be 1..4", style = TextStyle(color = DANGER, fontSize = 12.sp))
+            KText("${event.choices.size} choices — must be 1..4", textStyle = TextStyle(color = DANGER, fontSize = 12.sp))
         }
         event.choices.forEachIndexed { index, choice ->
             EventChoiceEditor(
@@ -143,10 +109,10 @@ private fun EventChoiceEditor(choice: EventChoice, catalog: Catalog, onChange: (
         InkTextField(choice.label, onValueChange = { onChange(choice.copy(label = it)) }, modifier = Modifier.fillMaxWidth())
 
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-            BasicText(if (choice.check != null) "☑" else "☐", style = TextStyle(color = INK, fontSize = 14.sp), modifier = Modifier.padding(end = 4.dp))
-            BasicText(
+            KText(if (choice.check != null) "☑" else "☐", textStyle = TextStyle(color = INK, fontSize = 14.sp), modifier = Modifier.padding(end = 4.dp))
+            KText(
                 "Ability check (roll to decide success/failure, instead of an unconditional outcome)",
-                style = TextStyle(color = INK, fontSize = 12.sp),
+                textStyle = TextStyle(color = INK, fontSize = 12.sp),
                 modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                     onChange(choice.copy(check = if (choice.check != null) null else de.jackbeback.pocketquest.core.model.EventCheck(de.jackbeback.pocketquest.core.model.Ability.Str, 10)))
                 },

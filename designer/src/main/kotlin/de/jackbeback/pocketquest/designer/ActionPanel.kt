@@ -1,27 +1,30 @@
 package de.jackbeback.pocketquest.designer
 
+import de.jackbeback.pocketquest.ui.ink.InkCheckbox
+import de.jackbeback.pocketquest.designer.graph.EffectListEditor
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,7 +78,7 @@ import de.jackbeback.pocketquest.ui.ink.InkSelect
 import de.jackbeback.pocketquest.ui.ink.InkStepper
 import de.jackbeback.pocketquest.ui.ink.InkTextField
 import de.jackbeback.pocketquest.ui.ink.PAPER
-import de.jackbeback.pocketquest.ui.ink.PAPER_SHEET
+import kotlin.random.Random
 
 /**
  * doc20's Action editor — the highest-leverage remaining editor: only "move" exists in any catalog
@@ -86,65 +89,41 @@ import de.jackbeback.pocketquest.ui.ink.PAPER_SHEET
  */
 @Composable
 fun ActionPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, onPlaytest: (GameState, Catalog) -> Unit, modifier: Modifier = Modifier) {
-    var selectedId by remember { mutableStateOf<ActionId?>(catalog.actions.keys.firstOrNull()) }
-
     fun updateAction(id: ActionId, transform: (ActionDef) -> ActionDef) {
         val current = catalog.actions[id] ?: return
         onCatalogChange(catalog.copy(actions = catalog.actions + (id to transform(current))))
     }
 
-    Row(modifier = modifier.fillMaxHeight()) {
-        Column(modifier = Modifier.width(220.dp).fillMaxHeight().background(PAPER_SHEET).padding(8.dp)) {
-            InkLabel("ACTIONS")
-            LazyColumn(modifier = Modifier.weight(1f)) {
-                items(catalog.actions.values.toList()) { action ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { selectedId = action.id }
-                            .background(if (action.id == selectedId) PAPER else PAPER_SHEET)
-                            .padding(8.dp),
-                    ) {
-                        BasicText(action.name, style = TextStyle(color = INK, fontSize = 13.sp))
-                    }
-                }
-            }
-            InkButton(
-                "+ New Action",
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                onClick = {
-                    var n = catalog.actions.size + 1
-                    while (ActionId("action$n") in catalog.actions) n++
-                    val id = ActionId("action$n")
-                    val action = ActionDef(
-                        id = id, name = "New Action $n",
-                        cost = Cost(action = ActionCost.Main),
-                        targeting = Targeting(mode = TargetMode.SingleEntity, range = Range.Melee, shape = Shape.Single),
-                        effects = emptyList(),
-                    )
-                    onCatalogChange(catalog.copy(actions = catalog.actions + (id to action)))
-                    selectedId = id
-                },
+    CatalogListDetailPanel(
+        entries = catalog.actions.values.toList(),
+        idOf = { it.id },
+        labelOf = { it.name },
+        title = "ACTIONS",
+        newButtonLabel = "+ New Action",
+        onNew = {
+            val id = freshId(catalog.actions.size, "action", ::ActionId) { it in catalog.actions }
+            val action = ActionDef(
+                id = id, name = "New Action",
+                cost = Cost(action = ActionCost.Main),
+                targeting = Targeting(mode = TargetMode.SingleEntity, range = Range.Melee, shape = Shape.Single),
+                effects = emptyList(),
             )
-        }
-
-        val action = selectedId?.let { catalog.actions[it] }
-        if (action != null) {
-            ActionEditor(
-                action = action,
-                catalog = catalog,
-                onChange = { updated -> updateAction(action.id) { updated } },
-                onRemove = {
-                    onCatalogChange(catalog.copy(actions = catalog.actions - action.id))
-                    selectedId = catalog.actions.keys.firstOrNull { it != action.id }
-                },
-                onPlaytest = onPlaytest,
-            )
-        } else {
-            Box(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                BasicText("No action selected.", style = TextStyle(color = INK_FAINT, fontSize = 13.sp))
-            }
-        }
+            onCatalogChange(catalog.copy(actions = catalog.actions + (id to action)))
+            id
+        },
+        modifier = modifier,
+        noSelectionText = "No action selected.",
+    ) { action, selectId ->
+        ActionEditor(
+            action = action,
+            catalog = catalog,
+            onChange = { updated -> updateAction(action.id) { updated } },
+            onRemove = {
+                onCatalogChange(catalog.copy(actions = catalog.actions - action.id))
+                selectId(catalog.actions.keys.firstOrNull { it != action.id })
+            },
+            onPlaytest = onPlaytest,
+        )
     }
 }
 
@@ -182,7 +161,7 @@ private fun ActionEditor(action: ActionDef, catalog: Catalog, onChange: (ActionD
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val bmp = asset?.let { remember(it.file) { SpriteLoader.load(PROPS_DIR + it.file) } }
                         if (bmp != null) PropThumbnail(bmp, modifier = Modifier.padding(end = 6.dp))
-                        BasicText(asset?.id ?: "None (no travel animation)", style = TextStyle(color = INK, fontSize = 13.sp))
+                        KText(asset?.id ?: "None (no travel animation)", textStyle = TextStyle(color = INK, fontSize = 13.sp))
                     }
                 },
             )
@@ -212,23 +191,27 @@ private fun ActionEditor(action: ActionDef, catalog: Catalog, onChange: (ActionD
         CostEditor(action.cost, catalog) { onChange(action.copy(cost = it)) }
 
         Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("TARGETING") }
-        TargetingEditor(action.targeting, catalog) { onChange(action.copy(targeting = it)) }
+        // docs/25-action-selection-ui.md: the shape grid + auto-generated effect text the in-game
+        // Details view shows (ShapePreviewGrid/describeEffects, both public in :ui's
+        // ActionDescription.kt), placed next to the editor that defines it — authors see it update
+        // live as Targeting/Effects change, instead of only discovering how it reads once it's live
+        // in a playtest.
+        Row {
+            TargetingEditor(action.targeting, catalog) { onChange(action.copy(targeting = it)) }
+            Column(modifier = Modifier.padding(start = 16.dp)) {
+                InkLabel("TARGETING PREVIEW")
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                    ShapePreviewGrid(remember(action.targeting) { previewShape(action.targeting) }, modifier = Modifier.padding(end = 12.dp))
+                    KText(
+                        describeEffects(action.effects, catalog).ifBlank { "(no effects yet)" },
+                        textStyle = TextStyle(color = INK, fontSize = 13.sp),
+                    )
+                }
+            }
+        }
 
         Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("EFFECTS") }
-        EffectTemplateListEditor(action.effects, catalog, onChange = { onChange(action.copy(effects = it)) })
-
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("TARGETING PREVIEW") }
-        // docs/25-action-selection-ui.md: the same shape grid + auto-generated effect text the
-        // in-game Details view shows (ShapePreviewGrid/describeEffects, both public in :ui's
-        // ActionDescription.kt) — authors see it update live as Targeting/Effects change, instead
-        // of only discovering how it reads once it's live in a playtest.
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ShapePreviewGrid(remember(action.targeting) { previewShape(action.targeting) }, modifier = Modifier.padding(end = 12.dp))
-            BasicText(
-                describeEffects(action.effects, catalog).ifBlank { "(no effects yet)" },
-                style = TextStyle(color = INK, fontSize = 13.sp),
-            )
-        }
+        EffectListEditor(action.effects, catalog, owner = "action:${action.id.raw}", onChange = { onChange(action.copy(effects = it)) })
 
         Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("REACTION TRIGGER") }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -322,6 +305,23 @@ private fun TargetingEditor(targeting: Targeting, catalog: Catalog, onChange: (T
             ActionToggleLabel("requires LoS", targeting.requiresLoS) { onChange(targeting.copy(requiresLoS = it)) }
             InkLabel("max targets", modifier = Modifier.padding(start = 12.dp, end = 4.dp))
             InkStepper(targeting.maxTargets, min = 1, onValueChange = { onChange(targeting.copy(maxTargets = it)) })
+            InkLabel("min range", modifier = Modifier.padding(start = 12.dp, end = 4.dp))
+            InkStepper(targeting.minRange, min = 0, onValueChange = { onChange(targeting.copy(minRange = it)) })
+        }
+        val shape = targeting.shape
+        if (shape is Shape.Pattern) {
+            Row(modifier = Modifier.padding(top = 4.dp)) {
+                Column {
+                    InkLabel("cardinal (N/E/S/W)")
+                    // Baseline facing is East (1,0), so the caster stands one tile West of the anchor.
+                    PatternMaskEditor(shape.cardinal, casterOffset = GridPos(-1, 0)) { onChange(targeting.copy(shape = shape.copy(cardinal = it))) }
+                }
+                Column(modifier = Modifier.padding(start = 12.dp)) {
+                    InkLabel("diagonal (NE/SE/SW/NW)")
+                    // Baseline facing is South-East (1,1), so the caster stands one tile North-West of the anchor.
+                    PatternMaskEditor(shape.diagonal, casterOffset = GridPos(-1, -1)) { onChange(targeting.copy(shape = shape.copy(diagonal = it))) }
+                }
+            }
         }
         Box(modifier = Modifier.padding(top = 4.dp)) {
             TargetFilterEditor(targeting.filter, catalog) { onChange(targeting.copy(filter = it)) }
@@ -348,20 +348,22 @@ private fun RangeSelect(range: Range, onChange: (Range) -> Unit) {
     }
 }
 
+private val DEFAULT_PATTERN = Shape.Pattern(cardinal = setOf(GridPos(0, 0), GridPos(1, 0)), diagonal = setOf(GridPos(0, 0), GridPos(1, 1)))
+
 @Composable
 private fun ShapeEditor(shape: Shape, onChange: (Shape) -> Unit) {
     val label = when (shape) {
         Shape.Single -> "Single"
         is Shape.Sphere -> "Sphere"
         is Shape.Cone -> "Cone"
-        is Shape.Pattern -> "Pattern"
         is Shape.Line -> "Line"
         is Shape.Rect -> "Rect"
+        is Shape.Pattern -> "Pattern"
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         InkSelect(
             selected = label,
-            options = listOf("Single", "Sphere", "Cone", "Line", "Rect"),
+            options = listOf("Single", "Sphere", "Cone", "Line", "Rect", "Pattern"),
             label = { it },
             onSelect = {
                 onChange(
@@ -370,7 +372,8 @@ private fun ShapeEditor(shape: Shape, onChange: (Shape) -> Unit) {
                         "Sphere" -> Shape.Sphere(2)
                         "Cone" -> Shape.Cone(3, 60)
                         "Line" -> Shape.Line(3)
-                        else -> Shape.Rect(2, 2)
+                        "Rect" -> Shape.Rect(2, 2)
+                        else -> DEFAULT_PATTERN
                     },
                 )
             },
@@ -388,6 +391,42 @@ private fun ShapeEditor(shape: Shape, onChange: (Shape) -> Unit) {
                 InkStepper(shape.height, min = 1, onValueChange = { onChange(shape.copy(height = it)) })
             }
             Shape.Single, is Shape.Pattern -> Unit
+        }
+    }
+}
+
+/**
+ * Click-to-toggle authoring grid for one [Shape.Pattern] mask (cardinal or diagonal) — offsets
+ * -3..3 in both axes, big enough for every shape size in the catalog today. The center cell (0,0)
+ * is the anchor the mask gets stamped on at eval time ([de.jackbeback.pocketquest.core.rules.targeting.tilesInShape]),
+ * marked with a heavier border; it toggles like any other cell (an author can exclude the anchor
+ * tile itself, e.g. for a donut-shaped burst). [casterOffset] renders a fixed illustrative marker
+ * for where the caster stands relative to the anchor — same "illustrative, not exact" convention
+ * [de.jackbeback.pocketquest.ui.previewShape] already uses (the real in-game distance depends on
+ * minRange/maxRange and where the player actually aims; this always shows the one-tile-away case,
+ * which is what melee authoring needs to reason about).
+ */
+@Composable
+private fun PatternMaskEditor(mask: Set<GridPos>, casterOffset: GridPos, onChange: (Set<GridPos>) -> Unit) {
+    Column {
+        for (row in -3..3) {
+            Row {
+                for (col in -3..3) {
+                    val offset = GridPos(col, row)
+                    val selected = offset in mask
+                    val isAnchor = offset == GridPos(0, 0)
+                    val isCaster = offset == casterOffset
+                    Box(
+                        modifier = Modifier
+                            .size(20.dp)
+                            .border((if (isAnchor) 2 else 1).dp, if (isAnchor) INK else INK_FAINT)
+                            .background(if (isCaster) Color(0xFF2E7D32) else if (selected) Color(0xFFB71C1C) else PAPER)
+                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                                onChange(if (selected) mask - offset else mask + offset)
+                            },
+                    )
+                }
+            }
         }
     }
 }
@@ -425,13 +464,7 @@ private fun TargetFilterEditor(filter: TargetFilter, catalog: Catalog, onChange:
 
 @Composable
 private fun ActionToggleLabel(label: String, value: Boolean, modifier: Modifier = Modifier, onToggle: (Boolean) -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onToggle(!value) },
-    ) {
-        BasicText(if (value) "☑" else "☐", style = TextStyle(color = INK, fontSize = 14.sp), modifier = Modifier.padding(end = 4.dp))
-        BasicText(label, style = TextStyle(color = INK, fontSize = 12.sp))
-    }
+    InkCheckbox(label, value, onToggle, modifier)
 }
 
 /**
@@ -474,21 +507,83 @@ private fun PreviewPanel(action: ActionDef, catalog: Catalog, onPlaytest: (GameS
         val result = runCatching { previewAction(catalog, action, casterId, targetId) }
         Column(modifier = Modifier.padding(top = 8.dp)) {
             result.fold(
-                onSuccess = { events -> events.forEach { BasicText("• $it", style = TextStyle(color = INK, fontSize = 12.sp)) } },
-                onFailure = { e -> BasicText("Can't preview: ${e.message}", style = TextStyle(color = DANGER, fontSize = 12.sp)) },
+                onSuccess = { events -> events.forEach { KText("• $it", textStyle = TextStyle(color = INK, fontSize = 12.sp)) } },
+                onFailure = { e -> KText("Can't preview: ${e.message}", textStyle = TextStyle(color = DANGER, fontSize = 12.sp)) },
             )
         }
 
         // Opens a real playable battle window (same Window Playtest's own button opens, via the
         // same onPlaytest plumbing) instead of just the static Expected-mode preview text above —
         // "caster" (its stats/abilities, so save DCs/attack bonus/HP read true-to-archetype) gets
-        // ONLY this one action, no "move", against a synthetic high-HP dummy that never acts, placed
-        // exactly this action's own range away so it's immediately usable.
+        // ONLY this action plus "move" (so the author can reposition before trying the attack),
+        // against a synthetic high-HP dummy that never acts, placed exactly this action's own range
+        // away so it's immediately usable.
         InkButton(
             "▶ Try Out",
             modifier = Modifier.padding(top = 8.dp),
             onClick = { val (state, cat) = buildTryOutState(catalog, action, casterId); onPlaytest(state, cat) },
         )
+
+        // Same real-playable-window plumbing as "▶ Try Out" above, but for actions with
+        // maxTargets > 1 and an AoE shape — one dummy alone can't show whether/how the action
+        // actually spreads across several targets. Keyed by action.id so switching actions starts
+        // the picker collapsed and empty rather than carrying over a stale, differently-shaped set.
+        var showMultiPicker by remember(action.id) { mutableStateOf(false) }
+        var dummyOffsets by remember(action.id) { mutableStateOf(emptySet<GridPos>()) }
+        InkButton(
+            "▶ Try Out (Multi-Target)",
+            modifier = Modifier.padding(top = 8.dp),
+            onClick = { showMultiPicker = !showMultiPicker },
+        )
+        if (showMultiPicker) {
+            Column(modifier = Modifier.padding(top = 8.dp)) {
+                DummyPlacementGrid(dummyOffsets) { offset ->
+                    dummyOffsets = if (offset in dummyOffsets) dummyOffsets - offset else dummyOffsets + offset
+                }
+                InkLabel("${dummyOffsets.size} dummies selected", modifier = Modifier.padding(top = 4.dp))
+                if (dummyOffsets.isNotEmpty()) {
+                    InkButton(
+                        "Start",
+                        modifier = Modifier.padding(top = 4.dp),
+                        onClick = { val (state, cat) = buildMultiTryOutState(catalog, action, casterId, dummyOffsets); onPlaytest(state, cat) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Click-to-toggle grid for placing training dummies around the caster for "▶ Try Out
+ * (Multi-Target)" — same visual/interaction idiom as [PatternMaskEditor] (20dp bordered cells,
+ * click toggles membership in [selected]), but for absolute dummy placement rather than shape
+ * authoring. Offsets -6..6 both axes: generous enough for every range/shape combo in the catalog
+ * today (max range 6, max shape extent ~4) without needing this panel to duplicate
+ * `previewShape`'s adaptive extent-sizing logic. The origin cell (0,0) is the caster marker (same
+ * green as [PatternMaskEditor]'s `casterOffset`) but isn't clickable — no dummy on the caster's own
+ * tile, since occupancy is one entity per tile.
+ */
+@Composable
+private fun DummyPlacementGrid(selected: Set<GridPos>, onToggle: (GridPos) -> Unit) {
+    Column {
+        for (row in -6..6) {
+            Row {
+                for (col in -6..6) {
+                    val offset = GridPos(col, row)
+                    val isCaster = offset == GridPos(0, 0)
+                    val isSelected = offset in selected
+                    Box(
+                        modifier = Modifier
+                            .size(20.dp)
+                            .border(1.dp, INK_FAINT)
+                            .background(if (isCaster) Color(0xFF2E7D32) else if (isSelected) Color(0xFFB71C1C) else PAPER)
+                            .let { m ->
+                                if (isCaster) m else m.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onToggle(offset) }
+                            },
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -499,16 +594,21 @@ private val TRYOUT_PASSIVE_PROFILE_ID = AiProfileId("__tryoutPassive")
 /**
  * Backs the "▶ Try Out" button — a real, playable single-action encounter, not another static
  * preview. [casterArchetypeId]'s own stats/abilities carry over untouched (so save DC/attack bonus/
- * HP read true-to-archetype) but its `actions` list is overridden to JUST [action] — no "move"
- * either, the point is testing this one action in isolation. The opponent is a synthetic "Training
- * Dummy" archetype (1000 HP, an `AiProfileDef` with zero tiers — the same "no legal action this
- * turn" shape `App.kt`'s `runAiTurns` already treats as an immediate, harmless end-of-turn, not a
- * hang, so the dummy just passes every turn). Neither synthetic archetype/profile is written back to
- * [catalog] — both live only in the temporary `Catalog` this returns alongside the `GameState`,
- * exactly what `onPlaytest` (`Main.kt`) already expects.
+ * HP read true-to-archetype) but its `actions` list is overridden to just [action] plus "move"
+ * ([MOVE_ACTION_ID], via [ensureMoveAction] so it's guaranteed to resolve even if this catalog never
+ * authored it) — the author needs to reposition relative to the dummy before many actions (melee
+ * range, a Pattern's min range, an off-axis Cone/Line) even read as intended, not just cast them from
+ * their spawn tile. The opponent is a synthetic "Training Dummy" archetype (1000 HP, an
+ * `AiProfileDef` with zero tiers — the same "no legal action this turn" shape `App.kt`'s
+ * `runAiTurns` already treats as an immediate, harmless end-of-turn, not a hang, so the dummy just
+ * passes every turn). Neither synthetic archetype/profile is written back to [catalog] — both live
+ * only in the temporary `Catalog` this returns alongside the `GameState`, exactly what `onPlaytest`
+ * (`Main.kt`) already expects.
  */
 internal fun buildTryOutState(catalog: Catalog, action: ActionDef, casterArchetypeId: ArchetypeId): Pair<GameState, Catalog> {
-    val tryoutCaster = catalog.archetype(casterArchetypeId).copy(id = TRYOUT_CASTER_ID, actions = listOf(action.id))
+    val catalog = catalog.ensureMoveAction()
+    val tryoutActions = listOf(MOVE_ACTION_ID, action.id).distinct()
+    val tryoutCaster = catalog.archetype(casterArchetypeId).copy(id = TRYOUT_CASTER_ID, actions = tryoutActions)
     val tryoutDummy = Archetype(
         id = TRYOUT_DUMMY_ID,
         name = "Training Dummy",
@@ -551,13 +651,78 @@ internal fun buildTryOutState(catalog: Catalog, action: ActionDef, casterArchety
         entities = listOf(caster, dummy),
         map = BattleMap(width = width, height = height),
         turn = TurnState(round = 1, order = listOf(caster.id, dummy.id), activeIndex = 0, phase = TurnPhase.Start),
-        rng = RngState(seed = 0),
+        // A fresh seed per click, not the reproducible-replay seed = 0 tests/save-load rely on —
+        // Try Out exists to see how an action's rolls actually land (RollSave's onSuccess vs
+        // onFail branches included), so it must vary run to run like a real encounter would.
+        rng = RngState(seed = Random.nextLong()),
         nextEntityId = 2,
     )
     // Same final step startEncounter() itself takes — without it a fresh state reports nothing
     // revealed/engaged yet, which (on a real fogOfWar map) would skip the dummy's very first turn.
     // This map never sets fogOfWar, so it's a no-op here, but matching startEncounter's own shape
     // means Try Out never silently drifts from how a real encounter actually initializes.
+    return (updateEngagedEnemies(updateRevealedTiles(state)) to tempCatalog)
+}
+
+/**
+ * Backs "▶ Try Out (Multi-Target)" — same shape as [buildTryOutState] (synthetic caster + "move" +
+ * this action, synthetic passive Training Dummy archetype, fresh RNG seed, same final
+ * `updateEngagedEnemies(updateRevealedTiles(...))` step), except it spawns one dummy per offset in
+ * [dummyOffsets] (author-clicked in [DummyPlacementGrid], relative to the caster) instead of a
+ * single dummy at a fixed range-distance tile. Offsets can be negative, so everything is translated
+ * by the bounding box of `dummyOffsets ∪ {(0,0)}` (plus a 1-tile margin) before spawning, so every
+ * entity lands in-bounds on the synthetic [BattleMap].
+ */
+internal fun buildMultiTryOutState(catalog: Catalog, action: ActionDef, casterArchetypeId: ArchetypeId, dummyOffsets: Set<GridPos>): Pair<GameState, Catalog> {
+    val catalog = catalog.ensureMoveAction()
+    val tryoutActions = listOf(MOVE_ACTION_ID, action.id).distinct()
+    val tryoutCaster = catalog.archetype(casterArchetypeId).copy(id = TRYOUT_CASTER_ID, actions = tryoutActions)
+    val tryoutDummy = Archetype(
+        id = TRYOUT_DUMMY_ID,
+        name = "Training Dummy",
+        abilities = AbilityScores(10, 10, 10, 10, 10, 10),
+        baseMaxHp = 1000,
+        baseAc = 10,
+        speedTiles = 0,
+        baseMaxAp = 0,
+        baseMaxMana = 0,
+        aiProfile = TRYOUT_PASSIVE_PROFILE_ID,
+    )
+    val passiveProfile = AiProfileDef(id = TRYOUT_PASSIVE_PROFILE_ID, name = "Passive", tiers = emptyList())
+    val tempCatalog = catalog.copy(
+        archetypes = catalog.archetypes + (tryoutCaster.id to tryoutCaster) + (tryoutDummy.id to tryoutDummy),
+        aiProfiles = catalog.aiProfiles + (passiveProfile.id to passiveProfile),
+        actions = catalog.actions + (action.id to action),
+    )
+
+    fun spawn(id: Long, archetype: ArchetypeId, pos: GridPos, faction: Faction, controller: Controller): Entity {
+        val preliminary = Entity(EntityId(id), archetype, pos, health = null, resources = null, actor = Actor(faction, controller))
+        val stats = preliminary.stats(tempCatalog)
+        return preliminary.copy(health = Health(stats.maxHp), resources = Resources(ap = stats.maxAp, mana = stats.maxMana, movement = stats.speedTiles))
+    }
+
+    val allPoints = dummyOffsets + GridPos(0, 0)
+    val minCol = allPoints.minOf { it.col }
+    val minRow = allPoints.minOf { it.row }
+    val maxCol = allPoints.maxOf { it.col }
+    val maxRow = allPoints.maxOf { it.row }
+    val margin = 1
+    fun translate(p: GridPos) = GridPos(p.col - minCol + margin, p.row - minRow + margin)
+    val width = (maxCol - minCol) + 1 + margin * 2
+    val height = (maxRow - minRow) + 1 + margin * 2
+
+    val caster = spawn(0, tryoutCaster.id, translate(GridPos(0, 0)), Faction.Player, Controller.Human)
+    val dummies = dummyOffsets.sortedWith(compareBy({ it.col }, { it.row })).mapIndexed { i, offset ->
+        spawn(i + 1L, tryoutDummy.id, translate(offset), Faction.Enemy, Controller.Ai(passiveProfile.id))
+    }
+
+    val state = GameState(
+        entities = listOf(caster) + dummies,
+        map = BattleMap(width = width, height = height),
+        turn = TurnState(round = 1, order = listOf(caster.id) + dummies.map { it.id }, activeIndex = 0, phase = TurnPhase.Start),
+        rng = RngState(seed = Random.nextLong()),
+        nextEntityId = dummies.size + 1L,
+    )
     return (updateEngagedEnemies(updateRevealedTiles(state)) to tempCatalog)
 }
 

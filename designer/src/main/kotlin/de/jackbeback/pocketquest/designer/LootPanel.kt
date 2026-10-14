@@ -1,24 +1,19 @@
 package de.jackbeback.pocketquest.designer
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,8 +37,6 @@ import de.jackbeback.pocketquest.ui.ink.InkLabel
 import de.jackbeback.pocketquest.ui.ink.InkSelect
 import de.jackbeback.pocketquest.ui.ink.InkStepper
 import de.jackbeback.pocketquest.ui.ink.InkTextField
-import de.jackbeback.pocketquest.ui.ink.PAPER
-import de.jackbeback.pocketquest.ui.ink.PAPER_SHEET
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
@@ -56,58 +49,34 @@ import kotlin.random.Random
  */
 @Composable
 fun LootPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modifier: Modifier = Modifier) {
-    var selectedId by remember { mutableStateOf<LootId?>(catalog.loot.keys.firstOrNull()) }
-
     fun updateLoot(id: LootId, transform: (LootDef) -> LootDef) {
         val current = catalog.loot[id] ?: return
         onCatalogChange(catalog.copy(loot = catalog.loot + (id to transform(current))))
     }
 
-    Row(modifier = modifier.fillMaxHeight()) {
-        Column(modifier = Modifier.width(220.dp).fillMaxHeight().background(PAPER_SHEET).padding(8.dp)) {
-            InkLabel("LOOT CONTAINERS")
-            LazyColumn(modifier = Modifier.weight(1f)) {
-                items(catalog.loot.values.toList()) { loot ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { selectedId = loot.id }
-                            .background(if (loot.id == selectedId) PAPER else PAPER_SHEET)
-                            .padding(8.dp),
-                    ) {
-                        BasicText(loot.name.ifBlank { loot.id.raw }, style = TextStyle(color = INK, fontSize = 13.sp))
-                    }
-                }
-            }
-            InkButton(
-                "+ New Loot",
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                onClick = {
-                    var n = catalog.loot.size + 1
-                    while (LootId("loot$n") in catalog.loot) n++
-                    val id = LootId("loot$n")
-                    onCatalogChange(catalog.copy(loot = catalog.loot + (id to LootDef(id, "New Loot $n"))))
-                    selectedId = id
-                },
-            )
-        }
-
-        val loot = selectedId?.let { catalog.loot[it] }
-        if (loot != null) {
-            LootEditor(
-                loot = loot,
-                catalog = catalog,
-                onChange = { updated -> updateLoot(loot.id) { updated } },
-                onRemove = {
-                    onCatalogChange(catalog.copy(loot = catalog.loot - loot.id))
-                    selectedId = catalog.loot.keys.firstOrNull { it != loot.id }
-                },
-            )
-        } else {
-            Box(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                BasicText("No loot container selected.", style = TextStyle(color = INK_FAINT, fontSize = 13.sp))
-            }
-        }
+    CatalogListDetailPanel(
+        entries = catalog.loot.values.toList(),
+        idOf = { it.id },
+        labelOf = { it.name.ifBlank { it.id.raw } },
+        title = "LOOT CONTAINERS",
+        newButtonLabel = "+ New Loot",
+        onNew = {
+            val id = freshId(catalog.loot.size, "loot", ::LootId) { it in catalog.loot }
+            onCatalogChange(catalog.copy(loot = catalog.loot + (id to LootDef(id, "New Loot"))))
+            id
+        },
+        modifier = modifier,
+        noSelectionText = "No loot container selected.",
+    ) { loot, selectId ->
+        LootEditor(
+            loot = loot,
+            catalog = catalog,
+            onChange = { updated -> updateLoot(loot.id) { updated } },
+            onRemove = {
+                onCatalogChange(catalog.copy(loot = catalog.loot - loot.id))
+                selectId(catalog.loot.keys.firstOrNull { it != loot.id })
+            },
+        )
     }
 }
 
@@ -121,10 +90,10 @@ private fun LootEditor(loot: LootDef, catalog: Catalog, onChange: (LootDef) -> U
         InkTextField(loot.name, onValueChange = { onChange(loot.copy(name = it)) }, modifier = Modifier.fillMaxWidth())
 
         Box(modifier = Modifier.padding(top = 12.dp)) { InkLabel("CLOSED SPRITE") }
-        SpritePicker(loot.closedSprite, onSelect = { onChange(loot.copy(closedSprite = it)) })
+        ChestSpritePicker(loot.closedSprite, onSelect = { onChange(loot.copy(closedSprite = it)) })
 
         Box(modifier = Modifier.padding(top = 12.dp)) { InkLabel("OPEN SPRITE") }
-        SpritePicker(loot.openSprite, onSelect = { onChange(loot.copy(openSprite = it)) })
+        ChestSpritePicker(loot.openSprite, onSelect = { onChange(loot.copy(openSprite = it)) })
 
         Box(modifier = Modifier.padding(top = 16.dp)) {
             InkLabel("LOOT TABLE (one weighted pick across the whole table — weights under 100% leave a chance of nothing)")
@@ -139,7 +108,7 @@ private fun LootEditor(loot: LootDef, catalog: Catalog, onChange: (LootDef) -> U
             )
         }
         if (items.isEmpty()) {
-            BasicText("No items in the working catalog.", style = TextStyle(color = DANGER, fontSize = 12.sp), modifier = Modifier.padding(top = 4.dp))
+            KText("No items in the working catalog.", textStyle = TextStyle(color = DANGER, fontSize = 12.sp), modifier = Modifier.padding(top = 4.dp))
         } else {
             InkButton(
                 "+ Add Loot Entry",
@@ -185,8 +154,11 @@ private fun LootEditor(loot: LootDef, catalog: Catalog, onChange: (LootDef) -> U
     }
 }
 
+// docs/CLEANUP.md #2: renamed from a plain "SpritePicker" that collided by name (not by logic —
+// this one picks from AssetManifest.characterSprites, PropWidgets.kt's own SpritePicker picks from
+// placeableProps for gate sprites) once both became internal/same-package-visible.
 @Composable
-private fun SpritePicker(selectedId: String?, onSelect: (String?) -> Unit) {
+private fun ChestSpritePicker(selectedId: String?, onSelect: (String?) -> Unit) {
     // Chest sprites pick from the same pool ArchetypePanel's own SPRITE field does (character-kind
     // manifest entries), not the prop-placement list — a chest reads as a "thing on the board" the
     // same way a character does, not furniture/scenery.
@@ -230,7 +202,7 @@ private fun SpritePicker(selectedId: String?, onSelect: (String?) -> Unit) {
 private fun LootEntryRow(entry: LootEntry, items: List<ItemDef>, onChange: (LootEntry) -> Unit, onRemove: () -> Unit) {
     Row(modifier = Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (items.isEmpty()) {
-            BasicText(entry.item.raw, style = TextStyle(color = DANGER, fontSize = 12.sp), modifier = Modifier.padding(end = 8.dp))
+            KText(entry.item.raw, textStyle = TextStyle(color = DANGER, fontSize = 12.sp), modifier = Modifier.padding(end = 8.dp))
         } else {
             InkSelect(
                 selected = items.find { it.id == entry.item } ?: items.first(),
@@ -243,13 +215,13 @@ private fun LootEntryRow(entry: LootEntry, items: List<ItemDef>, onChange: (Loot
         // docs/38-loot-reveal-screen.md: a single weighted pick across the whole table now, not an
         // independent chance per entry — the % here is this entry's share of the pull, not its own
         // odds of firing regardless of the others.
-        BasicText("Weight:", style = TextStyle(color = INK, fontSize = 12.sp), modifier = Modifier.padding(end = 8.dp))
+        KText("Weight:", textStyle = TextStyle(color = INK, fontSize = 12.sp), modifier = Modifier.padding(end = 8.dp))
         InkStepper(
             (entry.weight * 100).roundToInt(),
             min = 0,
             onValueChange = { onChange(entry.copy(weight = it.coerceIn(0, 100) / 100.0)) },
         )
-        BasicText("%", style = TextStyle(color = INK_FAINT, fontSize = 12.sp), modifier = Modifier.padding(start = 4.dp, end = 8.dp))
+        KText("%", textStyle = TextStyle(color = INK_FAINT, fontSize = 12.sp), modifier = Modifier.padding(start = 4.dp, end = 8.dp))
         InkButton("Remove", onClick = onRemove)
     }
 }

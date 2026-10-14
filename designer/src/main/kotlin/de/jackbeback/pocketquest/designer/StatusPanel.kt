@@ -1,24 +1,19 @@
 package de.jackbeback.pocketquest.designer
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import de.jackbeback.pocketquest.designer.graph.EffectListEditor
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,14 +25,11 @@ import de.jackbeback.pocketquest.core.model.StackPolicy
 import de.jackbeback.pocketquest.core.model.StatusDef
 import de.jackbeback.pocketquest.core.model.StatusId
 import de.jackbeback.pocketquest.ui.ink.INK
-import de.jackbeback.pocketquest.ui.ink.INK_FAINT
 import de.jackbeback.pocketquest.ui.ink.InkButton
 import de.jackbeback.pocketquest.ui.ink.InkLabel
 import de.jackbeback.pocketquest.ui.ink.InkSelect
 import de.jackbeback.pocketquest.ui.ink.InkStepper
 import de.jackbeback.pocketquest.ui.ink.InkTextField
-import de.jackbeback.pocketquest.ui.ink.PAPER
-import de.jackbeback.pocketquest.ui.ink.PAPER_SHEET
 
 /**
  * doc20's Status editor. damageSteps/healSteps deferred, same reasoning as every other editor this
@@ -45,58 +37,34 @@ import de.jackbeback.pocketquest.ui.ink.PAPER_SHEET
  */
 @Composable
 fun StatusPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modifier: Modifier = Modifier) {
-    var selectedId by remember { mutableStateOf<StatusId?>(catalog.statuses.keys.firstOrNull()) }
-
     fun updateStatus(id: StatusId, transform: (StatusDef) -> StatusDef) {
         val current = catalog.statuses[id] ?: return
         onCatalogChange(catalog.copy(statuses = catalog.statuses + (id to transform(current))))
     }
 
-    Row(modifier = modifier.fillMaxHeight()) {
-        Column(modifier = Modifier.width(220.dp).fillMaxHeight().background(PAPER_SHEET).padding(8.dp)) {
-            InkLabel("STATUSES")
-            LazyColumn(modifier = Modifier.weight(1f)) {
-                items(catalog.statuses.values.toList()) { status ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { selectedId = status.id }
-                            .background(if (status.id == selectedId) PAPER else PAPER_SHEET)
-                            .padding(8.dp),
-                    ) {
-                        BasicText(status.name, style = TextStyle(color = INK, fontSize = 13.sp))
-                    }
-                }
-            }
-            InkButton(
-                "+ New Status",
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                onClick = {
-                    var n = catalog.statuses.size + 1
-                    while (StatusId("status$n") in catalog.statuses) n++
-                    val id = StatusId("status$n")
-                    onCatalogChange(catalog.copy(statuses = catalog.statuses + (id to StatusDef(id, "New Status $n", StackPolicy.Refresh))))
-                    selectedId = id
-                },
-            )
-        }
-
-        val status = selectedId?.let { catalog.statuses[it] }
-        if (status != null) {
-            StatusEditor(
-                status = status,
-                catalog = catalog,
-                onChange = { updated -> updateStatus(status.id) { updated } },
-                onRemove = {
-                    onCatalogChange(catalog.copy(statuses = catalog.statuses - status.id))
-                    selectedId = catalog.statuses.keys.firstOrNull { it != status.id }
-                },
-            )
-        } else {
-            Box(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                BasicText("No status selected.", style = TextStyle(color = INK_FAINT, fontSize = 13.sp))
-            }
-        }
+    CatalogListDetailPanel(
+        entries = catalog.statuses.values.toList(),
+        idOf = { it.id },
+        labelOf = { it.name },
+        title = "STATUSES",
+        newButtonLabel = "+ New Status",
+        onNew = {
+            val id = freshId(catalog.statuses.size, "status", ::StatusId) { it in catalog.statuses }
+            onCatalogChange(catalog.copy(statuses = catalog.statuses + (id to StatusDef(id, "New Status", StackPolicy.Refresh))))
+            id
+        },
+        modifier = modifier,
+        noSelectionText = "No status selected.",
+    ) { status, selectId ->
+        StatusEditor(
+            status = status,
+            catalog = catalog,
+            onChange = { updated -> updateStatus(status.id) { updated } },
+            onRemove = {
+                onCatalogChange(catalog.copy(statuses = catalog.statuses - status.id))
+                selectId(catalog.statuses.keys.firstOrNull { it != status.id })
+            },
+        )
     }
 }
 
@@ -137,21 +105,21 @@ private fun StatusEditor(status: StatusDef, catalog: Catalog, onChange: (StatusD
         ModifierListEditor(status.modifiers, onChange = { onChange(status.copy(modifiers = it)) })
 
         Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ON TURN START") }
-        EffectTemplateListEditor(status.onTurnStart, catalog, onChange = { onChange(status.copy(onTurnStart = it)) })
+        EffectListEditor(status.onTurnStart, catalog, owner = "status:${status.id.raw}/onTurnStart", onChange = { onChange(status.copy(onTurnStart = it)) })
 
         // docs/Knight-rework: fires once per tile the bearer moves — Bleed-style "reopens on movement".
         Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ON MOVED (once per tile stepped)") }
-        EffectTemplateListEditor(status.onMoved, catalog, onChange = { onChange(status.copy(onMoved = it)) })
+        EffectListEditor(status.onMoved, catalog, owner = "status:${status.id.raw}/onMoved", onChange = { onChange(status.copy(onMoved = it)) })
 
         // docs/Knight-rework: fires once when the bearer dies — Ref.Caster is the dying entity itself.
         Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ON DEATH") }
-        EffectTemplateListEditor(status.onDeath, catalog, onChange = { onChange(status.copy(onDeath = it)) })
+        EffectListEditor(status.onDeath, catalog, owner = "status:${status.id.raw}/onDeath", onChange = { onChange(status.copy(onDeath = it)) })
 
         // docs/Knight-rework: fires once per landed attack roll (a miss/fumble never fires this) —
         // "low-damage multi-hit weapon pops a stacking bleed" content, pairs with a RollAttack
         // effect's own "hits" field on the attacking action.
         Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ON HIT BY ATTACK (once per landed attack roll)") }
-        EffectTemplateListEditor(status.onHitByAttack, catalog, onChange = { onChange(status.copy(onHitByAttack = it)) })
+        EffectListEditor(status.onHitByAttack, catalog, owner = "status:${status.id.raw}/onHitByAttack", onChange = { onChange(status.copy(onHitByAttack = it)) })
     }
 }
 
@@ -172,7 +140,7 @@ private fun StatusIconPicker(selectedId: String?, onSelect: (String?) -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val bmp = asset?.let { remember(it.file) { SpriteLoader.load(PROPS_DIR + it.file) } }
                     if (bmp != null) PropThumbnail(bmp, modifier = Modifier.padding(end = 6.dp))
-                    BasicText(asset?.id ?: "(none)", style = TextStyle(color = INK, fontSize = 13.sp))
+                    KText(asset?.id ?: "(none)", textStyle = TextStyle(color = INK, fontSize = 13.sp))
                 }
             },
         )

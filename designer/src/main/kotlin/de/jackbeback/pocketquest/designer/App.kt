@@ -1,5 +1,10 @@
 package de.jackbeback.pocketquest.designer
 
+import tech.kloos.kompound.tab.KTab
+import tech.kloos.kompound.tab.KTabRow
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import de.jackbeback.pocketquest.designer.graph.DamagePipelineView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -13,7 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -57,7 +62,7 @@ private fun validate(catalog: Catalog): List<String> =
         e.problems
     }
 
-private enum class DesignerTab { Archetypes, Actions, Items, Statuses, Features, AiProfiles, Encounters, Loot, Props, Events, Shops, Pools, Maps, OverworldMaps, TriggerZones, Campaigns, Guide, ActionUpgrades, Dice, Playtest }
+private enum class DesignerTab { Archetypes, Actions, Items, Statuses, Features, AiProfiles, Encounters, Loot, Props, Sprites, Hazards, Pipeline, Events, Shops, Pools, Maps, OverworldMaps, TriggerZones, Campaigns, Guide, ActionUpgrades, Dice, Playtest }
 
 /**
  * docs/33-wall-hatch-osr-packing.md: ensures Save never ships a map switched to [WallStyle.Osr]
@@ -119,20 +124,18 @@ fun DesignerApp(onPlaytest: (GameState, Catalog) -> Unit) {
             modifier = Modifier.fillMaxWidth().background(PAPER_SHEET).padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BasicText("PocketQuest Designer", style = TextStyle(color = INK, fontSize = 16.sp), modifier = Modifier.padding(end = 16.dp))
-            // 8 tabs no longer fit a fixed-width window alongside the title and Save/Load buttons —
-            // a plain Row doesn't wrap or clip gracefully, it just let later buttons draw past the
-            // window edge, which is what looked like "overlapping" (Archetypes/Actions/etc were
-            // pushed off-screen, not actually gone). Scrolling this cluster on its own means adding
-            // more tabs later never breaks the always-visible Save/Save As/Load controls again.
-            Row(
-                modifier = Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState()),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                DesignerTab.entries.forEach { t ->
-                    InkButton(t.name, modifier = Modifier.padding(end = 8.dp), emphasized = t == tab, onClick = { tab = t })
-                }
-            }
+            KText("PocketQuest Designer", textStyle = TextStyle(color = INK, fontSize = 16.sp), modifier = Modifier.padding(end = 16.dp))
+            // Many tabs no longer fit a fixed-width window next to the title and Save/Load: a plain Row let later
+            // buttons draw past the window edge. KTabRow(scrollable) scrolls just this cluster and keeps the
+            // selected tab in view (arrow keys, Home and End move), so Save/Save As/Load stay visible (docs/64 phase 4).
+            KTabRow(
+                tabs = DesignerTab.entries.map { KTab(it.name) },
+                selectedIndex = tab.ordinal,
+                onSelectedIndexChange = { tab = DesignerTab.entries[it] },
+                modifier = Modifier.weight(1f, fill = false),
+                scrollable = true,
+            )
+            Spacer(Modifier.width(8.dp))
             InkButton(
                 "Save",
                 modifier = Modifier.padding(end = 8.dp),
@@ -160,19 +163,19 @@ fun DesignerApp(onPlaytest: (GameState, Catalog) -> Unit) {
             })
         }
         loadedFilePath?.let {
-            BasicText(it, style = TextStyle(color = INK_FAINT, fontSize = 11.sp), modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+            KText(it, textStyle = TextStyle(color = INK_FAINT, fontSize = 11.sp), modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
         }
 
         Box(
             modifier = Modifier.fillMaxWidth().background(if (problems.isEmpty()) OK.copy(alpha = 0.15f) else DANGER.copy(alpha = 0.15f)).padding(8.dp),
         ) {
             if (problems.isEmpty()) {
-                BasicText("Valid — no referential problems.", style = TextStyle(color = OK, fontSize = 12.sp))
+                KText("Valid — no referential problems.", textStyle = TextStyle(color = OK, fontSize = 12.sp))
             } else {
                 Column {
-                    BasicText("${problems.size} problem(s):", style = TextStyle(color = DANGER, fontSize = 12.sp))
+                    KText("${problems.size} problem(s):", textStyle = TextStyle(color = DANGER, fontSize = 12.sp))
                     LazyColumn(modifier = Modifier.heightIn(max = 100.dp).padding(top = 4.dp)) {
-                        items(problems) { problem -> BasicText("• $problem", style = TextStyle(color = DANGER, fontSize = 11.sp)) }
+                        items(problems) { problem -> KText("• $problem", textStyle = TextStyle(color = DANGER, fontSize = 11.sp)) }
                     }
                 }
             }
@@ -189,6 +192,9 @@ fun DesignerApp(onPlaytest: (GameState, Catalog) -> Unit) {
                 DesignerTab.Encounters -> EncounterPanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })
                 DesignerTab.Loot -> LootPanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })
                 DesignerTab.Props -> PropPanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })
+                DesignerTab.Sprites -> SpritePanel()
+                DesignerTab.Hazards -> HazardPanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })
+                DesignerTab.Pipeline -> DamagePipelineView(catalog, Modifier.padding(12.dp), onCatalogChange = { DesignerState.catalog.value = it })
                 DesignerTab.Events -> EventPanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })
                 DesignerTab.Shops -> ShopPanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })
                 DesignerTab.Pools -> PoolsPanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })

@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -94,7 +94,8 @@ import kotlin.math.atan2
 import kotlin.math.roundToInt
 import kotlin.math.PI
 
-private const val TILE_PX = 32f
+// docs/CLEANUP.md #2: TILE_PX now lives in MapCanvas.kt (same package, shared verbatim with the
+// combat map editor) — this file used to redefine an identical private copy.
 private val WALL_COLOR = Color(0xFF7A7264)
 
 /**
@@ -138,14 +139,14 @@ fun OverworldMapPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modi
                             .background(if (map.id == selectedId) PAPER else PAPER_SHEET)
                             .padding(8.dp),
                     ) {
-                        BasicText("${map.name.ifBlank { map.id.raw }} (${map.width}x${map.height})", style = TextStyle(color = INK, fontSize = 13.sp))
+                        KText("${map.name.ifBlank { map.id.raw }} (${map.width}x${map.height})", textStyle = TextStyle(color = INK, fontSize = 13.sp))
                     }
                 }
             }
             InkLabel("NEW MAP", modifier = Modifier.padding(top = 8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 InkTextField(newWidth, onValueChange = { newWidth = it }, modifier = Modifier.width(50.dp))
-                BasicText(" x ", style = TextStyle(color = INK, fontSize = 13.sp))
+                KText(" x ", textStyle = TextStyle(color = INK, fontSize = 13.sp))
                 InkTextField(newHeight, onValueChange = { newHeight = it }, modifier = Modifier.width(50.dp))
             }
             InkButton(
@@ -166,10 +167,10 @@ fun OverworldMapPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modi
             (1..3).forEach { act ->
                 val assigned = catalog.actOverworldMaps[act]
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                    BasicText("Act $act:", style = TextStyle(color = INK, fontSize = 12.sp), modifier = Modifier.width(48.dp))
-                    BasicText(
+                    KText("Act $act:", textStyle = TextStyle(color = INK, fontSize = 12.sp), modifier = Modifier.width(48.dp))
+                    KText(
                         assigned?.let { id -> catalog.overworldMaps[id]?.name?.ifBlank { id.raw } ?: id.raw } ?: "(none)",
-                        style = TextStyle(color = if (assigned == null) INK_FAINT else INK, fontSize = 12.sp),
+                        textStyle = TextStyle(color = if (assigned == null) INK_FAINT else INK, fontSize = 12.sp),
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -191,7 +192,7 @@ fun OverworldMapPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modi
         val map = selectedId?.let { catalog.overworldMaps[it] }
         if (map == null) {
             Box(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                BasicText("No overworld map selected.", style = TextStyle(color = INK_FAINT, fontSize = 13.sp))
+                KText("No overworld map selected.", textStyle = TextStyle(color = INK_FAINT, fontSize = 13.sp))
             }
             return
         }
@@ -534,7 +535,7 @@ private fun TriggerZonePicker(zones: Map<TriggerZoneId, de.jackbeback.pocketques
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { open = !open }
                 .padding(horizontal = 8.dp, vertical = 6.dp),
         ) {
-            BasicText(selected?.let { id -> zones[id]?.let(::labelOf) ?: id.raw } ?: "Select a trigger zone…", style = TextStyle(color = INK, fontSize = 13.sp))
+            KText(selected?.let { id -> zones[id]?.let(::labelOf) ?: id.raw } ?: "Select a trigger zone…", textStyle = TextStyle(color = INK, fontSize = 13.sp))
         }
         if (open) {
             Column(modifier = Modifier.border(1.dp, INK).background(PAPER).width(300.dp)) {
@@ -550,7 +551,7 @@ private fun TriggerZonePicker(zones: Map<TriggerZoneId, de.jackbeback.pocketques
                                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(def.id); open = false }
                                 .padding(horizontal = 8.dp, vertical = 6.dp),
                         ) {
-                            BasicText(labelOf(def), style = TextStyle(color = INK, fontSize = 13.sp))
+                            KText(labelOf(def), textStyle = TextStyle(color = INK, fontSize = 13.sp))
                         }
                     }
                 }
@@ -583,9 +584,9 @@ private fun MarkerZoneEditorPanel(
             InkButton("Close", onClick = onClose)
         }
         val currentDef = current?.let { zones[it] }
-        BasicText(
+        KText(
             currentDef?.let { "Currently: ${it.name.ifBlank { it.id.raw }} [${markerLabel(it.content)}]" } ?: "No marker on this tile.",
-            style = TextStyle(color = INK, fontSize = 13.sp),
+            textStyle = TextStyle(color = INK, fontSize = 13.sp),
             modifier = Modifier.padding(top = 8.dp),
         )
         InkLabel("REASSIGN TO", modifier = Modifier.padding(top = 12.dp))
@@ -637,7 +638,7 @@ internal fun FloorTexturePicker(selected: String?, onSelect: (String?) -> Unit, 
                 val bmp = remember(meta.file) { SpriteLoader.load(PROPS_DIR + meta.file) }
                 if (bmp != null) PropThumbnail(bmp, modifier = Modifier.padding(end = 6.dp))
             }
-            BasicText(selected ?: "Plain (erase)", style = TextStyle(color = INK, fontSize = 13.sp))
+            KText(selected ?: "Plain (erase)", textStyle = TextStyle(color = INK, fontSize = 13.sp))
         }
         if (open) {
             Column(modifier = Modifier.border(1.dp, INK).background(PAPER).width(300.dp)) {
@@ -647,7 +648,7 @@ internal fun FloorTexturePicker(selected: String?, onSelect: (String?) -> Unit, 
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(null); open = false }
                         .padding(horizontal = 8.dp, vertical = 6.dp),
                 ) {
-                    BasicText("Plain (erase)", style = TextStyle(color = INK, fontSize = 13.sp))
+                    KText("Plain (erase)", textStyle = TextStyle(color = INK, fontSize = 13.sp))
                 }
                 InkTextField(query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().padding(6.dp))
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp)) {
@@ -674,7 +675,7 @@ internal fun FloorTexturePicker(selected: String?, onSelect: (String?) -> Unit, 
                         ) {
                             val bmp = remember(meta.file) { SpriteLoader.load(PROPS_DIR + meta.file) }
                             if (bmp != null) PropThumbnail(bmp, modifier = Modifier.padding(end = 6.dp))
-                            BasicText(meta.id, style = TextStyle(color = INK, fontSize = 13.sp))
+                            KText(meta.id, textStyle = TextStyle(color = INK, fontSize = 13.sp))
                         }
                     }
                 }
@@ -721,7 +722,7 @@ private fun OverworldDecorationPicker(props: List<PropDef>, selected: PropDef?, 
                 val bmp = remember(asset.file) { SpriteLoader.load(PROPS_DIR + asset.file) }
                 if (bmp != null) PropThumbnail(bmp, modifier = Modifier.padding(end = 6.dp))
             }
-            BasicText(selected?.name?.ifBlank { selected.id.raw } ?: "Select…", style = TextStyle(color = INK, fontSize = 13.sp))
+            KText(selected?.name?.ifBlank { selected.id.raw } ?: "Select…", textStyle = TextStyle(color = INK, fontSize = 13.sp))
         }
         if (open) {
             Column(modifier = Modifier.border(1.dp, INK).background(PAPER).widthIn(min = 300.dp, max = 340.dp)) {
@@ -742,7 +743,7 @@ private fun OverworldDecorationPicker(props: List<PropDef>, selected: PropDef?, 
                         InkButton("Clear tags", modifier = Modifier.padding(start = 6.dp, bottom = 4.dp), onClick = { activeTags = emptySet() })
                     }
                 }
-                BasicText("${filtered.size} match${if (filtered.size == 1) "" else "es"}", style = TextStyle(color = INK_FAINT, fontSize = 11.sp), modifier = Modifier.padding(start = 6.dp, bottom = 2.dp))
+                KText("${filtered.size} match${if (filtered.size == 1) "" else "es"}", textStyle = TextStyle(color = INK_FAINT, fontSize = 11.sp), modifier = Modifier.padding(start = 6.dp, bottom = 2.dp))
                 Column(modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                     if (filtered.isEmpty()) {
                         Box(modifier = Modifier.padding(8.dp)) { InkLabel("No decorations match") }
@@ -758,9 +759,9 @@ private fun OverworldDecorationPicker(props: List<PropDef>, selected: PropDef?, 
                             val bmp = spriteOf(def)?.let { asset -> remember(asset.file) { SpriteLoader.load(PROPS_DIR + asset.file) } }
                             if (bmp != null) PropThumbnail(bmp, modifier = Modifier.padding(end = 6.dp))
                             Column {
-                                BasicText(def.name.ifBlank { def.id.raw }, style = TextStyle(color = INK, fontSize = 13.sp))
+                                KText(def.name.ifBlank { def.id.raw }, textStyle = TextStyle(color = INK, fontSize = 13.sp))
                                 if (def.tags.isNotEmpty()) {
-                                    BasicText(def.tags.sorted().joinToString(", "), style = TextStyle(color = INK_FAINT, fontSize = 10.sp))
+                                    KText(def.tags.sorted().joinToString(", "), textStyle = TextStyle(color = INK_FAINT, fontSize = 10.sp))
                                 }
                             }
                         }
@@ -992,10 +993,10 @@ private fun OverworldCanvas(
             ) {
                 Box(modifier = Modifier.background(INK).padding(horizontal = 6.dp, vertical = 4.dp)) {
                     Column {
-                        BasicText("(${pos.col}, ${pos.row})", style = TextStyle(color = PAPER, fontSize = 11.sp))
-                        if (zoneDef != null) BasicText("Marker: ${zoneDef.name.ifBlank { zoneDef.id.raw }} [${markerLabel(zoneDef.content)}]", style = TextStyle(color = PAPER, fontSize = 11.sp))
-                        if (pos == map.partyStart) BasicText("Party start", style = TextStyle(color = PAPER, fontSize = 11.sp))
-                        map.tileTextures[pos]?.let { BasicText("Texture: $it", style = TextStyle(color = PAPER, fontSize = 11.sp)) }
+                        KText("(${pos.col}, ${pos.row})", textStyle = TextStyle(color = PAPER, fontSize = 11.sp))
+                        if (zoneDef != null) KText("Marker: ${zoneDef.name.ifBlank { zoneDef.id.raw }} [${markerLabel(zoneDef.content)}]", textStyle = TextStyle(color = PAPER, fontSize = 11.sp))
+                        if (pos == map.partyStart) KText("Party start", textStyle = TextStyle(color = PAPER, fontSize = 11.sp))
+                        map.tileTextures[pos]?.let { KText("Texture: $it", textStyle = TextStyle(color = PAPER, fontSize = 11.sp)) }
                     }
                 }
             }

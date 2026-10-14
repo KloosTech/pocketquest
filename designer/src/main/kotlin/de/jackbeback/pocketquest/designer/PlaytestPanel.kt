@@ -1,5 +1,6 @@
 package de.jackbeback.pocketquest.designer
 
+import de.jackbeback.pocketquest.ui.ink.InkToggleChip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,7 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.text.BasicText
+import tech.kloos.kompound.text.KText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +26,7 @@ import de.jackbeback.pocketquest.core.model.ArchetypeId
 import de.jackbeback.pocketquest.core.model.Catalog
 import de.jackbeback.pocketquest.core.model.GameState
 import de.jackbeback.pocketquest.core.rules.content.startEncounter
+import kotlin.random.Random
 import de.jackbeback.pocketquest.ui.ink.DANGER
 import de.jackbeback.pocketquest.ui.ink.INK
 import de.jackbeback.pocketquest.ui.ink.INK_FAINT
@@ -66,7 +68,7 @@ fun PlaytestPanel(catalog: Catalog, onPlaytest: (GameState, Catalog) -> Unit, mo
         InkLabel("PARTY (up to $MAX_PARTY_SIZE)")
         val archetypes = catalog.archetypes.values.toList()
         if (archetypes.isEmpty()) {
-            BasicText("No archetypes in this catalog — add one on the Archetypes tab first.", style = TextStyle(color = DANGER, fontSize = 12.sp), modifier = Modifier.padding(top = 4.dp))
+            KText("No archetypes in this catalog — add one on the Archetypes tab first.", textStyle = TextStyle(color = DANGER, fontSize = 12.sp), modifier = Modifier.padding(top = 4.dp))
         } else {
             Row(modifier = Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState())) {
                 archetypes.forEach { archetype ->
@@ -87,28 +89,22 @@ fun PlaytestPanel(catalog: Catalog, onPlaytest: (GameState, Catalog) -> Unit, mo
             modifier = Modifier.padding(top = 16.dp),
             onClick = {
                 if (encounter != null && party.isNotEmpty()) {
-                    onPlaytest(startEncounter(catalog, encounter, party), catalog)
+                    // A fresh seed per click, not startEncounter's default seed = 0 (that default
+                    // exists for reproducible replay/tests) — a playtest run should roll differently
+                    // each time, same reasoning as ActionPanel's "Try Out" button.
+                    onPlaytest(startEncounter(catalog, encounter, party, seed = Random.nextLong()), catalog)
                 }
             },
         )
         if (encounter == null) {
-            BasicText("Pick an encounter above first.", style = TextStyle(color = INK_FAINT, fontSize = 11.sp), modifier = Modifier.padding(top = 4.dp))
+            KText("Pick an encounter above first.", textStyle = TextStyle(color = INK_FAINT, fontSize = 11.sp), modifier = Modifier.padding(top = 4.dp))
         } else if (party.isEmpty()) {
-            BasicText("Pick at least one party member above first.", style = TextStyle(color = INK_FAINT, fontSize = 11.sp), modifier = Modifier.padding(top = 4.dp))
+            KText("Pick at least one party member above first.", textStyle = TextStyle(color = INK_FAINT, fontSize = 11.sp), modifier = Modifier.padding(top = 4.dp))
         }
     }
 }
 
 @Composable
 private fun ArchetypeToggle(label: String, has: Boolean, onToggle: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .padding(end = 8.dp)
-            .border(1.dp, INK)
-            .background(if (has) PAPER_SHEET else PAPER)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onToggle)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-    ) {
-        BasicText((if (has) "✓ " else "") + label, style = TextStyle(color = INK, fontSize = 12.sp))
-    }
+    InkToggleChip(label, has, onToggle)
 }
