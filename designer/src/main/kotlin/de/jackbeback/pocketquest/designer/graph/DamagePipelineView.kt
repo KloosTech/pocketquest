@@ -7,8 +7,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.style.Style
 import androidx.compose.runtime.Composable
+import de.jackbeback.pocketquest.ui.ink.InkButton
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -110,7 +115,7 @@ private fun PipelineLane.accent(): Color = when (this) {
  * order the engine runs them.
  */
 @Composable
-fun DamagePipelineView(catalog: Catalog, modifier: Modifier = Modifier) {
+fun DamagePipelineView(catalog: Catalog, modifier: Modifier = Modifier, onCatalogChange: ((Catalog) -> Unit)? = null) {
     var archetype by remember { mutableStateOf<ArchetypeId?>(null) }
     var features by remember { mutableStateOf(emptySet<FeatureId>()) }
     var items by remember { mutableStateOf(emptySet<ItemId>()) }
@@ -118,8 +123,24 @@ fun DamagePipelineView(catalog: Catalog, modifier: Modifier = Modifier) {
     val sources = PipelineSources(archetype, features, items, statuses)
     val cards = remember(catalog, sources) { pipelineCards(catalog, sources) }
     val graph = remember(cards) { pipelineGraph(cards) }
+    val editable = onCatalogChange != null
+    var addTo by remember { mutableStateOf<StepOwner?>(null) }
+    val target = addTo?.takeIf { it in catalog.stepOwners() } ?: cards.firstOrNull()?.owner ?: catalog.stepOwners().firstOrNull()
+    var selected by remember { mutableStateOf<Pair<StepOwner, Int>?>(null) }
 
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    /** A step added to a source the filter hides would vanish; widen the filter to include it. */
+    fun reveal(owner: StepOwner) {
+        if (sources.isEmpty) return
+        when (owner.kind) {
+            OwnerKind.Archetype -> archetype = ArchetypeId(owner.id)
+            OwnerKind.Feature -> features = features + FeatureId(owner.id)
+            OwnerKind.Item -> items = items + ItemId(owner.id)
+            OwnerKind.Status -> statuses = statuses + StatusId(owner.id)
+        }
+    }
+    fun commit(new: Catalog) = onCatalogChange?.invoke(new)
+
+    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         InkLabel("DAMAGE PIPELINE — the engine's fixed order. Pick sources to see what one entity would collect; pick none for everything in the catalog.")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             KDropdown(
@@ -130,14 +151,34 @@ fun DamagePipelineView(catalog: Catalog, modifier: Modifier = Modifier) {
             KMultiDropdown(catalog.items.keys.toList(), items, { items = it }, optionLabel = { catalog.items[it]?.name ?: it.raw }, label = "Equipment", placeholder = "none", modifier = Modifier.width(200.dp))
             KMultiDropdown(catalog.statuses.keys.toList(), statuses, { statuses = it }, optionLabel = { catalog.statuses[it]?.name ?: it.raw }, label = "Statuses", placeholder = "none", modifier = Modifier.width(200.dp))
         }
+        if (editable) {
+            KDropdown(
+                options = catalog.stepOwners(), selected = target, onSelect = { addTo = it },
+                optionLabel = { "${it.kind.label}: ${catalog.nameOf(it)}" }, label = "New steps go to", modifier = Modifier.width(320.dp),
+            )
+        }
         if (cards.isEmpty()) KText("No damage steps contributed by these sources. (Resistance from modifiers still applies in lane 4.)")
         key(graph) {
             val state = rememberKGraphState(graph)
+            // The graph is rebuilt on every edit: remember the selected card by (owner, index) and re-select it.
+            LaunchedEffect(state) {
+                selected?.let { sel -> cards.firstOrNull { it.owner == sel.first && it.index == sel.second }?.let { state.select(cardNodeId(it)) } }
+                snapshotFlow { state.selection.singleOrNull() }.collect { id ->
+                    val card = id?.let { n -> cards.firstOrNull { cardNodeId(it) == n } } ?: return@collect
+                    selected = card.owner to card.index
+                }
+            }
             KNodeGraph(state, modifier = Modifier.fillMaxWidth().height(460.dp), fitOnFirstLayout = true, readOnly = true) { node ->
                 when (val d = node.data as PipeNode) {
                     is PipeNode.Lane -> KNode(node, title = d.lane.title, width = LANE_W.dp, headerStyle = Style { background(d.lane.accent()); contentColor(PAPER) }) {
                         if (node.port("in") != null) Input("in")
-                        Content { KText(d.lane.blurb) }
+                        Content {
+                            KText(d.lane.blurb)
+                            val fresh = defaultStepFor(d.lane)
+                            if (editable && fresh != null && target != null) {
+                                InkButton("+ Add step", onClick = { commit(catalog.addDamageStep(target, fresh)); reveal(target); selected = target to catalog.damageStepsOf(target).size })
+                            }
+                        }
                         if (node.port("next") != null) Output("next")
                     }
                     is PipeNode.Card -> KNode(node, title = d.card.step.title(), width = LANE_W.dp, headerStyle = Style { background(d.card.source.accent()); contentColor(PAPER) }) {
@@ -148,6 +189,21 @@ fun DamagePipelineView(catalog: Catalog, modifier: Modifier = Modifier) {
                     }
                 }
             }
+        }
+        val sel = selected
+        val step = sel?.let { catalog.damageStepsOf(it.first).getOrNull(it.second) }
+        if (editable && sel != null && step != null) {
+            val (owner, index) = sel
+            InkLabel("SELECTED STEP — ${owner.kind.label}: ${catalog.nameOf(owner)}, step ${index + 1} of ${catalog.damageStepsOf(owner).size}")
+            DamageStepEditor(
+                step = step,
+                resetKey = owner to index,
+                onChange = { commit(catalog.replaceDamageStep(owner, index, it)) },
+                onRemove = { commit(catalog.removeDamageStep(owner, index)); selected = null },
+                onMove = { d -> commit(catalog.moveDamageStep(owner, index, d)); selected = owner to (index + d).coerceIn(0, catalog.damageStepsOf(owner).lastIndex) },
+            )
+        } else if (editable) {
+            InkLabel("Click a step to edit it, or use + Add step on a lane.")
         }
     }
 }

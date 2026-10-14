@@ -2,8 +2,9 @@ package de.jackbeback.pocketquest.designer.graph
 
 import de.jackbeback.pocketquest.core.model.ArchetypeId
 import de.jackbeback.pocketquest.core.model.Catalog
+import de.jackbeback.pocketquest.core.model.AbsorbPool
 import de.jackbeback.pocketquest.core.model.DamageStep
-import de.jackbeback.pocketquest.core.model.DamageTag
+import de.jackbeback.pocketquest.core.model.DamageType
 import de.jackbeback.pocketquest.core.model.FeatureId
 import de.jackbeback.pocketquest.core.model.ItemId
 import de.jackbeback.pocketquest.core.model.StatusId
@@ -42,7 +43,13 @@ fun DamageStep.lane(): PipelineLane = when (this) {
 /** Where a step comes from, for the card's footer. [kind] is one of Archetype, Feature, Item, Status. */
 data class StepSource(val kind: String, val name: String)
 
-data class StepCard(val id: String, val lane: PipelineLane, val step: DamageStep, val source: StepSource)
+/** A definition that contributes damage steps, and where in the catalog they live. */
+enum class OwnerKind(val label: String) { Archetype("Archetype"), Feature("Feature"), Item("Item"), Status("Status") }
+
+data class StepOwner(val kind: OwnerKind, val id: String)
+
+/** [index] is the step's position in its owner's own list, which is what edits address. */
+data class StepCard(val id: String, val lane: PipelineLane, val step: DamageStep, val source: StepSource, val owner: StepOwner, val index: Int)
 
 /**
  * What to show. Empty (the default) means every source in the catalog, as an overview; otherwise only what an entity
@@ -65,12 +72,13 @@ data class PipelineSources(
 fun pipelineCards(catalog: Catalog, sources: PipelineSources = PipelineSources()): List<StepCard> {
     val everything = sources.isEmpty
     val out = mutableListOf<StepCard>()
-    fun add(steps: List<DamageStep>, source: StepSource) = steps.forEach { out += StepCard("${out.size}", it.lane(), it, source) }
+    fun add(steps: List<DamageStep>, kind: OwnerKind, id: String, name: String) =
+        steps.forEachIndexed { i, step -> out += StepCard("${out.size}", step.lane(), step, StepSource(kind.label, name), StepOwner(kind, id), i) }
 
-    catalog.archetypes.values.filter { everything || it.id == sources.archetype }.forEach { add(it.innateDamageSteps, StepSource("Archetype", it.name)) }
-    catalog.features.values.filter { everything || it.id in sources.features }.forEach { add(it.damageSteps, StepSource("Feature", it.name)) }
-    catalog.items.values.filter { everything || it.id in sources.items }.forEach { add(it.damageSteps, StepSource("Item", it.name)) }
-    catalog.statuses.values.filter { everything || it.id in sources.statuses }.sortedBy { it.id.raw }.forEach { add(it.damageSteps, StepSource("Status", it.name)) }
+    catalog.archetypes.values.filter { everything || it.id == sources.archetype }.forEach { add(it.innateDamageSteps, OwnerKind.Archetype, it.id.raw, it.name) }
+    catalog.features.values.filter { everything || it.id in sources.features }.forEach { add(it.damageSteps, OwnerKind.Feature, it.id.raw, it.name) }
+    catalog.items.values.filter { everything || it.id in sources.items }.forEach { add(it.damageSteps, OwnerKind.Item, it.id.raw, it.name) }
+    catalog.statuses.values.filter { everything || it.id in sources.statuses }.sortedBy { it.id.raw }.forEach { add(it.damageSteps, OwnerKind.Status, it.id.raw, it.name) }
     return out
 }
 
@@ -104,6 +112,71 @@ fun DamageStep.summary(): String = when (this) {
     is DamageStep.Reflect -> "Reflect ${fraction.pct()} back${type?.let { " as ${it.name}" }.orEmpty()}"
 }
 
-/** Every [DamageTag] mentioned in conditions, for filtering later; kept here so the model owns the tag vocabulary. */
-@Suppress("unused")
-private val allTags = DamageTag.entries
+
+// ---- editing: pure functions on the catalog; the caller writes the result back ----
+
+/** Every definition that can carry damage steps, in the order the pickers list them. */
+fun Catalog.stepOwners(): List<StepOwner> =
+    archetypes.keys.map { StepOwner(OwnerKind.Archetype, it.raw) } + features.keys.map { StepOwner(OwnerKind.Feature, it.raw) } +
+        items.keys.map { StepOwner(OwnerKind.Item, it.raw) } + statuses.keys.sortedBy { it.raw }.map { StepOwner(OwnerKind.Status, it.raw) }
+
+fun Catalog.nameOf(owner: StepOwner): String = when (owner.kind) {
+    OwnerKind.Archetype -> archetypes[ArchetypeId(owner.id)]?.name
+    OwnerKind.Feature -> features[FeatureId(owner.id)]?.name
+    OwnerKind.Item -> items[ItemId(owner.id)]?.name
+    OwnerKind.Status -> statuses[StatusId(owner.id)]?.name
+} ?: owner.id
+
+fun Catalog.damageStepsOf(owner: StepOwner): List<DamageStep> = when (owner.kind) {
+    OwnerKind.Archetype -> archetypes[ArchetypeId(owner.id)]?.innateDamageSteps
+    OwnerKind.Feature -> features[FeatureId(owner.id)]?.damageSteps
+    OwnerKind.Item -> items[ItemId(owner.id)]?.damageSteps
+    OwnerKind.Status -> statuses[StatusId(owner.id)]?.damageSteps
+}.orEmpty()
+
+/** Returns this catalog unchanged if [owner] does not exist (a deleted definition must not be resurrected by a stale edit). */
+fun Catalog.withDamageSteps(owner: StepOwner, steps: List<DamageStep>): Catalog = when (owner.kind) {
+    OwnerKind.Archetype -> ArchetypeId(owner.id).let { id -> archetypes[id]?.let { copy(archetypes = archetypes + (id to it.copy(innateDamageSteps = steps))) } }
+    OwnerKind.Feature -> FeatureId(owner.id).let { id -> features[id]?.let { copy(features = features + (id to it.copy(damageSteps = steps))) } }
+    OwnerKind.Item -> ItemId(owner.id).let { id -> items[id]?.let { copy(items = items + (id to it.copy(damageSteps = steps))) } }
+    OwnerKind.Status -> StatusId(owner.id).let { id -> statuses[id]?.let { copy(statuses = statuses + (id to it.copy(damageSteps = steps))) } }
+} ?: this
+
+fun Catalog.addDamageStep(owner: StepOwner, step: DamageStep): Catalog = withDamageSteps(owner, damageStepsOf(owner) + step)
+
+fun Catalog.replaceDamageStep(owner: StepOwner, index: Int, step: DamageStep): Catalog {
+    val steps = damageStepsOf(owner)
+    if (index !in steps.indices) return this
+    return withDamageSteps(owner, steps.toMutableList().also { it[index] = step })
+}
+
+fun Catalog.removeDamageStep(owner: StepOwner, index: Int): Catalog {
+    val steps = damageStepsOf(owner)
+    if (index !in steps.indices) return this
+    return withDamageSteps(owner, steps.filterIndexed { i, _ -> i != index })
+}
+
+/** Moves a step one place within its owner's list (order within a lane is the order the engine applies them). No-op at the ends. */
+fun Catalog.moveDamageStep(owner: StepOwner, index: Int, delta: Int): Catalog {
+    val steps = damageStepsOf(owner)
+    val to = index + delta
+    if (index !in steps.indices || to !in steps.indices) return this
+    return withDamageSteps(owner, steps.toMutableList().also { it.add(to, it.removeAt(index)) })
+}
+
+/** The step a freshly added card of [lane] starts as; `null` for Apply, which is the engine's own step and takes none. */
+fun defaultStepFor(lane: PipelineLane): DamageStep? = when (lane) {
+    PipelineLane.Retarget -> DamageStep.Retarget(StepRef.StatusSource)
+    PipelineLane.Prevent -> DamageStep.Prevent()
+    PipelineLane.Convert -> DamageStep.Convert(null, DamageType.Force)
+    PipelineLane.Scale -> DamageStep.Scale(0.5f)
+    PipelineLane.Reduce -> DamageStep.Reduce(1)
+    PipelineLane.Absorb -> DamageStep.Absorb(AbsorbPool.TargetTemp)
+    PipelineLane.Apply -> null
+    PipelineLane.After -> DamageStep.Reflect(0.25f)
+}
+
+/** One default step per type, for the editor's type dropdown. */
+fun allDefaultSteps(): List<DamageStep> =
+    listOf(DamageStep.Retarget(StepRef.StatusSource), DamageStep.Split(StepRef.StatusSource, 0.5f)) + (PipelineLane.entries - PipelineLane.Retarget).mapNotNull { defaultStepFor(it) }
+
