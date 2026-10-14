@@ -1,5 +1,6 @@
 package de.jackbeback.pocketquest.designer
 
+import de.jackbeback.pocketquest.ui.ink.InkToggleChip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -171,14 +172,5 @@ private fun ShopPoolRow(pool: ShopPool, catalog: Catalog, onChange: (ShopPool) -
 
 @Composable
 private fun IdToggle(label: String, has: Boolean, onToggle: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .padding(end = 8.dp)
-            .border(1.dp, INK)
-            .background(if (has) PAPER_SHEET else PAPER)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onToggle)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-    ) {
-        KText((if (has) "✓ " else "") + label, textStyle = TextStyle(color = INK, fontSize = 12.sp))
-    }
+    InkToggleChip(label, has, onToggle)
 }

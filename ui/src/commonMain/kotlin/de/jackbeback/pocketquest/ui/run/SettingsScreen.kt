@@ -1,5 +1,6 @@
 package de.jackbeback.pocketquest.ui.run
 
+import de.jackbeback.pocketquest.ui.ink.InkSwitch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -86,8 +87,5 @@ fun SettingsScreen(
 
 @Composable
 private fun SettingsToggleRow(label: String, enabled: Boolean, onToggle: (Boolean) -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        KText(label, textStyle = TextStyle(color = INK, fontSize = 14.sp), modifier = Modifier.padding(end = 12.dp))
-        InkButton(if (enabled) "On" else "Off", emphasized = enabled, onClick = { onToggle(!enabled) })
-    }
+    InkSwitch(label, enabled, onToggle, Modifier.fillMaxWidth())
 }

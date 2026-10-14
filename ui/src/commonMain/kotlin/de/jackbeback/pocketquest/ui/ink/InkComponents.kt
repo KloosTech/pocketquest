@@ -26,6 +26,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tech.kloos.kompound.buttons.KButton
+import tech.kloos.kompound.chip.KChip
+import tech.kloos.kompound.selection.KCheckbox
+import tech.kloos.kompound.selection.KSwitch
 import tech.kloos.kompound.buttons.KButtonVariant
 import tech.kloos.kompound.dropdown.KDropdown
 import tech.kloos.kompound.text.KText
@@ -154,4 +157,26 @@ fun InkLabel(text: String, modifier: Modifier = Modifier) {
 @Composable
 fun InkTooltip(text: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     KTooltip(text = text, modifier = modifier, content = content)
+}
+
+/**
+ * A pick-many toggle ("filter chip"): selected shows a check. Replaces five hand-built copies (`GuideChip`, `ArchetypeToggle`,
+ * `SlotToggle`, `IdToggle`, `ActionToggle`) that all drew the same bordered box with a leading check mark. Keeps their 8 dp
+ * trailing gap so existing rows lay out the same.
+ */
+@Composable
+fun InkToggleChip(label: String, selected: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+    KChip(label = label, onClick = onToggle, modifier = modifier.padding(end = 8.dp), selected = selected)
+}
+
+/** A labelled yes/no box ("requires LoS"). Replaces the hand-drawn ☐/☑ text glyph row. */
+@Composable
+fun InkCheckbox(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    KCheckbox(checked, onCheckedChange, modifier) { KText(label) }
+}
+
+/** A labelled on/off switch (settings). */
+@Composable
+fun InkSwitch(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    KSwitch(checked, onCheckedChange, modifier) { KText(label) }
 }
