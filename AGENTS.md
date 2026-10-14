@@ -79,6 +79,7 @@ state and discards the result. That is why preview and execution cannot diverge.
 | Battle screen, targeting UX | `15-battle-ui` |
 | Art, tile scaling, map format, designer | `16-art-direction` |
 | **What to work on** | `17-engine-gaps` |
+| Designer / editor UX (tooltips, authoring tools, gameplay-loop crafting) | `Improvements.md` — a living backlog; add to its Inbox as you notice things |
 | Damage interception, wards, shields | `18-damage-pipeline` |
 | Missing art | `19-placeholders` |
 
