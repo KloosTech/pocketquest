@@ -1,6 +1,6 @@
 # 64 — Kompound adoption and graph authoring
 
-Status: **plan, phase 0 in progress.** Supersedes the earlier designer-only
+Status: **phases 0-2 done** (toolchain, theme + `Ink*` facades, codec); phase 3 (graph tab) next. Supersedes the earlier designer-only
 version of this doc (file renamed from `64-graph-authoring.md`).
 
 [Kompound](https://github.com/KloosTech/Kompound) (the owner's own KMP UI
@@ -251,7 +251,7 @@ plugin supplies the opt-in; apply it in every module that calls Kompound
    `InkKompoundTheme`, reimplement `Ink*` as Kompound facades, add `KStepper`
    upstream. Screenshot-compare designer and each game screen against the
    current look (live render, not reasoning from code).
-2. **Codec, no UI.** `project`/`compile` in the `:designer` source set, plus
+2. **Codec, no UI. (done)** `designer/.../graph/EffectGraph.kt`, 22 tests in `EffectGraphCodecTest` incl. a round trip of every effect list in `content/catalog.json` (actions, status hooks, hazard hooks, map triggers) and a reflection guard that fails if a new `EffectTemplate` subtype or a new nested-effects field appears without codec support. `project`/`compile` in the `:designer` source set, plus
    catalog-wide round-trip test, deterministic ids, validation errors.
 3. **Graph tab.** (a) read-only tab beside the form editor in `ActionPanel`,
    `StatusPanel`, `HazardPanel`; (b) editing with `GraphCommand` undo, compile

@@ -56,7 +56,12 @@ dependencies {
     implementation(compose.ui)
     implementation(libs.kompound)
     implementation(libs.kompound.graph)
+
+    testImplementation(libs.kotlin.test)
+    testImplementation(libs.kotlin.reflect)
 }
+
+tasks.test { useJUnitPlatform() }
 
 application {
     mainClass.set("de.jackbeback.pocketquest.designer.MainKt")
