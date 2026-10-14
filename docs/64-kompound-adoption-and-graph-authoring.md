@@ -1,6 +1,6 @@
 # 64 — Kompound adoption and graph authoring
 
-Status: **phases 0-2 done** (toolchain, theme + `Ink*` facades, codec); **3a/3b done** (read-only view, editable graph in the Action panel behind a Form/Graph switch); 3c (pipeline lane view), status/hazard panels and phase 4 next. Supersedes the earlier designer-only
+Status: **phases 0-2 done** (toolchain, theme + `Ink*` facades, codec); **3a-3c done** (read-only view, editable graph behind a Form/Graph switch on actions, status hooks, hazard hooks and map triggers, saved layout, damage-pipeline lane view); phase 4 (screen-by-screen migration) next. Supersedes the earlier designer-only
 version of this doc (file renamed from `64-graph-authoring.md`).
 
 [Kompound](https://github.com/KloosTech/Kompound) (the owner's own KMP UI
@@ -253,7 +253,7 @@ plugin supplies the opt-in; apply it in every module that calls Kompound
    current look (live render, not reasoning from code).
 2. **Codec, no UI. (done)** `designer/.../graph/EffectGraph.kt`, 22 tests in `EffectGraphCodecTest` incl. a round trip of every effect list in `content/catalog.json` (actions, status hooks, hazard hooks, map triggers) and a reflection guard that fails if a new `EffectTemplate` subtype or a new nested-effects field appears without codec support. `project`/`compile` in the `:designer` source set, plus
    catalog-wide round-trip test, deterministic ids, validation errors.
-3. **Graph tab. (a, b done)** (a) read-only tab beside the form editor in `ActionPanel`,
+3. **Graph tab. (a-c done)** (a) read-only tab beside the form editor in `ActionPanel`,
    `StatusPanel`, `HazardPanel`; (b) editing with `GraphCommand` undo, compile
    on every change, validation on nodes, preview decoration (needs `EffectCause`
    path); (c) pipeline lane view.
@@ -310,3 +310,21 @@ plugin supplies the opt-in; apply it in every module that calls Kompound
 - **Verification:** unit tests on a bare `KGraphState` (ops, sync) plus Compose UI tests that click a node,
   see the inspector, press Remove and observe the written-back list. Not hand-driven in the real designer
   window (synthetic clicks are blocked by macOS accessibility permissions in this environment).
+
+## Phase 3c and follow-ups (as built)
+
+- **`EffectListEditor`** is the drop-in for `EffectTemplateListEditor`; actions, the four status hooks, the four hazard hooks
+  and map triggers use it (owner keys `action:<id>`, `status:<id>/<hook>`, `hazard:<id>/<hook>`, `trigger:<id>`).
+- **Layout sidecar** `content/graph-layout.json` (owner -> canonical path id -> x, y, kind). Written on every *valid* user
+  change under canonical ids (an editor-made node `DealDamage_3` is stored as `2`, what `project()` will call it); an entry
+  whose kind no longer matches is ignored (ids shift when the Form inserts an effect); a reload never writes the auto layout;
+  a failed write is shown under the canvas. The file lives next to the *default* catalog, whichever file is loaded.
+- **Pipeline tab** (`DamagePipelineView`): eight fixed lanes in the engine's order (pinned to `Handlers.dealDamage` by test;
+  Retarget and Split share lane 1, Reflect is lane 8), cards hanging under their lane in collection order with source and a
+  one-line summary. Pick an archetype, features, equipment, statuses to see what one entity collects, or nothing for the whole
+  catalog. Cards are positioned, not wired (wires from a lane's right edge to a card's left edge loop backwards).
+- **Gap found:** the designer has no editor for `damageSteps` / `healSteps` on statuses, items, features or archetypes
+  ("deferred" in each panel's header comment). The catalog has one damage step today. The pipeline view is the natural place
+  to author them (the lane decides the step type): next candidate.
+- **Tab row:** the 22 tabs scroll horizontally by design (`weight(1f, fill = false)` + `horizontalScroll`, so Save/Load stay
+  visible). The clipped "Ove…" is the scroll edge, not an overlap. Proper fix is `KTabRow(scrollable = true)` in phase 4.
