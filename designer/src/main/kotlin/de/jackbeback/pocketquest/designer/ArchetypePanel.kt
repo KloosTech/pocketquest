@@ -1,5 +1,8 @@
 package de.jackbeback.pocketquest.designer
 
+import de.jackbeback.pocketquest.designer.help.HelpKey
+import de.jackbeback.pocketquest.designer.help.HelpLabel
+import de.jackbeback.pocketquest.designer.help.HelpTip
 import de.jackbeback.pocketquest.ui.ink.InkToggleChip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -92,7 +95,7 @@ fun ArchetypePanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modifie
 private fun ArchetypeEditor(archetype: Archetype, catalog: Catalog, onChange: (Archetype) -> Unit, onRemove: () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            InkLabel("NAME")
+            HelpLabel("NAME", HelpKey.ArName)
             InkButton("Remove Archetype", modifier = Modifier.padding(start = 16.dp), onClick = onRemove)
         }
         InkTextField(archetype.name, onValueChange = { onChange(archetype.copy(name = it)) }, modifier = Modifier.fillMaxWidth())
@@ -100,10 +103,10 @@ private fun ArchetypeEditor(archetype: Archetype, catalog: Catalog, onChange: (A
         // Purely a character-creation filter (ui/run/RunApp.kt's CharacterCreationScreen) — an
         // archetype can still be spawned as a monster in an EncounterSpec regardless of this.
         Box(modifier = Modifier.padding(top = 12.dp)) {
-            ActionToggle(label = "Player Character", has = archetype.isPlayerCharacter, onToggle = { onChange(archetype.copy(isPlayerCharacter = !archetype.isPlayerCharacter)) })
+            HelpTip(HelpKey.ArPlayerCharacter) { ActionToggle(label = "Player Character", has = archetype.isPlayerCharacter, onToggle = { onChange(archetype.copy(isPlayerCharacter = !archetype.isPlayerCharacter)) }) }
         }
 
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("DESCRIPTION") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("DESCRIPTION", HelpKey.ArDescription) }
         // docs/26-character-detail-card.md: flavor/lore text shown as the Inspect card's top banner.
         InkTextField(
             archetype.description,
@@ -112,7 +115,7 @@ private fun ArchetypeEditor(archetype: Archetype, catalog: Catalog, onChange: (A
             singleLine = false,
         )
 
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ACTIONS") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("ACTIONS", HelpKey.ArActions) }
         if (catalog.actions.isEmpty()) {
             KText("No actions defined in this catalog.", textStyle = TextStyle(color = DANGER, fontSize = 12.sp))
         } else {
@@ -132,7 +135,7 @@ private fun ArchetypeEditor(archetype: Archetype, catalog: Catalog, onChange: (A
             }
         }
 
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("SPRITE") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("SPRITE", HelpKey.ArSprite) }
         var justImportedSprite by remember { mutableStateOf(false) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             val spriteOptions = AssetManifest.characterSprites
@@ -173,26 +176,26 @@ private fun ArchetypeEditor(archetype: Archetype, catalog: Catalog, onChange: (A
             InkLabel("Imported — restart :designer:run to see it in Playtest.", modifier = Modifier.padding(top = 4.dp))
         }
 
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ABILITY SCORES") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("ABILITY SCORES", HelpKey.ArAbilities) }
         val abilities = archetype.abilities
-        AbilityRow("STR", abilities.str) { onChange(archetype.copy(abilities = abilities.copy(str = it))) }
-        AbilityRow("DEX", abilities.dex) { onChange(archetype.copy(abilities = abilities.copy(dex = it))) }
-        AbilityRow("CON", abilities.con) { onChange(archetype.copy(abilities = abilities.copy(con = it))) }
-        AbilityRow("INT", abilities.int) { onChange(archetype.copy(abilities = abilities.copy(int = it))) }
-        AbilityRow("WIS", abilities.wis) { onChange(archetype.copy(abilities = abilities.copy(wis = it))) }
-        AbilityRow("CHA", abilities.cha) { onChange(archetype.copy(abilities = abilities.copy(cha = it))) }
+        AbilityRow("STR", HelpKey.AbStr, abilities.str) { onChange(archetype.copy(abilities = abilities.copy(str = it))) }
+        AbilityRow("DEX", HelpKey.AbDex, abilities.dex) { onChange(archetype.copy(abilities = abilities.copy(dex = it))) }
+        AbilityRow("CON", HelpKey.AbCon, abilities.con) { onChange(archetype.copy(abilities = abilities.copy(con = it))) }
+        AbilityRow("INT", HelpKey.AbInt, abilities.int) { onChange(archetype.copy(abilities = abilities.copy(int = it))) }
+        AbilityRow("WIS", HelpKey.AbWis, abilities.wis) { onChange(archetype.copy(abilities = abilities.copy(wis = it))) }
+        AbilityRow("CHA", HelpKey.AbCha, abilities.cha) { onChange(archetype.copy(abilities = abilities.copy(cha = it))) }
 
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("COMBAT STATS") }
-        StatRow("Max HP", archetype.baseMaxHp) { onChange(archetype.copy(baseMaxHp = it)) }
-        StatRow("Armor class", archetype.baseAc) { onChange(archetype.copy(baseAc = it)) }
-        StatRow("Speed (tiles)", archetype.speedTiles) { onChange(archetype.copy(speedTiles = it)) }
-        StatRow("Max AP", archetype.baseMaxAp) { onChange(archetype.copy(baseMaxAp = it)) }
-        StatRow("Max mana", archetype.baseMaxMana) { onChange(archetype.copy(baseMaxMana = it)) }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("COMBAT STATS", HelpKey.ArCombatStats) }
+        StatRow("Max HP", HelpKey.ArMaxHp, archetype.baseMaxHp) { onChange(archetype.copy(baseMaxHp = it)) }
+        StatRow("Armor class", HelpKey.ArAc, archetype.baseAc) { onChange(archetype.copy(baseAc = it)) }
+        StatRow("Speed (tiles)", HelpKey.ArSpeed, archetype.speedTiles) { onChange(archetype.copy(speedTiles = it)) }
+        StatRow("Max AP", HelpKey.ArMaxAp, archetype.baseMaxAp) { onChange(archetype.copy(baseMaxAp = it)) }
+        StatRow("Max mana", HelpKey.ArMaxMana, archetype.baseMaxMana) { onChange(archetype.copy(baseMaxMana = it)) }
 
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("INNATE MODIFIERS") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("INNATE MODIFIERS", HelpKey.ArInnate) }
         ModifierListEditor(archetype.innateModifiers, onChange = { onChange(archetype.copy(innateModifiers = it)) })
 
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("AI PROFILE") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("AI PROFILE", HelpKey.ArAiProfile) }
         // "standard" (the zero-config default — see AiProfile.kt/Catalog.aiProfileOrDefault) is
         // always offered even if nothing authored it explicitly in this catalog yet.
         val profileOptions = (listOf(AiProfileId("standard")) + catalog.aiProfiles.keys).distinct()
@@ -217,17 +220,17 @@ fun ActionToggle(label: String, has: Boolean, onToggle: () -> Unit) {
 }
 
 @Composable
-private fun AbilityRow(label: String, value: Int, onValueChange: (Int) -> Unit) {
+private fun AbilityRow(label: String, help: HelpKey, value: Int, onValueChange: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
-        KText(label, textStyle = TextStyle(color = INK, fontSize = 12.sp), modifier = Modifier.width(40.dp))
+        HelpTip(help, Modifier.width(40.dp)) { KText(label, textStyle = TextStyle(color = INK, fontSize = 12.sp)) }
         InkStepper(value, min = 1, onValueChange = onValueChange)
     }
 }
 
 @Composable
-private fun StatRow(label: String, value: Int, onValueChange: (Int) -> Unit) {
+private fun StatRow(label: String, help: HelpKey, value: Int, onValueChange: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
-        KText(label, textStyle = TextStyle(color = INK, fontSize = 12.sp), modifier = Modifier.width(120.dp))
+        HelpTip(help, Modifier.width(120.dp)) { KText(label, textStyle = TextStyle(color = INK, fontSize = 12.sp)) }
         InkStepper(value, min = 0, onValueChange = onValueChange)
     }
 }

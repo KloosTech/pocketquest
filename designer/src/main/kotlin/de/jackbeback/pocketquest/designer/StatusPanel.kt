@@ -3,6 +3,8 @@ package de.jackbeback.pocketquest.designer
 import de.jackbeback.pocketquest.designer.graph.EffectListEditor
 import de.jackbeback.pocketquest.designer.help.HelpKey
 import de.jackbeback.pocketquest.designer.help.HelpLabel
+import de.jackbeback.pocketquest.designer.help.HelpTip
+import de.jackbeback.pocketquest.ui.ink.InkCheckbox
 import de.jackbeback.pocketquest.designer.help.OptionHelp
 import de.jackbeback.pocketquest.designer.help.OptionRow
 import de.jackbeback.pocketquest.designer.help.RefContext
@@ -81,6 +83,11 @@ private fun StatusEditor(status: StatusDef, catalog: Catalog, onChange: (StatusD
             InkButton("Remove Status", modifier = Modifier.padding(start = 16.dp), onClick = onRemove)
         }
         InkTextField(status.name, onValueChange = { onChange(status.copy(name = it)) }, modifier = Modifier.fillMaxWidth())
+
+        // docs/21: the AI can only tell a buff from a debuff by this flag; it defaulted to true for every status authored before it had a field here.
+        Box(modifier = Modifier.padding(top = 12.dp)) {
+            HelpTip(HelpKey.StBeneficial) { InkCheckbox("Beneficial", status.beneficial, { onChange(status.copy(beneficial = it)) }) }
+        }
 
         // docs/40-status-icons.md: drawn in a row above any entity carrying this status.
         Box(modifier = Modifier.padding(top = 12.dp)) { HelpLabel("ICON", HelpKey.StIcon) }

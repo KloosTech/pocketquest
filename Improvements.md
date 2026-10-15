@@ -38,8 +38,6 @@ _(new, untriaged — newest first)_
 - [ ] **U-NEW** — _start here._
 - [ ] Action panel: at ~1000 px wide the targeting row's dropdowns stretch to 280 px and squeeze "TARGETING PREVIEW" into a
   one-letter-wide column. Looks pre-existing, not from the help work. (`P2` `S`)
-- [ ] Status panel has no field for `StatusDef.beneficial`; every authored status is "beneficial", so the AI cannot tell a
-  debuff from a buff (docs/21). Add the toggle with an explanation. (`P1` `S`)
 
 ---
 
@@ -55,7 +53,7 @@ and empty states cover what a tooltip is too small for.
   short text + optional example) that tooltips, field hints and the Guide screen all read, so wording is written once.
   Seed it from docs/03 (statuses, advantage), docs/05 (costs: Main/Quick/Reaction/Free, AP, mana, charges), docs/18
   (pipeline steps), docs/36 (triggers), docs/63 (hazards).
-- [~] **E-02 Tooltip on every form label** `P1` `L` — _done: Actions, Statuses (`ExplainedLabelsTest` keeps them that way: add a panel to its list when finished). Next: Archetypes, then the rest._ start with the panels authors use most (Actions, Statuses,
+- [~] **E-02 Tooltip on every form label** `P1` `L` — _done: Actions, Statuses, Archetypes (`ExplainedLabelsTest` keeps them that way: add a panel to its list when finished). Next: Items, Hazards, Encounters, AI profiles, Events, Shops, Loot, maps/triggers, overworld, then the rest._ start with the panels authors use most (Actions, Statuses,
   Archetypes), then the rest. Include units and consequences: _"Within tiles of the other: blank = any distance"_,
   _"Quick is not a cheaper Main"_, _"Expiry: Until concentration lost"_.
 - [ ] **E-05 Say what is NOT enforced** `P1` `S` — fields that exist but do nothing must be labelled in the UI, not only
@@ -136,8 +134,11 @@ Features that let an author *build* and *tune* combinations, not just fill in fo
 
 - [ ] **R-12 Kompound: tooltip on a port** `P3` `S` — `KNodeScope.Output/Input` take only a label, so port help is shown
   on the whole node. A `tooltip` parameter upstream would let the label itself explain. _User's repo; not done._
-- [ ] **R-13 RollSave summary text vs authored DC** `P2` `S` — a node with DC 12 reads "Causes [Dex] Save vs DC 10 + caster's
-  Dex modifier" in the graph. Check `describeEffects`: either the text computes a DC differently from the field or it is wrong.
+- [ ] **R-13 Roll Save's DC field is mostly ignored** `P1` `S` — the engine derives the DC as 10 + the caster's modifier
+  in the save's ability whenever anyone caused the effect (every action); the authored DC only applies to a status ticking
+  on its own. So the DC box in the form does nothing for actions, and the graph summary ("DC 10 + caster's Dex modifier")
+  is the truthful text. The glossary says so; the form should hide or grey the field, or the engine should honour it.
+  Authors who want a harder save have no lever except the caster's ability score. _Found while checking the summary text._
 
 - [ ] **R-09 `Ref.Slot` can never resolve** `P2` `S` — no code puts an entity into `ActionCtx.slots` (only the int
   `STATUS_STACKS_SLOT`), so every `Slot` ref picks nobody. Either implement slots (a "remember this target" effect?) or
@@ -171,6 +172,9 @@ Features that let an author *build* and *tune* combinations, not just fill in fo
 ## Done log
 
 _(newest first; commit hash and how it was verified)_
+
+- [x] **Status "Beneficial" toggle** — `StatusDef.beneficial` had no field, so every authored status looked like a buff to the
+  AI. Now a checkbox with an explanation. Verified: compiles, suite green, not exercised in the AI.
 
 - [x] **E-04 Graph legend, node and port help** — a Legend button (panel and full-window editor) lists the header colours,
   the port meanings and what a wire means; hovering an effect node shows what the effect is, its whole summary (so an

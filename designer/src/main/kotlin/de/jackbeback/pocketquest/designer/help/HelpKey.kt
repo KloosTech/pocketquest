@@ -12,7 +12,12 @@ enum class HelpKey {
     // --- Action editor fields ---
     ActName, ActDescription, ActProjectile, ActEffects, ActReactionTrigger, ActTargetingPreview, ActPreview,
 
+    // --- Archetype editor fields ---
+    ArName, ArPlayerCharacter, ArDescription, ArActions, ArSprite, ArAbilities, AbStr, AbDex, AbCon, AbInt, AbWis, AbCha,
+    ArCombatStats, ArMaxHp, ArAc, ArSpeed, ArMaxAp, ArMaxMana, ArInnate, ArAiProfile,
+
     // --- Status editor fields ---
+    StBeneficial,
     StName, StIcon, StDescription, StStackPolicy, StPolicyRefresh, StPolicyAddStacks, StPolicyKeepStrongest, StPolicyIndependent,
     StDecay, StModifiers, StOnTurnStart, StOnMoved, StOnDeath, StOnHit,
 
