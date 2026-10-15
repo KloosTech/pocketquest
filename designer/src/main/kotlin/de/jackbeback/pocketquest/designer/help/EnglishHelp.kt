@@ -58,6 +58,104 @@ object EnglishHelp : HelpStrings {
             notEnforced = "The value is stored, but no code takes the health or checks it. Model it with a DealDamage on the Caster instead.",
         ),
 
+        ActName to HelpEntry("Name", "What players see on the action button and in the battle log."),
+        ActDescription to HelpEntry(
+            "Description",
+            "Flavour or tactical advice shown when the action is picked in battle. The mechanical text (damage, statuses, ...) is generated from the effects, so do not repeat it here.",
+        ),
+        ActProjectile to HelpEntry(
+            "Projectile sprite",
+            "A sprite that flies from the user to the target when the action resolves. None means no travel animation: the attacker just pulses. Visual only.",
+        ),
+        ActEffects to HelpEntry(
+            "Effects",
+            "What happens when the action is used, in order. Each effect runs for the units it names (see the Caster / Each target picker). Use Graph to see the flow, which matters once there are saves and pushes.",
+        ),
+        ActReactionTrigger to HelpEntry(
+            "Reaction trigger",
+            "The battle event that offers this action as a reaction. Only used when the cost slot is Reaction: with any other slot it is ignored, and a Reaction with no trigger is never offered.",
+        ),
+
+        ActTargetingPreview to HelpEntry(
+            "Targeting preview",
+            "The area one use covers, drawn the way the battle screen draws it, next to the effects as the player will read them. It updates as you edit.",
+        ),
+        ActPreview to HelpEntry(
+            "Preview",
+            "Runs the real battle engine on a throwaway scenario with average dice (no randomness), so the numbers are exactly what the resolver would produce.",
+        ),
+        StName to HelpEntry("Name", "What players see on the status pip, in tooltips and in the battle log."),
+        StIcon to HelpEntry("Icon", "The small sprite drawn above any unit carrying this status. None means the status works but shows no icon."),
+        StDescription to HelpEntry(
+            "Description",
+            "Flavour text for the in-game Guide. What the status mechanically does is written out automatically from its modifiers and hooks.",
+        ),
+        StStackPolicy to HelpEntry("Stack policy", "What happens when the status is applied to a unit that already has it."),
+        StPolicyRefresh to HelpEntry("Refresh", "The new application replaces the old one: stacks go back to 1 (the applied amount is ignored) and the duration restarts."),
+        StPolicyAddStacks to HelpEntry("Add stacks", "The applied stacks are added to the existing ones and the duration restarts."),
+        StPolicyKeepStrongest to HelpEntry("Keep strongest", "Replaces the old one only if the new application has more stacks. Otherwise nothing happens, and nothing is reported."),
+        StPolicyIndependent to HelpEntry("Independent", "Every application is a separate copy with its own stacks and duration, so a unit can carry several at once."),
+        StDecay to HelpEntry(
+            "Stack decay",
+            "Stacks lost at the end of the bearer's own turn, whether or not the status was applied again. 0 means it never decays. At 0 stacks the status is removed.",
+            example = "Bleed: 2 per turn, so 5 stacks become 3, then 1, then gone.",
+        ),
+        StModifiers to HelpEntry("Modifiers", "Changes to the bearer's stats while the status lasts. Applied once per stack, so 3 stacks of +1 armour give +3."),
+        StOnTurnStart to HelpEntry(
+            "On turn start",
+            "Effects that run at the start of the bearer's turn: regeneration, damage over time. The stack count is available as Ticking status.",
+        ),
+        StOnMoved to HelpEntry("On moved", "Effects that run once for every tile the bearer steps, not once per move action. A 4-tile walk runs them 4 times."),
+        StOnDeath to HelpEntry(
+            "On death",
+            "Effects that run once when the bearer dies. Caster is the dying unit itself, so Adjacent enemies means the neighbours of where it died.",
+            example = "Bleed spreading to everyone next to the corpse.",
+        ),
+        StOnHit to HelpEntry(
+            "On hit by attack",
+            "Effects that run each time an attack roll lands on the bearer. A miss never runs them, and neither does damage without a roll (a damage-over-time tick, a spell with no attack).",
+            example = "Pair with a multi-hit weapon: each landed hit adds a bleed stack.",
+        ),
+
+        TgtHeader to HelpEntry("Targeting", "How the action picks where it lands and who it hits. The grid next to it previews the area."),
+        TgtMode to HelpEntry("Mode", "What the player aims at."),
+        TgtModeSelf to HelpEntry("Self only", "Always the user. Range, line of sight and minimum range are ignored."),
+        TgtModeSingle to HelpEntry("Single entity", "Aim at one unit within range. The tile must hold a unit that passes the filter."),
+        TgtModePoint to HelpEntry(
+            "Point",
+            "Aim at any tile within range: a fireball, a summon, a teleport destination. The filter only applies to units the area catches.",
+        ),
+        TgtModeDirection to HelpEntry("Direction", "Like Point, but meant for Line and Cone shapes, which are drawn from the user toward the aimed tile."),
+        TgtModePath to HelpEntry(
+            "Path",
+            "A move: pick a tile the user can walk to. Reach is the smaller of Range and the movement the user has left, and terrain costs count. Line of sight is ignored.",
+        ),
+        TgtRange to HelpEntry(
+            "Range",
+            "How far away the aimed tile may be, in tiles, diagonals counting as one step. Melee is 1, Self is 0.",
+        ),
+        TgtShape to HelpEntry(
+            "Shape",
+            "The area hit around the aimed tile: Single, Sphere (radius), Cone (length, angle), Line (length), Rect, or a hand-drawn Pattern. The grid on the right shows it.",
+        ),
+        TgtLoS to HelpEntry(
+            "Requires line of sight",
+            "The aimed tile, and each unit hit, must be visible from the user. Walls block it. Ignored for Self only and Path.",
+        ),
+        TgtMaxTargets to HelpEntry(
+            "Max targets",
+            "The most units one use can hit. If the area catches more, the ones kept are those with the lowest unit id, not the nearest. A Single shape always hits one.",
+        ),
+        TgtMinRange to HelpEntry(
+            "Min range",
+            "The nearest tile that can be aimed at, measured like Range. 0 means no minimum. Use it for a bow that cannot fire point blank.",
+            example = "Min range 2 = cannot aim at the 8 tiles around the user.",
+        ),
+        TgtFaction to HelpEntry("Faction", "Only units of this faction count as targets. Any means every faction."),
+        TgtAlive to HelpEntry("Require alive", "Skip downed or dead units. On by default; turn it off for a revive."),
+        TgtExcludeSelf to HelpEntry("Exclude self", "The user is never a target, even if the area covers them."),
+        TgtHasStatus to HelpEntry("Has status", "Only units that carry this status count as targets."),
+
         RefCasterAction to HelpEntry("Caster", "The unit using this action."),
         RefCasterStatus to HelpEntry(
             "Caster",

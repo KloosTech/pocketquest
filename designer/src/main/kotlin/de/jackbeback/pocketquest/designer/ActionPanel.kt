@@ -2,6 +2,11 @@ package de.jackbeback.pocketquest.designer
 
 import de.jackbeback.pocketquest.ui.ink.InkCheckbox
 import de.jackbeback.pocketquest.designer.graph.EffectListEditor
+import de.jackbeback.pocketquest.designer.help.HelpKey
+import de.jackbeback.pocketquest.designer.help.HelpLabel
+import de.jackbeback.pocketquest.designer.help.HelpTip
+import de.jackbeback.pocketquest.designer.help.OptionHelp
+import de.jackbeback.pocketquest.designer.help.OptionRow
 import de.jackbeback.pocketquest.designer.help.RefContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -132,12 +137,12 @@ fun ActionPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, onPlaytest
 private fun ActionEditor(action: ActionDef, catalog: Catalog, onChange: (ActionDef) -> Unit, onRemove: () -> Unit, onPlaytest: (GameState, Catalog) -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            InkLabel("NAME")
+            HelpLabel("NAME", HelpKey.ActName)
             InkButton("Remove Action", modifier = Modifier.padding(start = 16.dp), onClick = onRemove)
         }
         InkTextField(action.name, onValueChange = { onChange(action.copy(name = it)) }, modifier = Modifier.fillMaxWidth())
 
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("DESCRIPTION") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("DESCRIPTION", HelpKey.ActDescription) }
         // docs/25-action-selection-ui.md: flavor/tactical text shown once this action is picked
         // in the battle UI — separate from the auto-generated mechanical effect text.
         InkTextField(
@@ -147,7 +152,7 @@ private fun ActionEditor(action: ActionDef, catalog: Catalog, onChange: (ActionD
             singleLine = false,
         )
 
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("PROJECTILE SPRITE") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("PROJECTILE SPRITE", HelpKey.ActProjectile) }
         var justImportedSprite by remember { mutableStateOf(false) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             val spriteOptions = AssetManifest.projectileSprites
@@ -188,10 +193,10 @@ private fun ActionEditor(action: ActionDef, catalog: Catalog, onChange: (ActionD
             InkLabel("Imported — restart :designer:run to see it in Playtest.", modifier = Modifier.padding(top = 4.dp))
         }
 
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("COST") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("COST", HelpKey.CostAction) }
         CostEditor(action.cost, catalog) { onChange(action.copy(cost = it)) }
 
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("TARGETING") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("TARGETING", HelpKey.TgtHeader) }
         // docs/25-action-selection-ui.md: the shape grid + auto-generated effect text the in-game
         // Details view shows (ShapePreviewGrid/describeEffects, both public in :ui's
         // ActionDescription.kt), placed next to the editor that defines it — authors see it update
@@ -200,7 +205,7 @@ private fun ActionEditor(action: ActionDef, catalog: Catalog, onChange: (ActionD
         Row {
             TargetingEditor(action.targeting, catalog) { onChange(action.copy(targeting = it)) }
             Column(modifier = Modifier.padding(start = 16.dp)) {
-                InkLabel("TARGETING PREVIEW")
+                HelpLabel("TARGETING PREVIEW", HelpKey.ActTargetingPreview)
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
                     ShapePreviewGrid(remember(action.targeting) { previewShape(action.targeting) }, modifier = Modifier.padding(end = 12.dp))
                     KText(
@@ -211,10 +216,10 @@ private fun ActionEditor(action: ActionDef, catalog: Catalog, onChange: (ActionD
             }
         }
 
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("EFFECTS") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("EFFECTS", HelpKey.ActEffects) }
         EffectListEditor(action.effects, catalog, owner = "action:${action.id.raw}", onChange = { onChange(action.copy(effects = it)) }, refContext = RefContext.Action)
 
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("REACTION TRIGGER") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("REACTION TRIGGER", HelpKey.ActReactionTrigger) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             val options: List<ReactionTriggerKind?> = listOf(null) + ReactionTriggerKind.entries
             InkSelect(
@@ -225,7 +230,7 @@ private fun ActionEditor(action: ActionDef, catalog: Catalog, onChange: (ActionD
             )
         }
 
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("PREVIEW") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("PREVIEW", HelpKey.ActPreview) }
         PreviewPanel(action, catalog, onPlaytest)
     }
 }
@@ -239,6 +244,7 @@ private fun CostEditor(cost: Cost, catalog: Catalog, onChange: (Cost) -> Unit) {
                 selected = cost.action.kindLabel(),
                 options = listOf("Main", "Quick", "Reaction", "Movement", "Free"),
                 label = { it },
+                itemContent = { OptionRow(OptionHelp(costKey(it))) },
                 onSelect = { kind ->
                     val newAction = when (kind) {
                         "Main" -> ActionCost.Main
@@ -253,22 +259,22 @@ private fun CostEditor(cost: Cost, catalog: Catalog, onChange: (Cost) -> Unit) {
             )
             val movement = cost.action as? ActionCost.Movement
             if (movement != null) {
-                InkLabel("tiles", modifier = Modifier.padding(end = 4.dp))
+                HelpLabel("tiles", HelpKey.CostMovement, modifier = Modifier.padding(end = 4.dp))
                 InkStepper(movement.tiles, min = 1, onValueChange = { onChange(cost.copy(action = ActionCost.Movement(it))) })
             } else {
                 // docs/55-movement-resource-refactor.md: Path-mode movement prices itself off the
                 // resolved route and is charged against the movement resource, not AP — showing an
                 // AP stepper here too would let content double-charge a pool this action never spends.
-                InkLabel("AP", modifier = Modifier.padding(end = 4.dp))
+                HelpLabel("AP", HelpKey.CostAp, modifier = Modifier.padding(end = 4.dp))
                 InkStepper(cost.apCost, onValueChange = { onChange(cost.copy(apCost = it)) })
             }
-            InkLabel("mana", modifier = Modifier.padding(start = 12.dp, end = 4.dp))
+            HelpLabel("mana", HelpKey.CostMana, modifier = Modifier.padding(start = 12.dp, end = 4.dp))
             InkStepper(cost.mana, onValueChange = { onChange(cost.copy(mana = it)) })
-            InkLabel("hpCost", modifier = Modifier.padding(start = 12.dp, end = 4.dp))
+            HelpLabel("hpCost", HelpKey.CostHp, modifier = Modifier.padding(start = 12.dp, end = 4.dp))
             InkStepper(cost.hpCost, onValueChange = { onChange(cost.copy(hpCost = it)) })
         }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-            InkLabel("charges", modifier = Modifier.padding(end = 8.dp))
+            HelpLabel("charges", HelpKey.CostCharges, modifier = Modifier.padding(end = 8.dp))
             val items = catalog.items.values.toList()
             if (items.isEmpty()) {
                 InkLabel("no items yet")
@@ -282,6 +288,22 @@ private fun CostEditor(cost: Cost, catalog: Catalog, onChange: (Cost) -> Unit) {
             }
         }
     }
+}
+
+private fun costKey(kind: String): HelpKey = when (kind) {
+    "Main" -> HelpKey.CostMain
+    "Quick" -> HelpKey.CostQuick
+    "Reaction" -> HelpKey.CostReaction
+    "Movement" -> HelpKey.CostMovement
+    else -> HelpKey.CostFree
+}
+
+private fun TargetMode.helpKey(): HelpKey = when (this) {
+    TargetMode.SelfOnly -> HelpKey.TgtModeSelf
+    TargetMode.SingleEntity -> HelpKey.TgtModeSingle
+    TargetMode.Point -> HelpKey.TgtModePoint
+    TargetMode.Direction -> HelpKey.TgtModeDirection
+    TargetMode.Path -> HelpKey.TgtModePath
 }
 
 private fun ActionCost.kindLabel(): String = when (this) {
@@ -298,15 +320,15 @@ private fun TargetingEditor(targeting: Targeting, catalog: Catalog, onChange: (T
     // explicit Column, not an incidental one inherited from whatever the caller happens to be.
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            InkSelect(targeting.mode, TargetMode.entries, { it.name }, { onChange(targeting.copy(mode = it)) }, modifier = Modifier.padding(end = 8.dp))
-            RangeSelect(targeting.range) { onChange(targeting.copy(range = it)) }
-            Box(modifier = Modifier.padding(start = 8.dp)) { ShapeEditor(targeting.shape) { onChange(targeting.copy(shape = it)) } }
+            InkSelect(targeting.mode, TargetMode.entries, { it.name }, { onChange(targeting.copy(mode = it)) }, modifier = Modifier.padding(end = 8.dp), itemContent = { OptionRow(OptionHelp(it.helpKey())) })
+            HelpTip(HelpKey.TgtRange) { RangeSelect(targeting.range) { onChange(targeting.copy(range = it)) } }
+            HelpTip(HelpKey.TgtShape, Modifier.padding(start = 8.dp)) { ShapeEditor(targeting.shape) { onChange(targeting.copy(shape = it)) } }
         }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-            ActionToggleLabel("requires LoS", targeting.requiresLoS) { onChange(targeting.copy(requiresLoS = it)) }
-            InkLabel("max targets", modifier = Modifier.padding(start = 12.dp, end = 4.dp))
+            ActionToggleLabel("requires LoS", HelpKey.TgtLoS, targeting.requiresLoS) { onChange(targeting.copy(requiresLoS = it)) }
+            HelpLabel("max targets", HelpKey.TgtMaxTargets, modifier = Modifier.padding(start = 12.dp, end = 4.dp))
             InkStepper(targeting.maxTargets, min = 1, onValueChange = { onChange(targeting.copy(maxTargets = it)) })
-            InkLabel("min range", modifier = Modifier.padding(start = 12.dp, end = 4.dp))
+            HelpLabel("min range", HelpKey.TgtMinRange, modifier = Modifier.padding(start = 12.dp, end = 4.dp))
             InkStepper(targeting.minRange, min = 0, onValueChange = { onChange(targeting.copy(minRange = it)) })
         }
         val shape = targeting.shape
@@ -441,13 +463,13 @@ private fun TargetFilterEditor(filter: TargetFilter, catalog: Catalog, onChange:
     // is what rendered as garbled overlapping text.
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            InkLabel("faction", modifier = Modifier.padding(end = 4.dp))
+            HelpLabel("faction", HelpKey.TgtFaction, modifier = Modifier.padding(end = 4.dp))
             InkSelect(filter.faction, listOf<Faction?>(null) + Faction.entries, { it?.name ?: "Any" }, { onChange(filter.copy(faction = it)) }, modifier = Modifier.padding(end = 12.dp))
-            ActionToggleLabel("require alive", filter.requireAlive) { onChange(filter.copy(requireAlive = it)) }
-            ActionToggleLabel("exclude self", filter.excludeSelf, modifier = Modifier.padding(start = 12.dp)) { onChange(filter.copy(excludeSelf = it)) }
+            ActionToggleLabel("require alive", HelpKey.TgtAlive, filter.requireAlive) { onChange(filter.copy(requireAlive = it)) }
+            ActionToggleLabel("exclude self", HelpKey.TgtExcludeSelf, filter.excludeSelf, modifier = Modifier.padding(start = 12.dp)) { onChange(filter.copy(excludeSelf = it)) }
         }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-            InkLabel("has status", modifier = Modifier.padding(end = 4.dp))
+            HelpLabel("has status", HelpKey.TgtHasStatus, modifier = Modifier.padding(end = 4.dp))
             val statuses = catalog.statuses.values.toList()
             if (statuses.isEmpty()) {
                 InkLabel("no statuses yet")
@@ -464,8 +486,8 @@ private fun TargetFilterEditor(filter: TargetFilter, catalog: Catalog, onChange:
 }
 
 @Composable
-private fun ActionToggleLabel(label: String, value: Boolean, modifier: Modifier = Modifier, onToggle: (Boolean) -> Unit) {
-    InkCheckbox(label, value, onToggle, modifier)
+private fun ActionToggleLabel(label: String, help: HelpKey, value: Boolean, modifier: Modifier = Modifier, onToggle: (Boolean) -> Unit) {
+    HelpTip(help, modifier) { InkCheckbox(label, value, onToggle) }
 }
 
 /**

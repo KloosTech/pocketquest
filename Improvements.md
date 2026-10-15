@@ -36,6 +36,10 @@ When the two conflict, keep the power and add the explanation.
 _(new, untriaged — newest first)_
 
 - [ ] **U-NEW** — _start here._
+- [ ] Action panel: at ~1000 px wide the targeting row's dropdowns stretch to 280 px and squeeze "TARGETING PREVIEW" into a
+  one-letter-wide column. Looks pre-existing, not from the help work. (`P2` `S`)
+- [ ] Status panel has no field for `StatusDef.beneficial`; every authored status is "beneficial", so the AI cannot tell a
+  debuff from a buff (docs/21). Add the toggle with an explanation. (`P1` `S`)
 
 ---
 
@@ -51,7 +55,7 @@ and empty states cover what a tooltip is too small for.
   short text + optional example) that tooltips, field hints and the Guide screen all read, so wording is written once.
   Seed it from docs/03 (statuses, advantage), docs/05 (costs: Main/Quick/Reaction/Free, AP, mana, charges), docs/18
   (pipeline steps), docs/36 (triggers), docs/63 (hazards).
-- [ ] **E-02 Tooltip on every form label** `P1` `L` — start with the panels authors use most (Actions, Statuses,
+- [~] **E-02 Tooltip on every form label** `P1` `L` — _done: Actions, Statuses (`ExplainedLabelsTest` keeps them that way: add a panel to its list when finished). Next: Archetypes, then the rest._ start with the panels authors use most (Actions, Statuses,
   Archetypes), then the rest. Include units and consequences: _"Within tiles of the other: blank = any distance"_,
   _"Quick is not a cheaper Main"_, _"Expiry: Until concentration lost"_.
 - [ ] **E-05 Say what is NOT enforced** `P1` `S` — fields that exist but do nothing must be labelled in the UI, not only

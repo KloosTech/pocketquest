@@ -9,6 +9,18 @@ enum class HelpKey {
     CostAction, CostMain, CostQuick, CostReaction, CostFree, CostMovement,
     CostAp, CostMana, CostCharges, CostHp,
 
+    // --- Action editor fields ---
+    ActName, ActDescription, ActProjectile, ActEffects, ActReactionTrigger, ActTargetingPreview, ActPreview,
+
+    // --- Status editor fields ---
+    StName, StIcon, StDescription, StStackPolicy, StPolicyRefresh, StPolicyAddStacks, StPolicyKeepStrongest, StPolicyIndependent,
+    StDecay, StModifiers, StOnTurnStart, StOnMoved, StOnDeath, StOnHit,
+
+    // --- Targeting ---
+    TgtHeader, TgtMode, TgtModeSelf, TgtModeSingle, TgtModePoint, TgtModeDirection, TgtModePath,
+    TgtRange, TgtShape, TgtLoS, TgtMaxTargets, TgtMinRange,
+    TgtFaction, TgtAlive, TgtExcludeSelf, TgtHasStatus,
+
     // --- "Who" pickers (Ref / StackRef), wording depends on where the effect list lives, see RefContext ---
     RefCasterAction, RefCasterStatus, RefCasterHazard, RefCasterTrigger,
     RefEachTargetAction, RefEachTargetStatus, RefEachTargetHazard, RefEachTargetTrigger,

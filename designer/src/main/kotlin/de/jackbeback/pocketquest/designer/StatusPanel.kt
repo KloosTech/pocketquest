@@ -1,6 +1,10 @@
 package de.jackbeback.pocketquest.designer
 
 import de.jackbeback.pocketquest.designer.graph.EffectListEditor
+import de.jackbeback.pocketquest.designer.help.HelpKey
+import de.jackbeback.pocketquest.designer.help.HelpLabel
+import de.jackbeback.pocketquest.designer.help.OptionHelp
+import de.jackbeback.pocketquest.designer.help.OptionRow
 import de.jackbeback.pocketquest.designer.help.RefContext
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,17 +77,17 @@ fun StatusPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modifier: 
 private fun StatusEditor(status: StatusDef, catalog: Catalog, onChange: (StatusDef) -> Unit, onRemove: () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            InkLabel("NAME")
+            HelpLabel("NAME", HelpKey.StName)
             InkButton("Remove Status", modifier = Modifier.padding(start = 16.dp), onClick = onRemove)
         }
         InkTextField(status.name, onValueChange = { onChange(status.copy(name = it)) }, modifier = Modifier.fillMaxWidth())
 
         // docs/40-status-icons.md: drawn in a row above any entity carrying this status.
-        Box(modifier = Modifier.padding(top = 12.dp)) { InkLabel("ICON") }
+        Box(modifier = Modifier.padding(top = 12.dp)) { HelpLabel("ICON", HelpKey.StIcon) }
         StatusIconPicker(status.icon, onSelect = { onChange(status.copy(icon = it)) })
 
         // docs/58-guide-system.md: hand-authored flavor/lore text, shown on the Guide's status entry.
-        Box(modifier = Modifier.padding(top = 12.dp)) { InkLabel("DESCRIPTION") }
+        Box(modifier = Modifier.padding(top = 12.dp)) { HelpLabel("DESCRIPTION", HelpKey.StDescription) }
         InkTextField(
             status.description,
             onValueChange = { onChange(status.copy(description = it)) },
@@ -91,37 +95,44 @@ private fun StatusEditor(status: StatusDef, catalog: Catalog, onChange: (StatusD
             singleLine = false,
         )
 
-        Box(modifier = Modifier.padding(top = 12.dp)) { InkLabel("STACK POLICY (how a fresh application merges with an existing stack)") }
-        InkSelect(status.stackPolicy, StackPolicy.entries, { it.name }, { onChange(status.copy(stackPolicy = it)) })
+        Box(modifier = Modifier.padding(top = 12.dp)) { HelpLabel("STACK POLICY", HelpKey.StStackPolicy) }
+        InkSelect(status.stackPolicy, StackPolicy.entries, { it.name }, { onChange(status.copy(stackPolicy = it)) }, itemContent = { OptionRow(OptionHelp(it.helpKey())) })
 
         // docs/42-status-stack-scaling.md: a different axis from STACK POLICY above — this fires
         // every turn regardless of reapplication, not just when the status is applied again.
-        Box(modifier = Modifier.padding(top = 12.dp)) { InkLabel("STACK DECAY (lost at the end of the bearer's own turn — 0 = never decays)") }
+        Box(modifier = Modifier.padding(top = 12.dp)) { HelpLabel("STACK DECAY", HelpKey.StDecay) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             InkStepper(status.decayStacksPerTurn, min = 0, onValueChange = { onChange(status.copy(decayStacksPerTurn = it)) })
             InkLabel(" per turn", modifier = Modifier.padding(start = 4.dp))
         }
 
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("MODIFIERS") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("MODIFIERS", HelpKey.StModifiers) }
         ModifierListEditor(status.modifiers, onChange = { onChange(status.copy(modifiers = it)) })
 
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ON TURN START") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("ON TURN START", HelpKey.StOnTurnStart) }
         EffectListEditor(status.onTurnStart, catalog, owner = "status:${status.id.raw}/onTurnStart", onChange = { onChange(status.copy(onTurnStart = it)) }, refContext = RefContext.StatusHook)
 
         // docs/Knight-rework: fires once per tile the bearer moves — Bleed-style "reopens on movement".
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ON MOVED (once per tile stepped)") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("ON MOVED", HelpKey.StOnMoved) }
         EffectListEditor(status.onMoved, catalog, owner = "status:${status.id.raw}/onMoved", onChange = { onChange(status.copy(onMoved = it)) }, refContext = RefContext.StatusHook)
 
         // docs/Knight-rework: fires once when the bearer dies — Ref.Caster is the dying entity itself.
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ON DEATH") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("ON DEATH", HelpKey.StOnDeath) }
         EffectListEditor(status.onDeath, catalog, owner = "status:${status.id.raw}/onDeath", onChange = { onChange(status.copy(onDeath = it)) }, refContext = RefContext.StatusHook)
 
         // docs/Knight-rework: fires once per landed attack roll (a miss/fumble never fires this) —
         // "low-damage multi-hit weapon pops a stacking bleed" content, pairs with a RollAttack
         // effect's own "hits" field on the attacking action.
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ON HIT BY ATTACK (once per landed attack roll)") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("ON HIT BY ATTACK", HelpKey.StOnHit) }
         EffectListEditor(status.onHitByAttack, catalog, owner = "status:${status.id.raw}/onHitByAttack", onChange = { onChange(status.copy(onHitByAttack = it)) }, refContext = RefContext.StatusHook)
     }
+}
+
+private fun StackPolicy.helpKey(): HelpKey = when (this) {
+    StackPolicy.Refresh -> HelpKey.StPolicyRefresh
+    StackPolicy.AddStacks -> HelpKey.StPolicyAddStacks
+    StackPolicy.KeepStrongest -> HelpKey.StPolicyKeepStrongest
+    StackPolicy.Independent -> HelpKey.StPolicyIndependent
 }
 
 /** docs/40-status-icons.md: same shape as `LootPanel.kt`'s closed/open `SpritePicker`/`ItemPanel.kt`'s `ItemIconPicker`, pointed at `AssetManifest.statusSprites` (`kind = "status"`). */
