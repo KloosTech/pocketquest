@@ -1,5 +1,10 @@
 package de.jackbeback.pocketquest.designer
 
+import de.jackbeback.pocketquest.designer.help.HelpKey
+import de.jackbeback.pocketquest.designer.help.HelpLabel
+import de.jackbeback.pocketquest.designer.help.HelpTip
+import de.jackbeback.pocketquest.designer.help.OptionHelp
+import de.jackbeback.pocketquest.designer.help.OptionRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -77,11 +82,11 @@ private fun EncounterEditor(encounter: EncounterSpec, catalog: Catalog, onChange
     val archetypes = catalog.archetypes.values.toList()
 
     Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        InkLabel("NAME")
+        HelpLabel("NAME", HelpKey.EnName)
         InkTextField(encounter.name, onValueChange = { onChange(encounter.copy(name = it)) }, modifier = Modifier.fillMaxWidth())
 
         Box(modifier = Modifier.padding(top = 12.dp)) {
-            InkLabel("MAP")
+            HelpLabel("MAP", HelpKey.EnMap)
         }
         if (maps.isEmpty()) {
             KText("No maps in the working catalog.", textStyle = TextStyle(color = DANGER, fontSize = 12.sp))
@@ -96,7 +101,7 @@ private fun EncounterEditor(encounter: EncounterSpec, catalog: Catalog, onChange
         }
 
         Box(modifier = Modifier.padding(top = 16.dp)) {
-            InkLabel("ENEMIES")
+            HelpLabel("ENEMIES", HelpKey.EnEnemies)
         }
         encounter.enemies.forEachIndexed { index, spawn ->
             EnemySpawnRow(
@@ -116,19 +121,19 @@ private fun EncounterEditor(encounter: EncounterSpec, catalog: Catalog, onChange
         )
 
         Box(modifier = Modifier.padding(top = 16.dp)) {
-            InkLabel("SCALING")
+            HelpLabel("SCALING", HelpKey.EnScaling)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            KText("Extra enemies per party size:", textStyle = TextStyle(color = INK, fontSize = 12.sp), modifier = Modifier.padding(end = 8.dp))
+            HelpTip(HelpKey.EnScalePartySize, Modifier.padding(end = 8.dp)) { KText("Extra enemies per party size:", textStyle = TextStyle(color = INK, fontSize = 12.sp)) }
             InkStepper(encounter.scaling.extraEnemiesPerPartySize, onValueChange = { onChange(encounter.copy(scaling = encounter.scaling.copy(extraEnemiesPerPartySize = it))) })
         }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-            KText("Extra enemies per act:", textStyle = TextStyle(color = INK, fontSize = 12.sp), modifier = Modifier.padding(end = 8.dp))
+            HelpTip(HelpKey.EnScaleAct, Modifier.padding(end = 8.dp)) { KText("Extra enemies per act:", textStyle = TextStyle(color = INK, fontSize = 12.sp)) }
             InkStepper(encounter.scaling.extraEnemiesPerAct, onValueChange = { onChange(encounter.copy(scaling = encounter.scaling.copy(extraEnemiesPerAct = it))) })
         }
 
         Box(modifier = Modifier.padding(top = 16.dp)) {
-            InkLabel("GOLD REWARD (docs/11: finishEncounter rolls a value in this range)")
+            HelpLabel("GOLD REWARD", HelpKey.EnGold)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             KText("Min:", textStyle = TextStyle(color = INK, fontSize = 12.sp), modifier = Modifier.padding(end = 8.dp))
@@ -140,7 +145,7 @@ private fun EncounterEditor(encounter: EncounterSpec, catalog: Catalog, onChange
         // docs/37-lootable-containers.md: replaces the old auto-granted item+chance list — which
         // LootDef containers fill which rarity-tier spawn tiles, mirroring ENEMIES above exactly.
         Box(modifier = Modifier.padding(top = 16.dp)) {
-            InkLabel("LOOT SPAWNS (rarity-tier containers — authored in the Loot tab)")
+            HelpLabel("LOOT SPAWNS", HelpKey.EnLootSpawns)
         }
         val lootDefs = catalog.loot.values.toList()
         encounter.lootSpawns.forEachIndexed { index, spawn ->
@@ -205,13 +210,15 @@ private fun EnemySpawnRow(spawn: EnemySpawn, archetypes: List<Archetype>, onChan
                 modifier = Modifier.padding(end = 8.dp),
             )
         }
-        InkSelect(
-            selected = spawn.role,
-            options = SpawnRole.entries,
-            label = { it.name },
-            onSelect = { onChange(spawn.copy(role = it)) },
-            modifier = Modifier.padding(end = 8.dp),
-        )
+        HelpTip(HelpKey.EnRole) {
+            InkSelect(
+                selected = spawn.role,
+                options = SpawnRole.entries,
+                label = { it.name },
+                onSelect = { onChange(spawn.copy(role = it)) },
+                modifier = Modifier.padding(end = 8.dp),
+            )
+        }
         InkStepper(spawn.count, min = 1, onValueChange = { onChange(spawn.copy(count = it)) })
         InkButton("Remove", modifier = Modifier.padding(start = 8.dp), onClick = onRemove)
     }

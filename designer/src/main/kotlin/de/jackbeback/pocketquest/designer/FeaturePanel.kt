@@ -1,5 +1,10 @@
 package de.jackbeback.pocketquest.designer
 
+import de.jackbeback.pocketquest.designer.help.HelpKey
+import de.jackbeback.pocketquest.designer.help.HelpLabel
+import de.jackbeback.pocketquest.designer.help.HelpTip
+import de.jackbeback.pocketquest.designer.help.OptionHelp
+import de.jackbeback.pocketquest.designer.help.OptionRow
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,12 +70,12 @@ fun FeaturePanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modifier:
 private fun FeatureEditor(feature: FeatureDef, catalog: Catalog, onChange: (FeatureDef) -> Unit, onRemove: () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            InkLabel("NAME")
+            HelpLabel("NAME", HelpKey.FtName)
             InkButton("Remove Feature", modifier = Modifier.padding(start = 16.dp), onClick = onRemove)
         }
         InkTextField(feature.name, onValueChange = { onChange(feature.copy(name = it)) }, modifier = Modifier.fillMaxWidth())
 
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("GRANTS ACTIONS") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("GRANTS ACTIONS", HelpKey.FtGrantsActions) }
         if (catalog.actions.isEmpty()) {
             KText("No actions defined in this catalog.", textStyle = TextStyle(color = INK_FAINT, fontSize = 12.sp))
         } else {
@@ -88,7 +93,7 @@ private fun FeatureEditor(feature: FeatureDef, catalog: Catalog, onChange: (Feat
             }
         }
 
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("MODIFIERS") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("MODIFIERS", HelpKey.FtModifiers) }
         ModifierListEditor(feature.modifiers, onChange = { onChange(feature.copy(modifiers = it)) })
     }
 }

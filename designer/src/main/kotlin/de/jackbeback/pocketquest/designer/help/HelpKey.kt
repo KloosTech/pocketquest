@@ -12,6 +12,17 @@ enum class HelpKey {
     // --- Action editor fields ---
     ActName, ActDescription, ActProjectile, ActEffects, ActReactionTrigger, ActTargetingPreview, ActPreview,
 
+    // --- Encounter editor fields ---
+    EnName, EnMap, EnEnemies, EnRole, EnScaling, EnScalePartySize, EnScaleAct, EnGold, EnLootSpawns,
+
+    // --- Feature editor fields ---
+    FtName, FtGrantsActions, FtModifiers,
+
+    // --- Action upgrade editor fields ---
+    AuName, AuAction, AuDescription, AuPatches, AuTest,
+    PatchIncreaseDamage, PatchReduceCost, PatchIncreaseRange, PatchIncreaseTargets, PatchWidenArea, PatchIncreasePush,
+    PatchAppendStatus, PatchIncreaseHits,
+
     // --- Item editor fields ---
     ItName, ItIcon, ItDescription, ItBasePrice, ItGrantsFeature, ItTwoHanded, ItValidSlots, ItModifiers, ItUseEffects,
 

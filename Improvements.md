@@ -36,6 +36,11 @@ When the two conflict, keep the power and add the explanation.
 _(new, untriaged — newest first)_
 
 - [ ] **U-NEW** — _start here._
+- [ ] Encounters silently drop enemies and loot containers when the map has fewer free tiles of that spawn role than the
+  count asks for (`StartEncounter.kt`: `removeFirstOrNull() ?: return@repeat`). AGENTS rule 7 says never fail silently.
+  Validate in the editor (count vs the map's zone tiles) and ideally in `CatalogValidator`. (`P1` `M`)
+- [ ] Features can only reach heroes (via an item's `grantsFeature`); an enemy archetype has no way to carry one. Decide
+  if archetypes should list features, since it is the obvious way to share a bundle across enemies. (`P2` `M`)
 - [ ] In-game Guide item page says "Sells for ~{basePrice} gold" but selling gives half (`sellValue` in core/run Shop.kt).
   Show the real sell value. (`P2` `S`, `ui/.../GuideScreen.kt:308`)
 - [ ] Action panel: at ~1000 px wide the targeting row's dropdowns stretch to 280 px and squeeze "TARGETING PREVIEW" into a
@@ -55,7 +60,7 @@ and empty states cover what a tooltip is too small for.
   short text + optional example) that tooltips, field hints and the Guide screen all read, so wording is written once.
   Seed it from docs/03 (statuses, advantage), docs/05 (costs: Main/Quick/Reaction/Free, AP, mana, charges), docs/18
   (pipeline steps), docs/36 (triggers), docs/63 (hazards).
-- [~] **E-02 Tooltip on every form label** `P1` `L` — _done: Actions, Statuses, Archetypes, Items, Hazards (`ExplainedLabelsTest` keeps them that way: add a panel to its list when finished). Next: Encounters, AI profiles, Events, Shops, Loot, maps/triggers, overworld, then the rest._ start with the panels authors use most (Actions, Statuses,
+- [~] **E-02 Tooltip on every form label** `P1` `L` — _done: Actions, Statuses, Archetypes, Items, Hazards, Encounters, Features, Action upgrades (`ExplainedLabelsTest` keeps them that way: add a panel to its list when finished). Next: AI profiles, Events, Shops, Loot, maps/triggers, overworld, then the rest._ start with the panels authors use most (Actions, Statuses,
   Archetypes), then the rest. Include units and consequences: _"Within tiles of the other: blank = any distance"_,
   _"Quick is not a cheaper Main"_, _"Expiry: Until concentration lost"_.
 - [ ] **E-05 Say what is NOT enforced** `P1` `S` — fields that exist but do nothing must be labelled in the UI, not only

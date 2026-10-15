@@ -1,5 +1,10 @@
 package de.jackbeback.pocketquest.designer
 
+import de.jackbeback.pocketquest.designer.help.HelpKey
+import de.jackbeback.pocketquest.designer.help.HelpLabel
+import de.jackbeback.pocketquest.designer.help.HelpTip
+import de.jackbeback.pocketquest.designer.help.OptionHelp
+import de.jackbeback.pocketquest.designer.help.OptionRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -107,7 +112,7 @@ private fun UpgradeEventTester(catalog: Catalog, onPlaytest: (GameState, Catalog
     var options by remember { mutableStateOf<List<UpgradeOption>>(emptyList()) }
 
     Column(modifier = Modifier.fillMaxWidth().background(PAPER_SHEET).padding(12.dp)) {
-        InkLabel("TEST UPGRADE EVENT")
+        HelpLabel("TEST UPGRADE EVENT", HelpKey.AuTest)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
             InkLabel("caster", modifier = Modifier.padding(end = 4.dp))
             InkSelect(
@@ -164,12 +169,12 @@ private fun UpgradeEventTester(catalog: Catalog, onPlaytest: (GameState, Catalog
 private fun ActionUpgradeEditor(upgrade: ActionUpgradeDef, catalog: Catalog, onChange: (ActionUpgradeDef) -> Unit, onRemove: () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            InkLabel("NAME")
+            HelpLabel("NAME", HelpKey.AuName)
             InkButton("Remove Upgrade", modifier = Modifier.padding(start = 16.dp), onClick = onRemove)
         }
         InkTextField(upgrade.name, onValueChange = { onChange(upgrade.copy(name = it)) }, modifier = Modifier.fillMaxWidth())
 
-        Box(modifier = Modifier.padding(top = 12.dp)) { InkLabel("ACTION") }
+        Box(modifier = Modifier.padding(top = 12.dp)) { HelpLabel("ACTION", HelpKey.AuAction) }
         val actions = catalog.actions.values.toList()
         if (actions.isEmpty()) {
             KText("No actions in this catalog yet.", textStyle = TextStyle(color = DANGER, fontSize = 12.sp))
@@ -182,7 +187,7 @@ private fun ActionUpgradeEditor(upgrade: ActionUpgradeDef, catalog: Catalog, onC
             )
         }
 
-        Box(modifier = Modifier.padding(top = 12.dp)) { InkLabel("DESCRIPTION") }
+        Box(modifier = Modifier.padding(top = 12.dp)) { HelpLabel("DESCRIPTION", HelpKey.AuDescription) }
         InkTextField(
             upgrade.description,
             onValueChange = { onChange(upgrade.copy(description = it)) },
@@ -190,7 +195,7 @@ private fun ActionUpgradeEditor(upgrade: ActionUpgradeDef, catalog: Catalog, onC
             singleLine = false,
         )
 
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("PATCHES") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("PATCHES", HelpKey.AuPatches) }
         ActionPatchListEditor(upgrade.patches, catalog, onChange = { onChange(upgrade.copy(patches = it)) })
     }
 }
@@ -243,6 +248,7 @@ private fun ActionPatchRow(patch: ActionPatch, catalog: Catalog, onChange: (Acti
             selected = patch.kind(),
             options = PatchKind.entries,
             label = { it.name },
+            itemContent = { OptionRow(OptionHelp(it.helpKey())) },
             onSelect = { kind -> onChange(defaultPatch(kind, catalog)) },
             modifier = Modifier.padding(end = 8.dp),
         )
@@ -270,6 +276,17 @@ private fun ActionPatchRow(patch: ActionPatch, catalog: Catalog, onChange: (Acti
             }
         }
     }
+}
+
+private fun PatchKind.helpKey(): HelpKey = when (this) {
+    PatchKind.IncreaseDamage -> HelpKey.PatchIncreaseDamage
+    PatchKind.ReduceCost -> HelpKey.PatchReduceCost
+    PatchKind.IncreaseRange -> HelpKey.PatchIncreaseRange
+    PatchKind.IncreaseTargets -> HelpKey.PatchIncreaseTargets
+    PatchKind.WidenArea -> HelpKey.PatchWidenArea
+    PatchKind.IncreasePushDistance -> HelpKey.PatchIncreasePush
+    PatchKind.AppendStatusOnHit -> HelpKey.PatchAppendStatus
+    PatchKind.IncreaseHits -> HelpKey.PatchIncreaseHits
 }
 
 private enum class PatchExpiryKind { Permanent, Turns, OnConcentrationLost }
