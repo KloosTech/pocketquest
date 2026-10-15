@@ -33,6 +33,11 @@ import de.jackbeback.pocketquest.core.model.StackRef
 import de.jackbeback.pocketquest.core.model.StatusId
 import de.jackbeback.pocketquest.core.model.TeleportDestination
 import de.jackbeback.pocketquest.core.model.TileType
+import de.jackbeback.pocketquest.designer.help.LocalHelpStrings
+import de.jackbeback.pocketquest.designer.help.LocalRefContext
+import de.jackbeback.pocketquest.designer.help.OptionRow
+import de.jackbeback.pocketquest.designer.help.optionCaption
+import de.jackbeback.pocketquest.designer.help.stackOptionHelp
 import de.jackbeback.pocketquest.ui.ink.InkButton
 import de.jackbeback.pocketquest.ui.ink.InkLabel
 import de.jackbeback.pocketquest.ui.ink.InkSelect
@@ -295,30 +300,23 @@ internal fun HazardSelect(selected: HazardId?, catalog: Catalog, onSelect: (Haza
     )
 }
 
-private enum class StackRefKind { TickingStatus, StatusOn }
+private val STACK_CHOICES: List<StackRef> = listOf(StackRef.TickingStatus, StackRef.StatusOn(Ref.Caster, StatusId("")))
 
-private fun StackRef.kind(): StackRefKind = when (this) {
-    StackRef.TickingStatus -> StackRefKind.TickingStatus
-    is StackRef.StatusOn -> StackRefKind.StatusOn
-}
+private fun sameKind(a: StackRef, b: StackRef) = a::class == b::class
 
-/** Backs [EffectTemplate.DealDamage.stacksOf] — see that field's own doc comment for what each kind means. */
+/** Backs [EffectTemplate.DealDamage.stacksOf] — see that field's own doc comment for what each kind means. Options explain themselves and flag when they do nothing in this list ([LocalRefContext]). */
 @Composable
 private fun StackRefPicker(value: StackRef, catalog: Catalog, onChange: (StackRef) -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalRefContext.current
+    val strings = LocalHelpStrings.current
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         InkSelect(
-            selected = value.kind(),
-            options = StackRefKind.entries,
-            label = { it.name },
-            onSelect = { kind ->
-                onChange(
-                    when (kind) {
-                        StackRefKind.TickingStatus -> StackRef.TickingStatus
-                        StackRefKind.StatusOn -> (value as? StackRef.StatusOn) ?: StackRef.StatusOn(Ref.Caster, StatusId(""))
-                    },
-                )
-            },
+            selected = STACK_CHOICES.first { sameKind(it, value) },
+            options = STACK_CHOICES,
+            label = { optionCaption(strings, stackOptionHelp(it, context)) },
+            onSelect = { choice -> onChange(if (sameKind(choice, value)) value else choice) },
             modifier = Modifier.padding(end = 8.dp),
+            itemContent = { OptionRow(stackOptionHelp(it, context)) },
         )
         if (value is StackRef.StatusOn) {
             RefPicker(value.entity, { onChange(value.copy(entity = it)) }, modifier = Modifier.padding(end = 8.dp))

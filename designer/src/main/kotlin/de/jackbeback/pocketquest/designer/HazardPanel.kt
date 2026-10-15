@@ -1,6 +1,7 @@
 package de.jackbeback.pocketquest.designer
 
 import de.jackbeback.pocketquest.designer.graph.EffectListEditor
+import de.jackbeback.pocketquest.designer.help.RefContext
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -95,15 +96,15 @@ private fun HazardEditor(hazard: HazardDef, catalog: Catalog, onChange: (HazardD
         // docs/63-hazard-tiles.md: once per move-step that lands on/off this tile — see
         // HazardDef's own doc comment for the exact "everyone, no Controller.Human gate" scope.
         Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ON ENTER (once per tile stepped onto)") }
-        EffectListEditor(hazard.onEnter, catalog, owner = "hazard:${hazard.id.raw}/onEnter", onChange = { onChange(hazard.copy(onEnter = it)) })
+        EffectListEditor(hazard.onEnter, catalog, owner = "hazard:${hazard.id.raw}/onEnter", onChange = { onChange(hazard.copy(onEnter = it)) }, refContext = RefContext.Hazard)
 
         Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ON LEAVE (once per tile stepped off of)") }
-        EffectListEditor(hazard.onLeave, catalog, owner = "hazard:${hazard.id.raw}/onLeave", onChange = { onChange(hazard.copy(onLeave = it)) })
+        EffectListEditor(hazard.onLeave, catalog, owner = "hazard:${hazard.id.raw}/onLeave", onChange = { onChange(hazard.copy(onLeave = it)) }, refContext = RefContext.Hazard)
 
         Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ON TURN START (whoever's standing here when their turn starts)") }
-        EffectListEditor(hazard.onTurnStart, catalog, owner = "hazard:${hazard.id.raw}/onTurnStart", onChange = { onChange(hazard.copy(onTurnStart = it)) })
+        EffectListEditor(hazard.onTurnStart, catalog, owner = "hazard:${hazard.id.raw}/onTurnStart", onChange = { onChange(hazard.copy(onTurnStart = it)) }, refContext = RefContext.Hazard)
 
         Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ON TURN END (whoever's standing here when their turn ends)") }
-        EffectListEditor(hazard.onTurnEnd, catalog, owner = "hazard:${hazard.id.raw}/onTurnEnd", onChange = { onChange(hazard.copy(onTurnEnd = it)) })
+        EffectListEditor(hazard.onTurnEnd, catalog, owner = "hazard:${hazard.id.raw}/onTurnEnd", onChange = { onChange(hazard.copy(onTurnEnd = it)) }, refContext = RefContext.Hazard)
     }
 }

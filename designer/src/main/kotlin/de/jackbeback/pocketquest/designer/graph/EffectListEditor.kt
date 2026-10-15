@@ -1,11 +1,14 @@
 package de.jackbeback.pocketquest.designer.graph
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import de.jackbeback.pocketquest.core.model.Catalog
 import de.jackbeback.pocketquest.core.model.EffectTemplate
 import de.jackbeback.pocketquest.core.model.GateId
 import de.jackbeback.pocketquest.designer.EffectTemplateListEditor
+import de.jackbeback.pocketquest.designer.help.LocalRefContext
+import de.jackbeback.pocketquest.designer.help.RefContext
 
 /**
  * Drop-in replacement for [EffectTemplateListEditor] at every authoring surface that owns a
@@ -21,8 +24,12 @@ fun EffectListEditor(
     onChange: (List<EffectTemplate>) -> Unit,
     modifier: Modifier = Modifier,
     gateIds: List<GateId> = emptyList(),
+    refContext: RefContext = RefContext.Action,
 ) {
-    EffectsEditorWithGraph(effects, catalog, owner, modifier, onChange = onChange, gateIds = gateIds) {
-        EffectTemplateListEditor(effects, catalog, onChange = onChange, gateIds = gateIds)
+    // [refContext] says where this list runs, so the Caster/Each target/stack pickers can explain themselves for it (E-03).
+    CompositionLocalProvider(LocalRefContext provides refContext) {
+        EffectsEditorWithGraph(effects, catalog, owner, modifier, onChange = onChange, gateIds = gateIds) {
+            EffectTemplateListEditor(effects, catalog, onChange = onChange, gateIds = gateIds)
+        }
     }
 }

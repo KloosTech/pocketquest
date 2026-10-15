@@ -2,6 +2,7 @@ package de.jackbeback.pocketquest.designer
 
 import de.jackbeback.pocketquest.ui.ink.InkCheckbox
 import de.jackbeback.pocketquest.designer.graph.EffectListEditor
+import de.jackbeback.pocketquest.designer.help.RefContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -211,7 +212,7 @@ private fun ActionEditor(action: ActionDef, catalog: Catalog, onChange: (ActionD
         }
 
         Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("EFFECTS") }
-        EffectListEditor(action.effects, catalog, owner = "action:${action.id.raw}", onChange = { onChange(action.copy(effects = it)) })
+        EffectListEditor(action.effects, catalog, owner = "action:${action.id.raw}", onChange = { onChange(action.copy(effects = it)) }, refContext = RefContext.Action)
 
         Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("REACTION TRIGGER") }
         Row(verticalAlignment = Alignment.CenterVertically) {

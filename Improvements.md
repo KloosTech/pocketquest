@@ -45,16 +45,15 @@ The rule: **every label, port, colour, tab and button answers "what is this?" an
 leaving the screen.** Tooltips (`KTooltip`, which also works on touch via long press) are the default; hints under fields
 and empty states cover what a tooltip is too small for.
 
-- [ ] **E-01 One glossary, many tooltips** `P1` `M` — a single source of truth (`designer/.../help/Glossary.kt`, id ->
+- [~] **E-01 One glossary, many tooltips** `P1` `M` — _framework done (`designer/.../help/`: `HelpKey` -> `HelpStrings` ->
+  `HelpLabel`/`HelpTip`, English in `EnglishHelp`, locale fallback via `withFallback`); seeded: action costs, Ref/StackRef, 14
+  effect kinds. Still to seed: targeting, statuses/expiry/advantage, pipeline steps, triggers, hazards, map tools._ a single source of truth (`designer/.../help/Glossary.kt`, id ->
   short text + optional example) that tooltips, field hints and the Guide screen all read, so wording is written once.
   Seed it from docs/03 (statuses, advantage), docs/05 (costs: Main/Quick/Reaction/Free, AP, mana, charges), docs/18
   (pipeline steps), docs/36 (triggers), docs/63 (hazards).
 - [ ] **E-02 Tooltip on every form label** `P1` `L` — start with the panels authors use most (Actions, Statuses,
   Archetypes), then the rest. Include units and consequences: _"Within tiles of the other: blank = any distance"_,
   _"Quick is not a cheaper Main"_, _"Expiry: Until concentration lost"_.
-- [ ] **E-03 Explain `Ref` and `StackRef` pickers** `P1` `S` — "EachTarget", "Caster", "Slot", "AdjacentEnemies",
-  "TickingStatus" mean nothing to a newcomer. Each option gets a one-line meaning plus where it is valid (e.g. TickingStatus
-  only inside a status hook; elsewhere it silently multiplies by zero — say so).
 - [ ] **E-04 Graph legend and port tooltips** `P1` `S` — header colours (red damage, purple status, blue movement, green
   heal, ...) need a legend; hovering a port says what it does (_"Fail: effects that run when the target fails the save"_);
   hovering a node shows its full summary and any "Invalid reference" in full.
@@ -134,6 +133,16 @@ Features that let an author *build* and *tune* combinations, not just fill in fo
 
 ## R — Rough edges found while building (factual, verify before fixing)
 
+- [ ] **R-09 `Ref.Slot` can never resolve** `P2` `S` — no code puts an entity into `ActionCtx.slots` (only the int
+  `STATUS_STACKS_SLOT`), so every `Slot` ref picks nobody. Either implement slots (a "remember this target" effect?) or
+  remove the option from the picker. The picker already warns. _Found while writing E-03._
+- [ ] **R-10 `Cost.hpCost` and `Cost.charges` are stored but never applied** `P1` `S` — `canAffordAction`/`Perform`
+  only look at AP, mana, movement and the Quick/Reaction flags; `charges` is only checked to exist by the content
+  validator. Decide: implement (blood magic and consumables are real gameplay loops) or label in the UI (E-05).
+  Glossary already says "not enforced".
+- [ ] **R-11 Reaction wording** `P3` `S` — an action used as a reaction gets its targets from the triggering event, not
+  from targeting, so "Each target" means something slightly different there. The Action-context help does not say so.
+
 - [ ] **R-01 Delete key does not bridge neighbours** `P1` `S` — deleting a middle node on the canvas orphans its tail (the
   inspector's Remove bridges). Intercept delete in the editor. _docs/64 phase 3b._
 - [ ] **R-02 `StepRef.Fixed` takes a runtime entity id** `P1` `S` — meaningless at authoring time. Replace with a pick of
@@ -156,6 +165,11 @@ Features that let an author *build* and *tune* combinations, not just fill in fo
 ## Done log
 
 _(newest first; commit hash and how it was verified)_
+
+- [x] **E-03 Ref and StackRef pickers explain themselves** — each option shows what it means for the list it sits in
+  (action / status hook / hazard / map trigger via `LocalRefContext`) and is flagged red where it does nothing
+  (`Slot` everywhere, `TickingStatus` outside a status hook). Verified: pure tests for the per-context mapping, UI tests
+  that the open picker shows the wording and the warning, a render of the open picker. Hover tooltips not hand-checked.
 
 - [x] **Graph view/edit split** — embedded graphs are pictures (the wheel scrolls the page), editing is a full-window
   editor. `c156eb6`. Verified: wheel-scroll test with a control, Edit/Done tests, preview renders of both modes.

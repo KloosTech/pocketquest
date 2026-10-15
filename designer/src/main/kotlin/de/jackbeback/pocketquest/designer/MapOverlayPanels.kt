@@ -3,6 +3,7 @@
 package de.jackbeback.pocketquest.designer
 
 import de.jackbeback.pocketquest.designer.graph.EffectListEditor
+import de.jackbeback.pocketquest.designer.help.RefContext
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -55,6 +56,7 @@ internal fun TriggerEditorPanel(
             onChange = { effects -> onChange(trigger.copy(effects = effects)) },
             modifier = Modifier.padding(top = 8.dp),
             gateIds = gateIds,
+            refContext = RefContext.MapTrigger,
         )
     }
 }

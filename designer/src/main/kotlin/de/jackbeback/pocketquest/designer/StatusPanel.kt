@@ -1,6 +1,7 @@
 package de.jackbeback.pocketquest.designer
 
 import de.jackbeback.pocketquest.designer.graph.EffectListEditor
+import de.jackbeback.pocketquest.designer.help.RefContext
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -105,21 +106,21 @@ private fun StatusEditor(status: StatusDef, catalog: Catalog, onChange: (StatusD
         ModifierListEditor(status.modifiers, onChange = { onChange(status.copy(modifiers = it)) })
 
         Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ON TURN START") }
-        EffectListEditor(status.onTurnStart, catalog, owner = "status:${status.id.raw}/onTurnStart", onChange = { onChange(status.copy(onTurnStart = it)) })
+        EffectListEditor(status.onTurnStart, catalog, owner = "status:${status.id.raw}/onTurnStart", onChange = { onChange(status.copy(onTurnStart = it)) }, refContext = RefContext.StatusHook)
 
         // docs/Knight-rework: fires once per tile the bearer moves — Bleed-style "reopens on movement".
         Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ON MOVED (once per tile stepped)") }
-        EffectListEditor(status.onMoved, catalog, owner = "status:${status.id.raw}/onMoved", onChange = { onChange(status.copy(onMoved = it)) })
+        EffectListEditor(status.onMoved, catalog, owner = "status:${status.id.raw}/onMoved", onChange = { onChange(status.copy(onMoved = it)) }, refContext = RefContext.StatusHook)
 
         // docs/Knight-rework: fires once when the bearer dies — Ref.Caster is the dying entity itself.
         Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ON DEATH") }
-        EffectListEditor(status.onDeath, catalog, owner = "status:${status.id.raw}/onDeath", onChange = { onChange(status.copy(onDeath = it)) })
+        EffectListEditor(status.onDeath, catalog, owner = "status:${status.id.raw}/onDeath", onChange = { onChange(status.copy(onDeath = it)) }, refContext = RefContext.StatusHook)
 
         // docs/Knight-rework: fires once per landed attack roll (a miss/fumble never fires this) —
         // "low-damage multi-hit weapon pops a stacking bleed" content, pairs with a RollAttack
         // effect's own "hits" field on the attacking action.
         Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ON HIT BY ATTACK (once per landed attack roll)") }
-        EffectListEditor(status.onHitByAttack, catalog, owner = "status:${status.id.raw}/onHitByAttack", onChange = { onChange(status.copy(onHitByAttack = it)) })
+        EffectListEditor(status.onHitByAttack, catalog, owner = "status:${status.id.raw}/onHitByAttack", onChange = { onChange(status.copy(onHitByAttack = it)) }, refContext = RefContext.StatusHook)
     }
 }
 
