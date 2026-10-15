@@ -117,5 +117,27 @@ object EnglishHelp : HelpStrings {
         FxOpenGate to HelpEntry("Open gate", "Opens a gate on the map. One-way: there is no effect that closes it again."),
         FxSetTerrain to HelpEntry("Set terrain", "Changes a map cell to a different tile type at a fixed position."),
         FxSetHazard to HelpEntry("Set hazard", "Puts a hazard on the tile the action was aimed at, for a duration. Leave the hazard empty to clear whatever is there."),
+
+        GroupStart to HelpEntry("Start", "Where the list begins. The first effect connects here."),
+        GroupDamage to HelpEntry("Damage", "Hurts or removes a unit: Deal damage, Roll attack, Destroy entity."),
+        GroupHeal to HelpEntry("Heal and cleanse", "Restores health or takes a status off: Heal, Remove status."),
+        GroupStatus to HelpEntry("Status", "Puts a status on a unit."),
+        GroupMovement to HelpEntry("Movement", "Moves a unit: Push, Teleport."),
+        GroupBranch to HelpEntry("Branch", "Rolls a save and continues down the Success or the Fail path."),
+        GroupWorld to HelpEntry("World", "Changes the map: terrain, hazards, gates."),
+        GroupSummon to HelpEntry("Summon", "Creates a unit."),
+        GroupMessage to HelpEntry("Message", "Shows text to the player and changes nothing else."),
+        PortCast to HelpEntry("Cast", "The start of the list. Connect the first effect here."),
+        PortThen to HelpEntry("Then", "The next effect runs after this one has finished, on the same targets."),
+        PortSuccess to HelpEntry("Success", "Effects that run for each target that passes the save."),
+        PortFail to HelpEntry("Fail", "Effects that run for each target that fails the save."),
+        PortWallHit to HelpEntry(
+            "Wall hit",
+            "Effects that run if the push is stopped early by a wall or another unit. \"Each target\" there is the unit that was pushed.",
+        ),
+        LegendWires to HelpEntry(
+            "Wires",
+            "A wire means \"then\": the effect on the right runs after the one on the left. It never carries data. One wire out of each port, and none merge.",
+        ),
     )
 }

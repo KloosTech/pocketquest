@@ -21,4 +21,8 @@ enum class HelpKey {
     // --- Effect kinds (EffectTemplate) ---
     FxDealDamage, FxApplyStatus, FxRemoveStatus, FxRollAttack, FxRollSave, FxPush, FxTeleport, FxSpawnEntity,
     FxDestroyEntity, FxHeal, FxShowMessage, FxOpenGate, FxSetTerrain, FxSetHazard,
+
+    // --- Effect graph: header colour groups, ports and the legend ---
+    GroupStart, GroupDamage, GroupHeal, GroupStatus, GroupMovement, GroupBranch, GroupWorld, GroupSummon, GroupMessage,
+    PortCast, PortThen, PortSuccess, PortFail, PortWallHit, LegendWires,
 }

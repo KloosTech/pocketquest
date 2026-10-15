@@ -13,6 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -72,6 +74,7 @@ fun EffectGraphEditor(
                 KNodeType(kind = t::class.simpleName.orEmpty(), title = t.title(), ports = portsOf(t), category = t.category(), data = { FxNode("", t) })
             }
         }
+        var legend by remember(owner) { mutableStateOf(false) }
         val flagged = problems.flatMap { it.nodeIds() }.toSet()
 
         Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -81,7 +84,9 @@ fun EffectGraphEditor(
                 InkButton("Redo", onClick = { state.redo() })
                 InkButton("Auto layout", onClick = { state.autoLayout(fit = true) })
                 InkButton("Fit", onClick = { state.fitView() })
+                GraphLegendButton(legend) { legend = !legend }
             }
+            if (legend) GraphLegend()
             KNodeGraph(
                 state,
                 modifier = if (fillSpace) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth().height(420.dp),

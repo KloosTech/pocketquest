@@ -27,7 +27,9 @@ import de.jackbeback.pocketquest.ui.ink.ACCENT
 import de.jackbeback.pocketquest.ui.ink.DANGER
 import de.jackbeback.pocketquest.ui.ink.INK
 import de.jackbeback.pocketquest.ui.ink.INK_FAINT
+import de.jackbeback.pocketquest.designer.help.LocalHelpStrings
 import de.jackbeback.pocketquest.ui.ink.InkButton
+import de.jackbeback.pocketquest.ui.ink.InkTooltip
 import de.jackbeback.pocketquest.ui.ink.OK
 import de.jackbeback.pocketquest.ui.ink.PAPER
 import tech.kloos.kompound.graph.KNode
@@ -100,17 +102,19 @@ internal fun estimatedSize(n: FxNode): Size {
 
 internal fun EffectTemplate.title(): String = this::class.simpleName.orEmpty().replace(Regex("([a-z])([A-Z])"), "$1 $2")
 
-/** Header colour by what the effect does, from the ink palette. */
-internal fun EffectTemplate.accent(): Color = when (this) {
-    is EffectTemplate.DealDamage, is EffectTemplate.RollAttack, is EffectTemplate.DestroyEntity -> DANGER
-    is EffectTemplate.Heal, is EffectTemplate.RemoveStatus -> OK
-    is EffectTemplate.ApplyStatus -> Color(0xFF6A1B9A)
-    is EffectTemplate.Push, is EffectTemplate.Teleport -> Color(0xFF1565C0)
-    is EffectTemplate.RollSave -> INK
-    is EffectTemplate.SetTerrain, is EffectTemplate.SetHazard, is EffectTemplate.OpenGate -> Color(0xFF8D6E63)
-    is EffectTemplate.SpawnEntity -> ACCENT
-    is EffectTemplate.ShowMessage -> INK_FAINT
+/** Header colour of a [FxGroup], from the ink palette. The legend draws these same swatches. */
+internal fun FxGroup.color(): Color = when (this) {
+    FxGroup.Damage -> DANGER
+    FxGroup.Heal -> OK
+    FxGroup.Status -> Color(0xFF6A1B9A)
+    FxGroup.Movement -> Color(0xFF1565C0)
+    FxGroup.Branch, FxGroup.Start -> INK
+    FxGroup.World -> Color(0xFF8D6E63)
+    FxGroup.Summon -> ACCENT
+    FxGroup.Message -> INK_FAINT
 }
+
+internal fun EffectTemplate.accent(): Color = group().color()
 
 /**
  * `describeEffects` throws on a dangling reference (e.g. an `ApplyStatus` whose status was deleted or is
@@ -144,7 +148,12 @@ internal fun EffectGraphNode(node: GraphNode, catalog: Catalog, owner: String) {
     } else {
         KNode(node, title = template.title(), width = 230.dp, headerStyle = Style { background(template.accent()); contentColor(PAPER) }) {
             Input(PORT_IN)
-            Content { KText(describe(template, catalog), maxLines = 3) }
+            Content {
+                val summary = describe(template, catalog)
+                val strings = LocalHelpStrings.current
+                // The tooltip carries what the body clips: the whole summary and what each port means (Kompound's port rows have no tooltip slot).
+                InkTooltip(nodeTooltipText(strings, template, summary)) { KText(summary, maxLines = 3) }
+            }
             outputPorts(template).forEach { Output(it) }
         }
     }
@@ -172,10 +181,13 @@ fun EffectsEditorWithGraph(
         }
         if (showGraph) {
             var editing by remember(owner) { mutableStateOf(false) }
+            var legend by remember(owner) { mutableStateOf(false) }
             if (onChange != null) {
                 EffectGraphView(effects, catalog, owner, Modifier.padding(top = 4.dp), onOpen = { editing = true })
+                if (legend) GraphLegend()
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     InkButton("Edit graph…", emphasized = true, onClick = { editing = true })
+                    GraphLegendButton(legend) { legend = !legend }
                     KText("Opens a full-window editor. Drag the canvas to pan, scroll to zoom.")
                 }
                 if (editing) {
@@ -185,7 +197,11 @@ fun EffectsEditorWithGraph(
                 }
             } else {
                 EffectGraphView(effects, catalog, owner, Modifier.padding(top = 4.dp))
-                KText("Read-only — edit in Form.")
+                if (legend) GraphLegend()
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    GraphLegendButton(legend) { legend = !legend }
+                    KText("Read-only — edit in Form.")
+                }
             }
         } else form()
     }

@@ -54,9 +54,6 @@ and empty states cover what a tooltip is too small for.
 - [ ] **E-02 Tooltip on every form label** `P1` `L` — start with the panels authors use most (Actions, Statuses,
   Archetypes), then the rest. Include units and consequences: _"Within tiles of the other: blank = any distance"_,
   _"Quick is not a cheaper Main"_, _"Expiry: Until concentration lost"_.
-- [ ] **E-04 Graph legend and port tooltips** `P1` `S` — header colours (red damage, purple status, blue movement, green
-  heal, ...) need a legend; hovering a port says what it does (_"Fail: effects that run when the target fails the save"_);
-  hovering a node shows its full summary and any "Invalid reference" in full.
 - [ ] **E-05 Say what is NOT enforced** `P1` `S` — fields that exist but do nothing must be labelled in the UI, not only
   in a doc comment (`StepCondition.maxPerRound` today shows a hint; audit for others).
 - [ ] **E-06 Validation messages that explain and point** `P1` `M` — the green/red strip says _"Valid"_ or lists raw
@@ -133,6 +130,11 @@ Features that let an author *build* and *tune* combinations, not just fill in fo
 
 ## R — Rough edges found while building (factual, verify before fixing)
 
+- [ ] **R-12 Kompound: tooltip on a port** `P3` `S` — `KNodeScope.Output/Input` take only a label, so port help is shown
+  on the whole node. A `tooltip` parameter upstream would let the label itself explain. _User's repo; not done._
+- [ ] **R-13 RollSave summary text vs authored DC** `P2` `S` — a node with DC 12 reads "Causes [Dex] Save vs DC 10 + caster's
+  Dex modifier" in the graph. Check `describeEffects`: either the text computes a DC differently from the field or it is wrong.
+
 - [ ] **R-09 `Ref.Slot` can never resolve** `P2` `S` — no code puts an entity into `ActionCtx.slots` (only the int
   `STATUS_STACKS_SLOT`), so every `Slot` ref picks nobody. Either implement slots (a "remember this target" effect?) or
   remove the option from the picker. The picker already warns. _Found while writing E-03._
@@ -165,6 +167,12 @@ Features that let an author *build* and *tune* combinations, not just fill in fo
 ## Done log
 
 _(newest first; commit hash and how it was verified)_
+
+- [x] **E-04 Graph legend, node and port help** — a Legend button (panel and full-window editor) lists the header colours,
+  the port meanings and what a wire means; hovering an effect node shows what the effect is, its whole summary (so an
+  "Invalid reference" is readable) and what each output port does. Colours come from the same `FxGroup` the legend lists.
+  Verified: pure tests (every port/kind/group has help, tooltip text), UI tests (legend shows/hides in the panel), a render.
+  Hover not hand-checked. _Port labels themselves have no tooltip: Kompound's `Output` row has no slot for one (see R-12)._
 
 - [x] **E-03 Ref and StackRef pickers explain themselves** — each option shows what it means for the list it sits in
   (action / status hook / hazard / map trigger via `LocalRefContext`) and is flagged red where it does nothing
