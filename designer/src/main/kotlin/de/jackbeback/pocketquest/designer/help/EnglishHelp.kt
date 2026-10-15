@@ -84,6 +84,38 @@ object EnglishHelp : HelpStrings {
             "Preview",
             "Runs the real battle engine on a throwaway scenario with average dice (no randomness), so the numbers are exactly what the resolver would produce.",
         ),
+        ItName to HelpEntry("Name", "What players see in the inventory, shops and loot."),
+        ItIcon to HelpEntry("Icon", "The item's only picture, shown in the loot reveal and the editor. None falls back to a text-only chip."),
+        ItDescription to HelpEntry("Description", "Flavour text for the in-game Guide. What the item does is written out automatically from its modifiers."),
+        ItBasePrice to HelpEntry(
+            "Base price",
+            "Gold value of the item. Selling gives half of this, rounded down, even for an item that was looted and never bought. A shop sets its own buy price per listing.",
+            example = "45 sells for 22.",
+        ),
+        ItGrantsFeature to HelpEntry(
+            "Grants feature",
+            "Equipping the item also gives its wearer a feature: the feature's modifiers, actions and damage steps. Use it to give a weapon its own attack.",
+        ),
+        ItTwoHanded to HelpEntry("Two-handed", "Occupies both the MainHand and OffHand slots, so it cannot be worn with an off-hand item."),
+        ItValidSlots to HelpEntry(
+            "Valid slots",
+            "The equipment slots this item may go in. Nothing ticked means no restriction at all, so a sword could be put on a ring finger.",
+        ),
+        ItModifiers to HelpEntry("Modifiers", "Stat changes, resistances and roll bonuses while the item is equipped."),
+        ItUseEffects to HelpEntry(
+            "Use effects",
+            "What happens when the player uses the item from the inventory; one copy is then used up. Empty means the item cannot be used. An item can be both equippable and usable.",
+        ),
+        HzName to HelpEntry("Name", "What players see where the hazard is described."),
+        HzDescription to HelpEntry("Description", "Flavour text."),
+        HzTint to HelpEntry("Tint", "The colour the hazard's tiles are painted on the board. Visual only: it changes nothing about how the hazard works. Default is red-orange."),
+        HzOnEnter to HelpEntry(
+            "On enter",
+            "Effects that run each time a unit steps onto a tile with this hazard. Once per tile stepped, so a 3-tile walk through it runs them 3 times. Applies to everyone, heroes and enemies alike.",
+        ),
+        HzOnLeave to HelpEntry("On leave", "Effects that run each time a unit steps off a tile with this hazard, once per tile stepped. Everyone, heroes and enemies alike."),
+        HzOnTurnStart to HelpEntry("On turn start", "Effects that run for whoever is standing on the tile when their turn starts."),
+        HzOnTurnEnd to HelpEntry("On turn end", "Effects that run for whoever is standing on the tile when their turn ends."),
         ArName to HelpEntry("Name", "What players see for this character or monster."),
         ArPlayerCharacter to HelpEntry(
             "Player character",

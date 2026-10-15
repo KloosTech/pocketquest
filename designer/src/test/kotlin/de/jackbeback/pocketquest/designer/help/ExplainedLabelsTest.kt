@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
  * must be a `HelpLabel`, not a bare `InkLabel`. Add a panel to [explained] when it is done; never remove one.
  */
 class ExplainedLabelsTest {
-    private val explained = listOf("ActionPanel.kt", "StatusPanel.kt", "ArchetypePanel.kt")
+    private val explained = listOf("ActionPanel.kt", "StatusPanel.kt", "ArchetypePanel.kt", "ItemPanel.kt", "HazardPanel.kt")
     private val dir = File("src/main/kotlin/de/jackbeback/pocketquest/designer")
     private val bareCaption = Regex("""InkLabel\("[A-Z][A-Z ]+[A-Z]"""")
 

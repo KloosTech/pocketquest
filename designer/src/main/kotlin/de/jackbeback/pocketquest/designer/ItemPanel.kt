@@ -1,5 +1,9 @@
 package de.jackbeback.pocketquest.designer
 
+import de.jackbeback.pocketquest.designer.help.HelpKey
+import de.jackbeback.pocketquest.designer.help.HelpLabel
+import de.jackbeback.pocketquest.designer.help.HelpTip
+import de.jackbeback.pocketquest.ui.ink.InkCheckbox
 import de.jackbeback.pocketquest.ui.ink.InkToggleChip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -83,18 +87,18 @@ fun ItemPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modifier: Mo
 private fun ItemEditor(item: ItemDef, catalog: Catalog, onChange: (ItemDef) -> Unit, onRemove: () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            InkLabel("NAME")
+            HelpLabel("NAME", HelpKey.ItName)
             InkButton("Remove Item", modifier = Modifier.padding(start = 16.dp), onClick = onRemove)
         }
         InkTextField(item.name, onValueChange = { onChange(item.copy(name = it)) }, modifier = Modifier.fillMaxWidth())
 
         // docs/38-loot-reveal-screen.md: the only visual an item ever gets — shown in this row and
         // in the loot-reveal reel. No icon falls back to a text-only chip in both places.
-        Box(modifier = Modifier.padding(top = 12.dp)) { InkLabel("ICON") }
+        Box(modifier = Modifier.padding(top = 12.dp)) { HelpLabel("ICON", HelpKey.ItIcon) }
         ItemIconPicker(item.icon, onSelect = { onChange(item.copy(icon = it)) })
 
         // docs/58-guide-system.md: hand-authored flavor/lore text, shown on the Guide's item entry.
-        Box(modifier = Modifier.padding(top = 12.dp)) { InkLabel("DESCRIPTION") }
+        Box(modifier = Modifier.padding(top = 12.dp)) { HelpLabel("DESCRIPTION", HelpKey.ItDescription) }
         InkTextField(
             item.description,
             onValueChange = { onChange(item.copy(description = it)) },
@@ -102,12 +106,12 @@ private fun ItemEditor(item: ItemDef, catalog: Catalog, onChange: (ItemDef) -> U
             singleLine = false,
         )
 
-        Box(modifier = Modifier.padding(top = 12.dp)) { InkLabel("BASE PRICE (docs/13: sell value is 50% of this)") }
+        Box(modifier = Modifier.padding(top = 12.dp)) { HelpLabel("BASE PRICE", HelpKey.ItBasePrice) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             InkStepper(item.basePrice, min = 0, onValueChange = { onChange(item.copy(basePrice = it)) })
         }
 
-        Box(modifier = Modifier.padding(top = 12.dp)) { InkLabel("GRANTS FEATURE (docs/11: equipping this item also grants...)") }
+        Box(modifier = Modifier.padding(top = 12.dp)) { HelpLabel("GRANTS FEATURE", HelpKey.ItGrantsFeature) }
         val featureOptions = listOf<FeatureId?>(null) + catalog.features.keys
         InkSelect(
             selected = item.grantsFeature,
@@ -116,16 +120,11 @@ private fun ItemEditor(item: ItemDef, catalog: Catalog, onChange: (ItemDef) -> U
             onSelect = { onChange(item.copy(grantsFeature = it)) },
         )
 
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
-            KText(if (item.twoHanded) "☑" else "☐", textStyle = TextStyle(color = INK, fontSize = 14.sp), modifier = Modifier.padding(end = 4.dp))
-            KText(
-                "Two-handed (occupies MainHand + OffHand)",
-                textStyle = TextStyle(color = INK, fontSize = 12.sp),
-                modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onChange(item.copy(twoHanded = !item.twoHanded)) },
-            )
+        Box(modifier = Modifier.padding(top = 12.dp)) {
+            HelpTip(HelpKey.ItTwoHanded) { InkCheckbox("Two-handed (occupies MainHand + OffHand)", item.twoHanded, { onChange(item.copy(twoHanded = it)) }) }
         }
 
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("VALID SLOTS (none = unconstrained)") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("VALID SLOTS", HelpKey.ItValidSlots) }
         Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
             Slot.entries.forEach { slot ->
                 SlotToggle(slot, has = slot in item.validSlots) {
@@ -135,13 +134,13 @@ private fun ItemEditor(item: ItemDef, catalog: Catalog, onChange: (ItemDef) -> U
             }
         }
 
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("MODIFIERS") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("MODIFIERS", HelpKey.ItModifiers) }
         ModifierListEditor(item.modifiers, onChange = { onChange(item.copy(modifiers = it)) })
 
         // docs/47-inventory-screen.md: empty means not consumable (pure gear/quest item) —
         // non-empty means "Use" applies these and removes one copy. An item can have both this
         // and VALID SLOTS above (equippable AND consumable).
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("USE EFFECTS (empty = not consumable)") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("USE EFFECTS", HelpKey.ItUseEffects) }
         RunEffectListEditor(item.useEffects, catalog, onChange = { onChange(item.copy(useEffects = it)) })
     }
 }

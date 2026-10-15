@@ -1,5 +1,7 @@
 package de.jackbeback.pocketquest.designer
 
+import de.jackbeback.pocketquest.designer.help.HelpKey
+import de.jackbeback.pocketquest.designer.help.HelpLabel
 import de.jackbeback.pocketquest.designer.graph.EffectListEditor
 import de.jackbeback.pocketquest.designer.help.RefContext
 import androidx.compose.foundation.layout.Box
@@ -73,12 +75,12 @@ private val HAZARD_TINT_SWATCHES: List<Pair<String, Int?>> = listOf(
 private fun HazardEditor(hazard: HazardDef, catalog: Catalog, onChange: (HazardDef) -> Unit, onRemove: () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            InkLabel("NAME")
+            HelpLabel("NAME", HelpKey.HzName)
             InkButton("Remove Hazard", modifier = Modifier.padding(start = 16.dp), onClick = onRemove)
         }
         InkTextField(hazard.name, onValueChange = { onChange(hazard.copy(name = it)) }, modifier = Modifier.fillMaxWidth())
 
-        Box(modifier = Modifier.padding(top = 12.dp)) { InkLabel("DESCRIPTION") }
+        Box(modifier = Modifier.padding(top = 12.dp)) { HelpLabel("DESCRIPTION", HelpKey.HzDescription) }
         InkTextField(
             hazard.description,
             onValueChange = { onChange(hazard.copy(description = it)) },
@@ -86,7 +88,7 @@ private fun HazardEditor(hazard: HazardDef, catalog: Catalog, onChange: (HazardD
             singleLine = false,
         )
 
-        Box(modifier = Modifier.padding(top = 12.dp)) { InkLabel("TINT (rendering only — how this hazard's tiles are tinted on the board)") }
+        Box(modifier = Modifier.padding(top = 12.dp)) { HelpLabel("TINT", HelpKey.HzTint) }
         Row {
             HAZARD_TINT_SWATCHES.forEach { (label, value) ->
                 InkButton(label, modifier = Modifier.padding(end = 4.dp), emphasized = hazard.tintColor == value, onClick = { onChange(hazard.copy(tintColor = value)) })
@@ -95,16 +97,16 @@ private fun HazardEditor(hazard: HazardDef, catalog: Catalog, onChange: (HazardD
 
         // docs/63-hazard-tiles.md: once per move-step that lands on/off this tile — see
         // HazardDef's own doc comment for the exact "everyone, no Controller.Human gate" scope.
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ON ENTER (once per tile stepped onto)") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("ON ENTER", HelpKey.HzOnEnter) }
         EffectListEditor(hazard.onEnter, catalog, owner = "hazard:${hazard.id.raw}/onEnter", onChange = { onChange(hazard.copy(onEnter = it)) }, refContext = RefContext.Hazard)
 
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ON LEAVE (once per tile stepped off of)") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("ON LEAVE", HelpKey.HzOnLeave) }
         EffectListEditor(hazard.onLeave, catalog, owner = "hazard:${hazard.id.raw}/onLeave", onChange = { onChange(hazard.copy(onLeave = it)) }, refContext = RefContext.Hazard)
 
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ON TURN START (whoever's standing here when their turn starts)") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("ON TURN START", HelpKey.HzOnTurnStart) }
         EffectListEditor(hazard.onTurnStart, catalog, owner = "hazard:${hazard.id.raw}/onTurnStart", onChange = { onChange(hazard.copy(onTurnStart = it)) }, refContext = RefContext.Hazard)
 
-        Box(modifier = Modifier.padding(top = 16.dp)) { InkLabel("ON TURN END (whoever's standing here when their turn ends)") }
+        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("ON TURN END", HelpKey.HzOnTurnEnd) }
         EffectListEditor(hazard.onTurnEnd, catalog, owner = "hazard:${hazard.id.raw}/onTurnEnd", onChange = { onChange(hazard.copy(onTurnEnd = it)) }, refContext = RefContext.Hazard)
     }
 }
