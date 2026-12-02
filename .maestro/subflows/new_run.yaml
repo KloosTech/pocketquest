@@ -4,8 +4,7 @@ appId: de.jackbeback.pocketquest
 - launchApp:
     clearState: true
 - assertVisible: "Create a Champion"
-- tapOn:
-    below: "Create a Champion"
+- tapOn: "Champion name"
 - inputText: "Maestro"
 - hideKeyboard
 - tapOn: "Warrior"

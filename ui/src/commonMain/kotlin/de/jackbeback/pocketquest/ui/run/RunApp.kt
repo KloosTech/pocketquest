@@ -231,7 +231,17 @@ fun RunApp(catalog: Catalog, metaRepository: MetaRepository, runRepository: RunR
                     settings = gameplaySettings,
                     onSettingsChanged = { gameplaySettings = it },
                     onBack = { nav.pop() },
-                    onEndCampaign = run?.let { { saveRun(null); nav.pop() } },
+                    onEndCampaign = run?.let { abandoned ->
+                        {
+                            // Abandoning is neither a win nor a wipe: the run's gold and items are dropped, but its
+                            // champions go back to Available. Without this they stayed OnRun forever — no run to
+                            // finish and invisible to the Hub's party picker.
+                            val home = abandoned.party.map { ChampionId(it.memberId.raw) }.toSet()
+                            saveMeta(currentMeta.copy(roster = currentMeta.roster.mapValues { (id, record) -> if (id in home) record.copy(status = ChampionStatus.Available) else record }))
+                            saveRun(null)
+                            nav.pop()
+                        }
+                    },
                 )
                 // docs/47-inventory-screen.md: reachable from both the battle menu (run != null,
                 // reads/writes RunState.inventory + PartyMember.equipment) and the Hub (run ==
@@ -278,7 +288,7 @@ fun RunApp(catalog: Catalog, metaRepository: MetaRepository, runRepository: RunR
                     }
                 }
                 Screen.Hub -> HubScreen(
-                    currentMeta,
+                    currentMeta, catalog,
                     onOpenSettings = { nav.push(Screen.Settings) },
                     onOpenInventory = { nav.push(Screen.Inventory) },
                     onOpenGuide = { nav.push(Screen.Guide()) },
@@ -356,109 +366,6 @@ fun RunScreen(run: RunState, catalog: Catalog, pools: ContentPools, onRunUpdated
         is TriggerContent.Shop -> ShopNodeScreen(run, catalog, content, pools.shops) { onRunUpdated(it.leaveTrigger()) }
         TriggerContent.Rest -> RestNodeScreen(run, catalog) { onRunUpdated(applyRest(run, catalog).markCleared()) }
         TriggerContent.Upgrade -> UpgradeNodeScreen(run, catalog, onRunUpdated = onRunUpdated)
-    }
-}
-
-private const val ABILITY_POINT_BUY_BUDGET = 2
-
-@Composable
-private fun CharacterCreationScreen(catalog: Catalog, onCreate: (String, ArchetypeId, AbilityScores) -> Unit) {
-    // Only archetypes authored as playable show up here — the rest of the catalog (monsters) is
-    // still reachable through EncounterSpec, just never offered as a champion (Archetype.kt's
-    // isPlayerCharacter doc comment).
-    val playable = remember(catalog) { catalog.archetypes.values.filter { it.isPlayerCharacter } }
-    var name by remember { mutableStateOf("") }
-    var archetype by remember { mutableStateOf(playable.firstOrNull()?.id) }
-    var bonuses by remember { mutableStateOf(AbilityScores.ZERO) }
-    Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(24.dp)) {
-        KText("Create a Champion", textStyle = TextStyle(color = INK, fontSize = 20.sp))
-        Spacer(modifier = Modifier.size(16.dp))
-        de.jackbeback.pocketquest.ui.ink.InkTextField(name, { name = it }, modifier = Modifier.fillMaxWidth())
-        Spacer(modifier = Modifier.size(12.dp))
-        if (playable.isEmpty()) {
-            KText("No player-playable archetypes authored yet.", textStyle = TextStyle(color = INK_FAINT, fontSize = 14.sp))
-            return@Column
-        }
-        Row {
-            playable.forEach { def ->
-                InkButton(
-                    def.name,
-                    modifier = Modifier.padding(end = 8.dp),
-                    emphasized = archetype == def.id,
-                    onClick = { archetype = def.id; bonuses = AbilityScores.ZERO },
-                )
-            }
-        }
-        val chosenArchetype = playable.firstOrNull { it.id == archetype }
-        if (chosenArchetype != null) {
-            Spacer(modifier = Modifier.size(16.dp))
-            val spent = bonuses.str + bonuses.dex + bonuses.con + bonuses.int + bonuses.wis + bonuses.cha
-            KText("Ability points: ${ABILITY_POINT_BUY_BUDGET - spent} / $ABILITY_POINT_BUY_BUDGET left", textStyle = TextStyle(color = INK, fontSize = 14.sp))
-            Spacer(modifier = Modifier.size(8.dp))
-            AbilityPointBuyRow("Str", chosenArchetype.abilities.str, bonuses.str, spent) { bonuses = bonuses.copy(str = it) }
-            AbilityPointBuyRow("Dex", chosenArchetype.abilities.dex, bonuses.dex, spent) { bonuses = bonuses.copy(dex = it) }
-            AbilityPointBuyRow("Con", chosenArchetype.abilities.con, bonuses.con, spent) { bonuses = bonuses.copy(con = it) }
-            AbilityPointBuyRow("Int", chosenArchetype.abilities.int, bonuses.int, spent) { bonuses = bonuses.copy(int = it) }
-            AbilityPointBuyRow("Wis", chosenArchetype.abilities.wis, bonuses.wis, spent) { bonuses = bonuses.copy(wis = it) }
-            AbilityPointBuyRow("Cha", chosenArchetype.abilities.cha, bonuses.cha, spent) { bonuses = bonuses.copy(cha = it) }
-        }
-        Spacer(modifier = Modifier.size(16.dp))
-        val chosen = archetype
-        InkButton("Begin", onClick = { if (name.isNotBlank() && chosen != null) onCreate(name, chosen, bonuses) })
-    }
-}
-
-/** One ability's point-buy row: base score from the archetype, +/- stepper spending out of the shared 2-point [totalSpent] budget — a stat can take both points (a +2), decrementing is always allowed regardless of the budget. */
-@Composable
-private fun AbilityPointBuyRow(label: String, base: Int, ownBonus: Int, totalSpent: Int, onBonusChange: (Int) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
-        KText("$label ${base + ownBonus}", textStyle = TextStyle(color = INK, fontSize = 14.sp), modifier = Modifier.width(70.dp))
-        InkStepper(
-            value = ownBonus,
-            min = 0,
-            onValueChange = { next -> if (next < ownBonus || totalSpent < ABILITY_POINT_BUY_BUDGET) onBonusChange(next) },
-        )
-    }
-}
-
-@Composable
-private fun HubScreen(meta: MetaState, onOpenSettings: () -> Unit, onOpenInventory: () -> Unit, onOpenGuide: () -> Unit, onCreateChampion: () -> Unit, onStartRun: (List<ChampionId>) -> Unit) {
-    var selected by remember { mutableStateOf(setOf<ChampionId>()) }
-    val available = meta.roster.values.filter { it.status == ChampionStatus.Available }
-    val max = maxPartySize(meta)
-    Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(24.dp)) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            KText("Choose your party (up to $max)", textStyle = TextStyle(color = INK, fontSize = 20.sp), modifier = Modifier.weight(1f))
-            // docs/47-inventory-screen.md: same "☰" dropdown pattern as the in-run battle menu
-            // (TurnOrderStrip, App.kt) — Settings' single button grew a second destination.
-            var menuOpen by remember { mutableStateOf(false) }
-            Box {
-                InkButton("☰", onClick = { menuOpen = true })
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(text = { KText("Inventory", textStyle = TextStyle(color = INK, fontSize = 14.sp)) }, onClick = { menuOpen = false; onOpenInventory() })
-                    DropdownMenuItem(text = { KText("Guide", textStyle = TextStyle(color = INK, fontSize = 14.sp)) }, onClick = { menuOpen = false; onOpenGuide() })
-                    DropdownMenuItem(text = { KText("Settings", textStyle = TextStyle(color = INK, fontSize = 14.sp)) }, onClick = { menuOpen = false; onOpenSettings() })
-                }
-            }
-        }
-        Spacer(modifier = Modifier.size(16.dp))
-        available.forEach { record ->
-            InkButton(
-                record.name,
-                modifier = Modifier.padding(bottom = 8.dp),
-                emphasized = record.id in selected,
-                onClick = {
-                    selected = when {
-                        record.id in selected -> selected - record.id
-                        selected.size < max -> selected + record.id
-                        else -> selected
-                    }
-                },
-            )
-        }
-        InkButton("Create New Champion", modifier = Modifier.padding(bottom = 8.dp), onClick = onCreateChampion)
-        Spacer(modifier = Modifier.size(8.dp))
-        InkButton("Start Run", onClick = { if (selected.isNotEmpty()) onStartRun(selected.toList()) })
     }
 }
 

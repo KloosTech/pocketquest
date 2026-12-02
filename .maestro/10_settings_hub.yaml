@@ -1,0 +1,25 @@
+# Settings opens from the battle menu; ending the campaign needs a confirmation and lands on a usable screen.
+appId: de.jackbeback.pocketquest
+---
+- runFlow: subflows/new_run.yaml
+- tapOn: "tile .* Encounter Normal"
+- runFlow: subflows/resolve_upgrade.yaml
+- assertVisible: "Debug: Win"
+- tapOn: "☰"
+- tapOn: "Settings"
+- assertVisible: "Settings"
+- takeScreenshot: settings
+- tapOn: "End Campaign"
+- assertVisible: "End this campaign.*"
+- takeScreenshot: settings_confirm
+- tapOn: "Keep playing"
+- assertNotVisible: "End this campaign.*"
+- tapOn: "End Campaign"
+- tapOn: "Yes, end it"
+- takeScreenshot: after_end
+# the abandoned champion is home again and can be picked for a new run
+- assertVisible: "Maestro"
+- tapOn: "Maestro"
+- takeScreenshot: hub_selected
+- tapOn: "Start Run.*"
+- assertVisible: "Act 1"
