@@ -1,0 +1,6 @@
+appId: de.jackbeback.pocketquest
+---
+- runFlow: subflows/new_run.yaml
+- tapOn: "tile .* Encounter Normal"
+- runFlow: subflows/resolve_upgrade.yaml
+- takeScreenshot: enc1
