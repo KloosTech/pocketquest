@@ -125,7 +125,8 @@ fun EncounterNodeScreen(
             if (DebugHooks.enabled) {
                 // finishEncounter only reads the party's entity HP (+ loot/rng) from the final state, so
                 // "win" is just the untouched encounter state and "lose" zeroes every party entity.
-                Row(modifier = Modifier.align(Alignment.TopCenter).padding(top = 84.dp)) {
+                Column(modifier = Modifier.align(Alignment.TopCenter).padding(top = 84.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Row {
                     InkButton("Debug: Win", onClick = { onRunUpdated(finishEncounter(run, handle.resolver.state, catalog)) })
                     Spacer(Modifier.size(8.dp))
                     InkButton("Debug: Lose", onClick = {
@@ -135,6 +136,12 @@ fun EncounterNodeScreen(
                         })
                         onRunUpdated(finishEncounter(run, fallen, catalog))
                     })
+                }
+                // Same as Win, but every loot container counts as opened — the only way to reach the loot-reveal screen without playing the map out.
+                InkButton("Debug: Win + loot", modifier = Modifier.padding(top = 8.dp), onClick = {
+                    val state = handle.resolver.state
+                    onRunUpdated(finishEncounter(run, state.copy(openedLoot = state.openedLoot + state.lootPlacements.map { it.at }), catalog))
+                })
                 }
             }
         }
