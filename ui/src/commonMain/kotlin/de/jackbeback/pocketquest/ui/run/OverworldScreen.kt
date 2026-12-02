@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import tech.kloos.kompound.text.KText
 import androidx.compose.runtime.Composable
@@ -33,6 +35,9 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -41,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import de.jackbeback.pocketquest.core.model.Catalog
 import de.jackbeback.pocketquest.core.model.GridPos
 import de.jackbeback.pocketquest.core.model.OverworldMapDef
+import de.jackbeback.pocketquest.core.model.TriggerContent
 import de.jackbeback.pocketquest.core.rules.content.toBattleMap
 import de.jackbeback.pocketquest.core.rules.targeting.findPath
 import de.jackbeback.pocketquest.core.run.RunState
@@ -58,8 +64,10 @@ import kotlinx.coroutines.launch
 
 private const val OVERWORLD_TILE_PX = 40f
 private const val OVERWORLD_STEP_DELAY_MS = 110L
-private const val OVERWORLD_MIN_ZOOM = 0.5f
-private const val OVERWORLD_MAX_ZOOM = 3f
+// Zoom is a multiplier on the "whole map fits the viewport" scale, so every map size starts fully
+// visible; 1f is fit-to-screen, never smaller (nothing to see outside the map).
+private const val OVERWORLD_MIN_ZOOM = 1f
+private const val OVERWORLD_MAX_ZOOM = 4f
 
 /** One loaded terrain-skin or decoration sprite — [tilesW]/[tilesH] is the authored footprint (assets.json), used for decoration sizing only; terrain-skin sizing instead reads the bitmap's own aspect ratio directly at draw time (see [OverworldScreen]'s own doc comment). */
 private data class OverworldSprite(val bitmap: ImageBitmap, val tilesW: Int, val tilesH: Int)
@@ -114,8 +122,13 @@ fun OverworldScreen(run: RunState, map: OverworldMapDef, cat: Catalog, onMove: (
     }
 
     var camera by remember(map.id) { mutableStateOf(Offset((map.width * OVERWORLD_TILE_PX) / 2f, (map.height * OVERWORLD_TILE_PX) / 2f)) }
-    var zoom by remember(map.id) { mutableStateOf(1f) }
+    var zoomMultiplier by remember(map.id) { mutableStateOf(1f) }
     var viewportSize by remember { mutableStateOf(Size.Zero) }
+    val fitZoom = if (viewportSize.width <= 0f || viewportSize.height <= 0f) 1f else minOf(
+        viewportSize.width / (map.width * OVERWORLD_TILE_PX),
+        viewportSize.height / (map.height * OVERWORLD_TILE_PX),
+    )
+    val zoom = fitZoom * zoomMultiplier
     var lastPressPos by remember { mutableStateOf(Offset.Zero) }
 
     fun tileAt(screen: Offset): GridPos? {
@@ -129,7 +142,7 @@ fun OverworldScreen(run: RunState, map: OverworldMapDef, cat: Catalog, onMove: (
     Column(modifier = Modifier.fillMaxSize().background(PAPER)) {
         Row(modifier = Modifier.padding(start = 12.dp, top = 8.dp, end = 12.dp)) {
             KText("Act ${run.act}", textStyle = TextStyle(color = INK_FAINT, fontSize = 12.sp), modifier = Modifier.weight(1f))
-            InkButton("Recenter", onClick = { camera = Offset((map.width * OVERWORLD_TILE_PX) / 2f, (map.height * OVERWORLD_TILE_PX) / 2f); zoom = 1f })
+            InkButton("Recenter", onClick = { camera = Offset((map.width * OVERWORLD_TILE_PX) / 2f, (map.height * OVERWORLD_TILE_PX) / 2f); zoomMultiplier = 1f })
         }
         Box(modifier = Modifier.weight(1f).padding(12.dp)) {
             Canvas(
@@ -143,7 +156,10 @@ fun OverworldScreen(run: RunState, map: OverworldMapDef, cat: Catalog, onMove: (
                         }
                     }
                     .pointerInput(map.id) {
-                        detectTransformGestures { _, pan, _, _ -> camera -= pan / zoom }
+                        detectTransformGestures { _, pan, pinch, _ ->
+                            zoomMultiplier = (zoomMultiplier * pinch).coerceIn(OVERWORLD_MIN_ZOOM, OVERWORLD_MAX_ZOOM)
+                            camera -= pan / zoom
+                        }
                     }
                     // Scroll-wheel zoom via common pointerInput (not the desktop-only Modifier.onPointerEvent, which only
                     // resolved on Android by accident under CMP 1.10 — see docs/64).
@@ -154,7 +170,7 @@ fun OverworldScreen(run: RunState, map: OverworldMapDef, cat: Catalog, onMove: (
                                 if (event.type != PointerEventType.Scroll) continue
                                 val scrollY = event.changes.firstOrNull()?.scrollDelta?.y ?: continue
                                 val factor = if (scrollY < 0f) 1.1f else 1f / 1.1f
-                                zoom = (zoom * factor).coerceIn(OVERWORLD_MIN_ZOOM, OVERWORLD_MAX_ZOOM)
+                                zoomMultiplier = (zoomMultiplier * factor).coerceIn(OVERWORLD_MIN_ZOOM, OVERWORLD_MAX_ZOOM)
                             }
                         }
                     }
@@ -276,6 +292,42 @@ fun OverworldScreen(run: RunState, map: OverworldMapDef, cat: Catalog, onMove: (
                     drawCircle(color = INK, radius = screenTile * 0.2f, center = partyCenter)
                 }
             }
+            // UI-test hook: the board is one Canvas with no semantics, so Maestro/accessibility
+            // can't address a tile. These transparent, non-interactive nodes sit exactly over each
+            // tile (same worldToScreen math as the draw loop) and carry a stable description such
+            // as "tile 3,4 Rest" / "tile 0,0 party". A tap on a node's centre lands on the Canvas'
+            // own click handler underneath, so tests exercise the real movement path.
+            if (viewportSize != Size.Zero) {
+                val density = LocalDensity.current
+                val tilePx = OVERWORLD_TILE_PX * zoom
+                for (row in 0 until map.height) for (col in 0 until map.width) {
+                    val pos = GridPos(col, row)
+                    val topLeft = worldToScreen(Offset(col * OVERWORLD_TILE_PX, row * OVERWORLD_TILE_PX), camera, zoom, viewportSize)
+                    Box(
+                        Modifier
+                            .offset { IntOffset(topLeft.x.roundToInt(), topLeft.y.roundToInt()) }
+                            .size(with(density) { tilePx.toDp() })
+                            .semantics { contentDescription = tileDescription(run, cat, pos) },
+                    )
+                }
+            }
         }
     }
+}
+
+/** Stable, human-readable tile label for UI tests: `tile <col>,<row>` plus `party`, the marker kind and `done` once resolved. */
+private fun tileDescription(run: RunState, cat: Catalog, pos: GridPos): String {
+    val parts = mutableListOf("tile ${pos.col},${pos.row}")
+    if (pos == run.partyPos) parts += "party"
+    run.markers[pos]?.let { marker ->
+        parts += when (val content = cat.triggerZoneDef(marker.triggerZone).content) {
+            is TriggerContent.Encounter -> "Encounter ${content.tier}"
+            is TriggerContent.Event -> "Event"
+            is TriggerContent.Shop -> "Shop"
+            TriggerContent.Rest -> "Rest"
+            TriggerContent.Upgrade -> "Upgrade"
+        }
+        if (pos in run.clearedMarkers) parts += "done"
+    }
+    return parts.joinToString(" ")
 }

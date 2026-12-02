@@ -1,0 +1,19 @@
+# Regression: Rest "Continue" used to softlock (screen re-opened forever). Rest is also
+# single-use per tile: after Continue the tile is marked done and walking onto it does nothing.
+appId: de.jackbeback.pocketquest
+---
+- runFlow: subflows/new_run.yaml
+- tapOn: "tile .* Rest"
+# the straight-line walk may cross other markers; settle whichever one interrupts, then resume
+- runFlow: subflows/resolve_upgrade.yaml
+- runFlow:
+    when:
+      notVisible: "The party makes camp and recovers."
+    commands:
+      - tapOn: "tile .* Rest"
+- assertVisible: "The party makes camp and recovers."
+- takeScreenshot: rest_screen
+- tapOn: "Continue"
+- assertVisible: "Act 1"
+- assertVisible: "tile .* party Rest done"
+- assertNotVisible: "The party makes camp and recovers."

@@ -1,0 +1,11 @@
+# If an Upgrade tile interrupted the walk, pick an action and confirm.
+appId: de.jackbeback.pocketquest
+---
+- runFlow:
+    when:
+      visible: "Upgrade an Action"
+    commands:
+      - tapOn: "Shield Up"
+      - tapOn: "Upgrade"
+      - tapOn: "+2 Damage"
+      - tapOn: "Choose"

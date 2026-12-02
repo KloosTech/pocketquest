@@ -1,0 +1,13 @@
+# Clean install -> champion "Maestro" (Warrior) -> run started, overworld showing.
+appId: de.jackbeback.pocketquest
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Create a Champion"
+- tapOn:
+    below: "Create a Champion"
+- inputText: "Maestro"
+- hideKeyboard
+- tapOn: "Warrior"
+- tapOn: "Begin"
+- assertVisible: "Act 1"

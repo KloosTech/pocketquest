@@ -1,14 +1,6 @@
 # Fresh install state -> champion created -> run started -> overworld visible.
 appId: de.jackbeback.pocketquest
 ---
-- launchApp:
-    clearState: true
-- assertVisible: "Create a Champion"
-# the name field is the only text input; tap just under the heading
-- tapOn:
-    below: "Create a Champion"
-- inputText: "Maestro"
-- hideKeyboard
-- tapOn: "Warrior"
-- tapOn: "Begin"
-- takeScreenshot: after_begin
+- runFlow: subflows/new_run.yaml
+- assertVisible: "tile 0,0 party"
+- takeScreenshot: overworld_start
