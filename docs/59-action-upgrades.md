@@ -1,5 +1,7 @@
 # 59 — Action upgrades (between-run events)
 
+> **Partly superseded by [65-item-and-action-upgrades.md](65-item-and-action-upgrades.md) (spec):** upgrades will be stored on the item that grants the action, not per character, and items become upgradeable. What follows is the current implementation.
+
 Lets a run-scoped event offer the player 3 random upgrade choices for one of their own actions —
 "upgrade Shield Bash" picks 3 of its available upgrades, the player takes one, Shield Bash is
 stronger from then on. Items are explicitly out of scope (user's own call — this is an event-only

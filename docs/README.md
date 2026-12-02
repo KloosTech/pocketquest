@@ -68,6 +68,7 @@ Game design and product layer:
 | [62-effect-cause-trace.md](62-effect-cause-trace.md) | `EffectCause` (FromAction/FromStatus/FromMapTrigger/Unknown) threaded through `EffectTemplate.instantiate()` and onto DealDamage/Heal/ApplyStatus, so the battle log can say *why* something happened, not just what |
 | [63-hazard-tiles.md](63-hazard-tiles.md) | `HazardDef` (onEnter/onLeave/onTurnStart/onTurnEnd), placed statically (`BattleMapDef.hazardZones`) or dynamically (`Effect.SetHazard` → `GameState.tileHazards`, with expiry) — tile-triggered effects for whoever's standing on them, player and enemy alike |
 | [64-kompound-adoption-and-graph-authoring.md](64-kompound-adoption-and-graph-authoring.md) | Plan: Kompound as the UI library (editor + game, ink-themed, `Ink*` facades), plus node-graph effect authoring that compiles to `EffectTemplate`/`DamageStep` (never the runtime); phases, toolchain bump |
+| [65-item-and-action-upgrades.md](65-item-and-action-upgrades.md) | **Spec (not implemented):** Forge (item enchant/affixes) and Teacher (action enhance/replace) tiles; upgrade state lives on the `ItemInstance`; equipped-items-only selection on the Equipment panel; editor-configurable costs and pools. Supersedes the storage/scope parts of 59 |
 
 Not yet written: 14 (UI shell). Docs 47-57 exist but aren't indexed here yet.
 
