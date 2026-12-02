@@ -13,11 +13,16 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
 object GameSpriteLoader {
     private val cache = mutableMapOf<String, ImageBitmap?>()
 
-    suspend fun load(relativePath: String): ImageBitmap? {
-        cache[relativePath]?.let { return it }
-        if (cache.containsKey(relativePath)) return null // a prior miss, cached as null
-        val bitmap = runCatching { Res.readBytes("files/normalized/$relativePath").decodeToImageBitmap() }.getOrNull()
-        cache[relativePath] = bitmap
+    suspend fun load(relativePath: String): ImageBitmap? = read("files/normalized/$relativePath")
+
+    /** Hand-authored full-screen art that is not part of the normalised tile set (`files/<path>`, e.g. the Rest camp scene) — never run through `tools/normalize_assets.py`. */
+    suspend fun loadScene(relativePath: String): ImageBitmap? = read("files/$relativePath")
+
+    private suspend fun read(resourcePath: String): ImageBitmap? {
+        cache[resourcePath]?.let { return it }
+        if (cache.containsKey(resourcePath)) return null // a prior miss, cached as null
+        val bitmap = runCatching { Res.readBytes(resourcePath).decodeToImageBitmap() }.getOrNull()
+        cache[resourcePath] = bitmap
         return bitmap
     }
 }

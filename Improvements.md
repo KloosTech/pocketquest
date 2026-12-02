@@ -36,6 +36,10 @@ When the two conflict, keep the power and add the explanation.
 _(new, untriaged — newest first)_
 
 - [ ] **U-NEW** — _start here._
+- [ ] The Rest screen's camp figures (`ui/.../run/RestScreen.kt`, art in `composeResources/files/rest/`) are matched to
+  party members by the archetype's `spriteId` (`knight`/`priest`/`rogue`/`wizard`). Only Warrior (`knight`) exists today.
+  Make it an explicit, designer-editable field on `Archetype` once Priest/Rogue/Wizard are authored, and decide what a
+  second member of the same class (or a fifth member) should look like — currently extras take any empty seat.
 - [ ] Encounters silently drop enemies and loot containers when the map has fewer free tiles of that spawn role than the
   count asks for (`StartEncounter.kt`: `removeFirstOrNull() ?: return@repeat`). AGENTS rule 7 says never fail silently.
   Validate in the editor (count vs the map's zone tiles) and ideally in `CatalogValidator`. (`P1` `M`)

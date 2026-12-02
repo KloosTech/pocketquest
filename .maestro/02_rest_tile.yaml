@@ -8,6 +8,7 @@ appId: de.jackbeback.pocketquest
 - runFlow: subflows/resolve_upgrade.yaml
 - assertVisible: "The party makes camp and recovers."
 - takeScreenshot: rest_screen
+- takeScreenshot: rest_screen_camp
 - tapOn: "Continue"
 - assertVisible: "Act 1"
 - assertVisible: "tile .* party Rest done"
