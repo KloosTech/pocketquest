@@ -305,9 +305,13 @@ fun OverworldScreen(
                     val aspect = partySprite.height.toFloat() / partySprite.width.toFloat()
                     val dstW = screenTile * 0.9f
                     val dstH = dstW * aspect
+                    // Feet on the cell's bottom edge (a little inside it), not its centre: the
+                    // sprite grows upward, so anchoring at the centre left it floating half a
+                    // tile above the tile it stands on — and over the row above.
+                    val feetY = partyCenter.y + screenTile * 0.5f - screenTile * 0.08f
                     drawImage(
                         partySprite,
-                        dstOffset = IntOffset((partyCenter.x - dstW / 2f).roundToInt(), (partyCenter.y - dstH).roundToInt()),
+                        dstOffset = IntOffset((partyCenter.x - dstW / 2f).roundToInt(), (feetY - dstH).roundToInt()),
                         dstSize = IntSize(dstW.roundToInt(), dstH.roundToInt()),
                     )
                 } else {
