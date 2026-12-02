@@ -4,12 +4,10 @@ import androidx.room.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import de.jackbeback.pocketquest.core.model.Controller
 import de.jackbeback.pocketquest.core.model.ArchetypeId
-import de.jackbeback.pocketquest.core.model.NodeType
+import de.jackbeback.pocketquest.core.model.GridPos
+import de.jackbeback.pocketquest.core.model.OverworldMapId
 import de.jackbeback.pocketquest.core.model.RngState
-import de.jackbeback.pocketquest.core.model.GraphNode
 import de.jackbeback.pocketquest.core.run.MemberId
-import de.jackbeback.pocketquest.core.model.NodeGraph
-import de.jackbeback.pocketquest.core.model.NodeId
 import de.jackbeback.pocketquest.core.run.PartyMember
 import de.jackbeback.pocketquest.core.run.RunId
 import de.jackbeback.pocketquest.core.run.RunState
@@ -41,8 +39,7 @@ class RunRepositoryTest {
 
     private fun sampleRun() = RunState(
         runId = RunId("run1"), seed = 1L, rng = RngState(seed = 1L), act = 1,
-        graph = NodeGraph(mapOf(NodeId("n1") to GraphNode(NodeId("n1"), act = 1, type = NodeType.Combat)), start = NodeId("n1")),
-        position = NodeId("n1"),
+        overworldMap = OverworldMapId("m1"), partyPos = GridPos(0, 0),
         party = listOf(PartyMember(MemberId("m1"), name = "Lyra", archetype = ArchetypeId("fighter"), hp = 20, mana = 0, controller = Controller.Human)),
     )
 
