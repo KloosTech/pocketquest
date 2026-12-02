@@ -1,6 +1,13 @@
 package de.jackbeback.pocketquest.ui.run
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.layout.ContentScale
+import de.jackbeback.pocketquest.ui.describeModifiers
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -191,7 +198,7 @@ private fun EquipmentScreen(
 /** Bottom sheet over a scrim: every pool item that may go in [slot], plus "Unequip" when the slot is filled. */
 @Composable
 private fun SlotPicker(slot: Slot, equipped: ItemId?, pool: List<ItemId>, catalog: Catalog, onPick: (ItemId?) -> Unit, onDismiss: () -> Unit) {
-    val eligible = pool.distinct().filter { id -> catalog.itemDef(id).validSlots.let { it.isEmpty() || slot in it } }
+    val eligible = pool.distinct().filter { id -> itemFitsSlot(catalog.itemDef(id), slot) }
     Box(modifier = Modifier.fillMaxSize().background(Color(0xAA000000)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)) {
         Column(
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(STONE_RAISED).border(2.dp, GOLD_DIM)
@@ -203,14 +210,45 @@ private fun SlotPicker(slot: Slot, equipped: ItemId?, pool: List<ItemId>, catalo
             if (eligible.isEmpty() && equipped == null) {
                 KText("Nothing in your bag fits here.", textStyle = TextStyle(color = STEEL, fontSize = 14.sp))
             }
-            eligible.forEach { id ->
-                val def = catalog.itemDef(id)
-                GoldButton(def.name + if (def.twoHanded) " (two-handed)" else "", modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) { onPick(id) }
+            Column(modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
+                eligible.forEach { id -> PickerItemRow(catalog.itemDef(id), count = pool.count { it == id }) { onPick(id) } }
             }
             if (equipped != null) {
                 GoldButton("Unequip ${catalog.itemDef(equipped).name}", modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) { onPick(null) }
             }
             GoldButton("Cancel", modifier = Modifier.fillMaxWidth(), onClick = onDismiss)
+        }
+    }
+}
+
+/**
+ * Whether [def] may go in [slot]. An explicit `validSlots` is authoritative; an item with none is
+ * "unconstrained gear" (docs/20), but a pure consumable (potion — has `useEffects`, no slots) is not
+ * equipment at all and must not clutter every slot's list.
+ */
+internal fun itemFitsSlot(def: de.jackbeback.pocketquest.core.model.ItemDef, slot: Slot): Boolean =
+    if (def.validSlots.isNotEmpty()) slot in def.validSlots else def.useEffects.isEmpty()
+
+/** One bag item in the slot sheet: icon, name (with count and a two-handed note), and what it does. */
+@Composable
+private fun PickerItemRow(def: de.jackbeback.pocketquest.core.model.ItemDef, count: Int, onClick: () -> Unit) {
+    val icon by produceState<ImageBitmap?>(null, def.icon) {
+        value = def.icon?.let { GameAssetManifest.load().prop(it) }?.let { GameSpriteLoader.load(it.file) }
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).background(STONE).border(2.dp, GOLD_DIM)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            .padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(44.dp).background(STONE_RAISED).border(1.dp, STEEL), contentAlignment = Alignment.Center) {
+            icon?.let { Image(it, null, filterQuality = FilterQuality.None, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(4.dp)) }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            KText(def.name + (if (count > 1) " ×$count" else "") + (if (def.twoHanded) " (two-handed)" else ""), textStyle = TextStyle(color = PARCHMENT, fontSize = 15.sp))
+            val effect = describeModifiers(def.modifiers)
+            if (effect.isNotBlank()) KText(effect, textStyle = TextStyle(color = STEEL, fontSize = 12.sp))
         }
     }
 }

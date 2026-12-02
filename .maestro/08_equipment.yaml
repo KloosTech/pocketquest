@@ -1,4 +1,5 @@
-# Buy a ring in the shop, then equip it from the in-battle menu's Equipment screen.
+# Buy a ring in the shop, open Equipment from the overworld, check the slot sheet only offers items
+# that fit that slot, then equip the ring.
 appId: de.jackbeback.pocketquest
 ---
 - runFlow: subflows/new_run.yaml
@@ -9,15 +10,18 @@ appId: de.jackbeback.pocketquest
     text: "Buy"
     index: 0
 - tapOn: "Leave Shop"
-- tapOn: "tile .* Encounter Normal"
-- runFlow: subflows/resolve_upgrade.yaml
-- assertVisible: "Debug: Win"
-- tapOn: "☰"
-- tapOn: "Inventory"
+- tapOn: "Equipment"
 - assertVisible: "EQUIPMENT"
 - takeScreenshot: equipment_empty
+# a ring does not fit a helm: the sheet must say so instead of listing it
+- tapOn: "slot Helm empty"
+- assertVisible: "Nothing in your bag fits here."
+- tapOn: "Cancel"
 - tapOn: "slot Ring1 empty"
+- assertNotVisible: "Nothing in your bag fits here."
 - takeScreenshot: equipment_picker
 - tapOn: "Ring of .*"
 - assertVisible: "slot Ring1 Ring of .*"
 - takeScreenshot: equipment_equipped
+- tapOn: "Back"
+- assertVisible: "Act 1"

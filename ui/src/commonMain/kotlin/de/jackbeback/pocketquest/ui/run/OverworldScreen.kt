@@ -100,6 +100,8 @@ fun OverworldScreen(
     /** Where the player last asked to walk — owned by the caller so it outlives this composable: a marker on the route swaps this screen out, and on coming back the walk resumes to here instead of stopping dead at the marker. */
     walkTarget: GridPos? = null,
     onWalkTargetChanged: (GridPos?) -> Unit = {},
+    /** Shows an Equipment button in the header when set — the map is the one place with no battle menu to reach it from. */
+    onOpenEquipment: (() -> Unit)? = null,
 ) {
     val battleMap = remember(map) { map.toBattleMap() }
     val scope = rememberCoroutineScope()
@@ -174,6 +176,7 @@ fun OverworldScreen(
     Column(modifier = Modifier.fillMaxSize().background(PAPER)) {
         Row(modifier = Modifier.padding(start = 12.dp, top = 8.dp, end = 12.dp)) {
             KText("Act ${run.act}", textStyle = TextStyle(color = INK_FAINT, fontSize = 12.sp), modifier = Modifier.weight(1f))
+            if (onOpenEquipment != null) InkButton("Equipment", modifier = Modifier.padding(end = 8.dp), onClick = onOpenEquipment)
             InkButton("Recenter", onClick = { camera = Offset((map.width * OVERWORLD_TILE_PX) / 2f, (map.height * OVERWORLD_TILE_PX) / 2f); zoomMultiplier = 1f })
         }
         Box(modifier = Modifier.weight(1f).padding(12.dp)) {

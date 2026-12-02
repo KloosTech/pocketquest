@@ -342,7 +342,7 @@ fun RunScreen(run: RunState, catalog: Catalog, pools: ContentPools, onRunUpdated
     val triggerable = content != null && (content is TriggerContent.Shop || run.partyPos !in run.clearedMarkers) && run.partyPos != run.leftTriggerAt
     if (!triggerable) {
         val map = catalog.overworldMapDef(run.overworldMap)
-        OverworldScreen(run, map, catalog, onMove = { pos -> onRunUpdated(run.moveTo(pos)) }, walkTarget = walkTarget, onWalkTargetChanged = { walkTarget = it })
+        OverworldScreen(run, map, catalog, onMove = { pos -> onRunUpdated(run.moveTo(pos)) }, walkTarget = walkTarget, onWalkTargetChanged = { walkTarget = it }, onOpenEquipment = onOpenInventory)
         return
     }
 
