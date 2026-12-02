@@ -1,0 +1,6 @@
+# Launches fresh, creates a champion, starts a run and lands on the overworld.
+# clearState needs an emulator (physical OnePlus blocks `pm clear` over adb).
+appId: de.jackbeback.pocketquest
+---
+- launchApp:
+    clearState: true
