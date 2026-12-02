@@ -3,7 +3,13 @@ package de.jackbeback.pocketquest.core.model
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class Slot { MainHand, OffHand, Armor, Helm, Ring1, Ring2, Amulet }
+enum class Slot {
+    MainHand, OffHand, Armor, Helm, Ring1, Ring2, Amulet,
+    // Added with the equipment screen (a paper-doll layout needs a slot per visible body part).
+    // Appended, never reordered: old saves and catalogs only name the slots above, and an empty
+    // slot is simply an absent map entry, so nothing needs migrating.
+    Cloak, Gloves, Legs, Boots,
+}
 
 /**
  * Carries only a reference to its [ItemDef] plus instance state — not a

@@ -1,0 +1,23 @@
+# Buy a ring in the shop, then equip it from the in-battle menu's Equipment screen.
+appId: de.jackbeback.pocketquest
+---
+- runFlow: subflows/new_run.yaml
+- tapOn: "tile .* Shop"
+- runFlow: subflows/resolve_upgrade.yaml
+- assertVisible: "Leave Shop"
+- tapOn:
+    text: "Buy"
+    index: 0
+- tapOn: "Leave Shop"
+- tapOn: "tile .* Encounter Normal"
+- runFlow: subflows/resolve_upgrade.yaml
+- assertVisible: "Debug: Win"
+- tapOn: "☰"
+- tapOn: "Inventory"
+- assertVisible: "EQUIPMENT"
+- takeScreenshot: equipment_empty
+- tapOn: "slot Ring1 empty"
+- takeScreenshot: equipment_picker
+- tapOn: "Ring of .*"
+- assertVisible: "slot Ring1 Ring of .*"
+- takeScreenshot: equipment_equipped

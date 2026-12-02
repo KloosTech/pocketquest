@@ -36,6 +36,11 @@ When the two conflict, keep the power and add the explanation.
 _(new, untriaged — newest first)_
 
 - [ ] **U-NEW** — _start here._
+- [ ] Equipment screen (`ui/.../run/EquipmentPanel.kt`, `InventoryScreen.kt`): slot set is my reading of the reference
+  mock-up (Helm, Armor, Gloves, Legs, Boots | Amulet, Cloak, Ring x2 | MainHand, OffHand) — confirm or change it
+  (`Slot` enum in `core/model/Equipment.kt`). Empty slots show a text label, not the reference's silhouettes; no art
+  exists for those yet. Existing items have `validSlots` of old slots only, so nothing yet fits Cloak/Gloves/Legs/Boots.
+  The Ring of Strength/Dexterity icons are club sprites (item content, not UI).
 - [ ] The Rest screen's camp figures (`ui/.../run/RestScreen.kt`, art in `composeResources/files/rest/`) are matched to
   party members by the archetype's `spriteId` (`knight`/`priest`/`rogue`/`wizard`). Only Warrior (`knight`) exists today.
   Make it an explicit, designer-editable field on `Archetype` once Priest/Rogue/Wizard are authored, and decide what a
