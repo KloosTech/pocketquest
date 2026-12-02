@@ -1,6 +1,7 @@
 package de.jackbeback.pocketquest.androidapp
 
 import android.app.Application
+import android.content.pm.ApplicationInfo
 import androidx.room.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import de.jackbeback.pocketquest.core.content.CatalogLoader
@@ -9,7 +10,9 @@ import de.jackbeback.pocketquest.core.model.Catalog
 import de.jackbeback.pocketquest.data.MetaRepository
 import de.jackbeback.pocketquest.data.PocketQuestDatabase
 import de.jackbeback.pocketquest.data.RunRepository
+import de.jackbeback.pocketquest.ui.DebugHooks
 import de.jackbeback.pocketquest.ui.assets.loadBundledCatalogJson
+import de.jackbeback.pocketquest.ui.withDebugGear
 import de.jackbeback.pocketquest.ui.run.ContentPools
 import de.jackbeback.pocketquest.ui.run.resolvePools
 import kotlinx.coroutines.runBlocking
@@ -33,8 +36,11 @@ class PocketQuestApplication : Application() {
         // One-time synchronous read of a small bundled JSON file at process start — the direct
         // Android equivalent of desktop Main.kt's blocking File.readText().
         val json = runBlocking { loadBundledCatalogJson() }
-        catalog = CatalogLoader.parse(json)
-        CatalogValidator.validate(catalog)
+        // Debug builds only: expose the instant-win buttons and the test gear (one item per slot).
+        DebugHooks.enabled = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        val authored = CatalogLoader.parse(json)
+        CatalogValidator.validate(authored)
+        catalog = if (DebugHooks.enabled) withDebugGear(authored) else authored
         pools = resolvePools(catalog)
 
         val db = Room.databaseBuilder<PocketQuestDatabase>(context = applicationContext, name = "pocketquest.db")

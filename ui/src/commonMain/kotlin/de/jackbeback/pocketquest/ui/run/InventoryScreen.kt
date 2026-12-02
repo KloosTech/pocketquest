@@ -58,6 +58,8 @@ import de.jackbeback.pocketquest.core.run.equipFromInventory
 import de.jackbeback.pocketquest.core.run.toEntity
 import de.jackbeback.pocketquest.core.run.unequipToInventory
 import de.jackbeback.pocketquest.core.run.useItemFromInventory
+import de.jackbeback.pocketquest.ui.DebugContent
+import de.jackbeback.pocketquest.ui.DebugHooks
 import de.jackbeback.pocketquest.ui.assets.GameAssetManifest
 import de.jackbeback.pocketquest.ui.assets.GameSpriteLoader
 import tech.kloos.kompound.text.KText
@@ -85,6 +87,7 @@ fun InventoryScreen(run: RunState?, meta: MetaState, catalog: Catalog, onRunUpda
             },
             // docs/47: Use is mid-run only — RunEffect.HealParty/DamageParty target run.party, which
             // doesn't exist at the Hub, so the stash side passes no itemAction at all.
+            debugGrant = { onRunUpdated(run.copy(inventory = run.inventory.copy(items = run.inventory.items + DebugContent.gearIds))) },
             itemAction = { itemId -> if (catalog.itemDef(itemId).useEffects.isNotEmpty()) "Use" to { onRunUpdated(useItemFromInventory(run, itemId, catalog)) } else null },
             onBack = onBack,
         )
@@ -103,6 +106,7 @@ fun InventoryScreen(run: RunState?, meta: MetaState, catalog: Catalog, onRunUpda
                     is MetaEquipmentTransactionResult.Rejected -> describeRejection(result.reasons)
                 }
             },
+            debugGrant = { onMetaUpdated(meta.copy(stash = meta.stash.copy(items = meta.stash.items + DebugContent.gearIds))) },
             itemAction = { null },
             onBack = onBack,
         )
@@ -135,6 +139,8 @@ private fun EquipmentScreen(
     catalog: Catalog,
     onEquip: (actorId: String, Slot, ItemId?) -> String?,
     itemAction: (ItemId) -> Pair<String, () -> Unit>?,
+    /** Debug builds only: drops one of every test item into the pool (see [DebugContent]). */
+    debugGrant: () -> Unit,
     onBack: () -> Unit,
 ) {
     var selectedId by remember { mutableStateOf(actors.firstOrNull()?.id) }
@@ -171,6 +177,10 @@ private fun EquipmentScreen(
                 }
                 Spacer(Modifier.height(20.dp))
                 KText(poolTitle.uppercase(), textStyle = TextStyle(color = GOLD, fontSize = 14.sp))
+                if (DebugHooks.enabled) {
+                    Spacer(Modifier.height(6.dp))
+                    GoldButton("Debug: Add all gear", onClick = debugGrant)
+                }
                 Spacer(Modifier.height(6.dp))
                 val counts = pool.groupingBy { it }.eachCount()
                 if (counts.isEmpty()) KText(emptyPoolText, textStyle = TextStyle(color = STEEL, fontSize = 13.sp))

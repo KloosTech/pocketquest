@@ -1,13 +1,11 @@
 package de.jackbeback.pocketquest.androidapp
 
 import de.jackbeback.pocketquest.ui.ink.InkKompoundTheme
-import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.WindowCompat
-import de.jackbeback.pocketquest.ui.DebugHooks
 import de.jackbeback.pocketquest.ui.run.RunApp
 
 class MainActivity : ComponentActivity() {
@@ -21,8 +19,6 @@ class MainActivity : ComponentActivity() {
             isAppearanceLightStatusBars = true
             isAppearanceLightNavigationBars = true
         }
-        // Debug-only shortcuts (instant battle win/loss) — never in a release build.
-        DebugHooks.enabled = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         val app = application as PocketQuestApplication
         setContent {
             InkKompoundTheme {

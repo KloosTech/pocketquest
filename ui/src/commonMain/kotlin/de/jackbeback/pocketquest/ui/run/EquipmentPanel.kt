@@ -168,7 +168,7 @@ private fun StatStrip(stats: EquipmentStats, modifier: Modifier) {
 
 @Composable
 private fun Stat(label: String, value: String, labelColor: Color, modifier: Modifier) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier = modifier.semantics { contentDescription = "stat $label $value" }, verticalAlignment = Alignment.CenterVertically) {
         KText(label, textStyle = TextStyle(color = labelColor, fontSize = 11.sp), modifier = Modifier.padding(end = 4.dp))
         KText(value, textStyle = TextStyle(color = PARCHMENT, fontSize = 12.sp))
     }

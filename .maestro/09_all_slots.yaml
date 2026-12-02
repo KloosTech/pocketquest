@@ -1,0 +1,49 @@
+# Every equipment slot accepts its debug item, the stat strip reacts, and the two-handed rule fires.
+appId: de.jackbeback.pocketquest
+---
+- runFlow: subflows/new_run.yaml
+- tapOn: "Equipment"
+- assertVisible: "EQUIPMENT"
+- tapOn: "Debug: Add all gear"
+- assertVisible: "stat AC 10"
+- runFlow:
+    file: subflows/equip_slot.yaml
+    env: { SLOT: "Helm", ITEM: "Debug Helm" }
+- runFlow:
+    file: subflows/equip_slot.yaml
+    env: { SLOT: "Armor", ITEM: "Debug Armor" }
+- runFlow:
+    file: subflows/equip_slot.yaml
+    env: { SLOT: "Gloves", ITEM: "Debug Gloves" }
+- runFlow:
+    file: subflows/equip_slot.yaml
+    env: { SLOT: "Legs", ITEM: "Debug Legs" }
+- runFlow:
+    file: subflows/equip_slot.yaml
+    env: { SLOT: "Boots", ITEM: "Debug Boots" }
+- runFlow:
+    file: subflows/equip_slot.yaml
+    env: { SLOT: "Amulet", ITEM: "Debug Amulet" }
+- runFlow:
+    file: subflows/equip_slot.yaml
+    env: { SLOT: "Cloak", ITEM: "Debug Cloak" }
+- runFlow:
+    file: subflows/equip_slot.yaml
+    env: { SLOT: "Ring1", ITEM: "Debug Ring Alpha" }
+- runFlow:
+    file: subflows/equip_slot.yaml
+    env: { SLOT: "Ring2", ITEM: "Debug Ring Beta" }
+- runFlow:
+    file: subflows/equip_slot.yaml
+    env: { SLOT: "MainHand", ITEM: "Debug Sword" }
+- runFlow:
+    file: subflows/equip_slot.yaml
+    env: { SLOT: "OffHand", ITEM: "Debug Shield" }
+# helm +1, armor +2, shield +1 armor class on a base of 10
+- assertVisible: "stat AC 14"
+- takeScreenshot: all_slots_equipped
+# a two-handed weapon cannot go in while the off hand is occupied
+- tapOn: "slot MainHand .*"
+- tapOn: "Debug Greatsword.*"
+- assertVisible: ".*Off Hand must be empty.*"
+- assertVisible: "slot MainHand Debug Sword"
