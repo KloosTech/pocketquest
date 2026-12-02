@@ -8,6 +8,8 @@ import de.jackbeback.pocketquest.core.model.ActionDef
 import de.jackbeback.pocketquest.core.model.ActionId
 import de.jackbeback.pocketquest.core.model.ActionUpgradeDef
 import de.jackbeback.pocketquest.core.model.ActionUpgradeId
+import de.jackbeback.pocketquest.core.model.ItemUpgradeDef
+import de.jackbeback.pocketquest.core.model.ItemUpgradeId
 import de.jackbeback.pocketquest.core.model.BattleMapDef
 import de.jackbeback.pocketquest.core.model.CampaignDef
 import de.jackbeback.pocketquest.core.model.CampaignId
@@ -131,6 +133,12 @@ val ENTITY_TYPES: Map<String, EntityTypeHandler<*>> = mapOf(
         ActionUpgradeDef.serializer(), { it.id.raw }, { it.name },
         { cat -> cat.actionUpgrades.mapKeys { (k, _) -> k.raw } },
         { cat, m -> cat.copy(actionUpgrades = m.mapKeys { (k, _) -> ActionUpgradeId(k) }) },
+    ),
+    /** docs/65-item-and-action-upgrades.md's Forge affix pool. */
+    "itemUpgrades" to EntityTypeHandler(
+        ItemUpgradeDef.serializer(), { it.id.raw }, { it.name },
+        { cat -> cat.itemUpgrades.mapKeys { (k, _) -> k.raw } },
+        { cat, m -> cat.copy(itemUpgrades = m.mapKeys { (k, _) -> ItemUpgradeId(k) }) },
     ),
     /** docs/60-overworld-exploration.md's per-act walkable run map. `Catalog.actOverworldMaps` (a plain `Map<Int, OverworldMapId>`, not an id-keyed entity map) isn't exposed through this generic CRUD shape — it's edited directly in `:designer`'s `OverworldMapPanel`. */
     "overworldMaps" to EntityTypeHandler(

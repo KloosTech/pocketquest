@@ -349,7 +349,7 @@ fun RunScreen(run: RunState, catalog: Catalog, pools: ContentPools, onRunUpdated
     // per tile); only Shop is deliberately always re-triggerable (`markCleared`'s own doc comment) —
     // so a cleared Shop tile still counts as "triggerable" here, everything else cleared falls
     // through to the map. `leftTriggerAt` is the shop's "I walked out" dismissal.
-    val triggerable = content != null && (content is TriggerContent.Shop || run.partyPos !in run.clearedMarkers) && run.partyPos != run.leftTriggerAt
+    val triggerable = content != null && (content is TriggerContent.Shop || (content is TriggerContent.Forge && content.repeatable) || (content is TriggerContent.Upgrade && content.repeatable) || run.partyPos !in run.clearedMarkers) && run.partyPos != run.leftTriggerAt
     if (!triggerable) {
         val map = catalog.overworldMapDef(run.overworldMap)
         OverworldScreen(run, map, catalog, onMove = { pos -> onRunUpdated(run.moveTo(pos)) }, walkTarget = walkTarget, onWalkTargetChanged = { walkTarget = it }, onOpenEquipment = onOpenInventory)
@@ -365,7 +365,8 @@ fun RunScreen(run: RunState, catalog: Catalog, pools: ContentPools, onRunUpdated
         is TriggerContent.Event -> EventNodeScreen(run, catalog, content, pools.events) { onRunUpdated(it.markCleared()) }
         is TriggerContent.Shop -> ShopNodeScreen(run, catalog, content, pools.shops) { onRunUpdated(it.leaveTrigger()) }
         TriggerContent.Rest -> RestNodeScreen(run, catalog) { onRunUpdated(applyRest(run, catalog).markCleared()) }
-        TriggerContent.Upgrade -> UpgradeNodeScreen(run, catalog, onRunUpdated = onRunUpdated)
+        is TriggerContent.Upgrade -> TeacherNodeScreen(run, catalog, content) { updated, used -> onRunUpdated(if (used && !content.repeatable) updated.markCleared() else updated.leaveTrigger()) }
+        is TriggerContent.Forge -> ForgeNodeScreen(run, catalog, content) { updated, used -> onRunUpdated(if (used && !content.repeatable) updated.markCleared() else updated.leaveTrigger()) }
     }
 }
 

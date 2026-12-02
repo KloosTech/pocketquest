@@ -30,6 +30,8 @@ import kotlin.jvm.JvmInline
 @JvmInline @Serializable value class GuidePageId(val raw: String)
 /** docs/59-action-upgrades.md's hand-authored bonus-pool entries — see [ActionUpgradeDef]. */
 @JvmInline @Serializable value class ActionUpgradeId(val raw: String)
+/** docs/65-item-and-action-upgrades.md: Forge pool entries — see [ItemUpgradeDef]. */
+@JvmInline @Serializable value class ItemUpgradeId(val raw: String)
 /** docs/60-overworld-exploration.md's per-act walkable run map — see [OverworldMapDef]. */
 @JvmInline @Serializable value class OverworldMapId(val raw: String)
 /** docs/61-flexible-encounters-and-trigger-zones.md's reusable, centralized marker-zone content — see [TriggerZoneDef]. */

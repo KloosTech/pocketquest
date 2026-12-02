@@ -100,15 +100,15 @@ class RunResolutionTest {
     @Test
     fun successBanksTheRunsUnequippedItemsIntoTheStash() {
         // docs/47-inventory-screen.md: same "gains bank only on survival" rule gold already follows.
-        val meta = MetaState(roster = mapOf(ChampionId("m1") to record("m1")), stash = Inventory(listOf(ItemId("oldPotion"))))
-        val result = resolveRunOutcome(meta, run("m1", outcome = RunOutcome.Success, inventory = Inventory(listOf(ItemId("newPotion")))))
-        assertEquals(listOf(ItemId("oldPotion"), ItemId("newPotion")), result.stash.items)
+        val meta = MetaState(roster = mapOf(ChampionId("m1") to record("m1")), stash = Inventory.ofIds(listOf(ItemId("oldPotion"))))
+        val result = resolveRunOutcome(meta, run("m1", outcome = RunOutcome.Success, inventory = Inventory.ofIds(listOf(ItemId("newPotion")))))
+        assertEquals(listOf(ItemId("oldPotion"), ItemId("newPotion")), result.stash.items.map { it.def })
     }
 
     @Test
     fun failureForfeitsTheRunsUnequippedItems() {
         val meta = MetaState(roster = mapOf(ChampionId("m1") to record("m1")))
-        val result = resolveRunOutcome(meta, run("m1", outcome = RunOutcome.Failure, inventory = Inventory(listOf(ItemId("lostPotion")))))
+        val result = resolveRunOutcome(meta, run("m1", outcome = RunOutcome.Failure, inventory = Inventory.ofIds(listOf(ItemId("lostPotion")))))
         assertTrue(result.stash.items.isEmpty())
     }
 

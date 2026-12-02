@@ -1,8 +1,13 @@
 package de.jackbeback.pocketquest.core.run
 
+import de.jackbeback.pocketquest.core.model.ActionDef
 import de.jackbeback.pocketquest.core.model.ActionId
 import de.jackbeback.pocketquest.core.model.ActionPatch
 import de.jackbeback.pocketquest.core.model.Catalog
+import de.jackbeback.pocketquest.core.model.Equipment
+import de.jackbeback.pocketquest.core.model.ItemInstance
+import de.jackbeback.pocketquest.core.model.Slot
+import de.jackbeback.pocketquest.core.model.grantedActionIds
 import de.jackbeback.pocketquest.core.model.RngState
 import de.jackbeback.pocketquest.core.rules.action.appliesTo
 import de.jackbeback.pocketquest.core.rules.action.applyTo
@@ -32,18 +37,72 @@ fun RunState.effectiveCatalog(base: Catalog): Catalog {
             val syntheticId = upgradedActionId(member.memberId, baseId)
             val patchedDef = patches.fold(base.actionDef(baseId)) { def, patch -> patch.applyTo(def) }
             syntheticId to patchedDef.copy(id = syntheticId)
-        }
+        } + itemActionDefs(member.memberId, member.equipment, base)
     }.toMap()
     if (synthetic.isEmpty()) return base
     return base.copy(actions = base.actions + synthetic)
 }
 
 /**
+ * docs/65-item-and-action-upgrades.md: what one equipped item does to one action it grants. [target] is
+ * the id the entity should use instead of the base action — either an authored replacement variant
+ * ([def] null, it already exists in the catalog) or a synthetic id ([def] non-null, to be merged into the
+ * effective catalog). Null when the instance leaves that action untouched.
+ */
+internal data class ItemActionResult(val target: ActionId, val def: ActionDef?)
+
+internal fun upgradedItemActionId(member: MemberId, slot: Slot, base: ActionId): ActionId =
+    ActionId("__item__${member.raw}__${slot.name}__${base.raw}")
+
+/**
+ * Enhancements are folded in earned order and only while they still apply (a replacement keeps the
+ * enhancements that fit the new action, the rest are silently inert but remain recorded). The enchant level
+ * adds +1 damage per level to a damaging action — the generic rule that makes an enchanted weapon matter.
+ */
+internal fun itemActionResult(member: MemberId, slot: Slot, instance: ItemInstance, base: ActionId, cat: Catalog): ItemActionResult? {
+    val replacement = instance.actionReplacements[base]
+    val start = cat.actionDef(replacement ?: base)
+    val enchantPatch = ActionPatch.IncreaseDamage(instance.enchantment).takeIf { instance.enchantment > 0 && it.appliesTo(start) }
+    val patches = listOfNotNull(enchantPatch) + instance.actionPatches[base].orEmpty()
+    var def = start
+    var changed = false
+    for (patch in patches) {
+        if (!patch.appliesTo(def)) continue
+        def = patch.applyTo(def)
+        changed = true
+    }
+    if (!changed) return replacement?.let { ItemActionResult(it, null) }
+    val id = upgradedItemActionId(member, slot, base)
+    return ItemActionResult(id, def.copy(id = id))
+}
+
+/** docs/65: the action as [this] item would actually perform it — what a Forge/Teacher preview shows before and after. */
+fun ItemInstance.effectiveAction(base: ActionId, cat: Catalog): ActionDef =
+    itemActionResult(MemberId("preview"), Slot.MainHand, this, base, cat)?.let { it.def ?: cat.actionDef(it.target) } ?: cat.actionDef(base)
+
+/** Base action -> id to use, for every action granted by [equipment]'s items. */
+internal fun itemActionOverrides(member: MemberId, equipment: Equipment, cat: Catalog): Map<ActionId, ActionId> =
+    buildMap {
+        for ((slot, instance) in equipment.slots) {
+            for (base in instance.grantedActionIds(cat)) {
+                itemActionResult(member, slot, instance, base, cat)?.let { put(base, it.target) }
+            }
+        }
+    }
+
+internal fun itemActionDefs(member: MemberId, equipment: Equipment, cat: Catalog): List<Pair<ActionId, ActionDef>> =
+    equipment.slots.flatMap { (slot, instance) ->
+        instance.grantedActionIds(cat).mapNotNull { base ->
+            itemActionResult(member, slot, instance, base, cat)?.def?.let { it.id to it }
+        }
+    }
+
+/**
  * docs/59-action-upgrades.md: both a bare generic [ActionPatch] and an authored `ActionUpgradeDef`
  * resolve to one of these before ever reaching the screen — name/description are pre-resolved so
  * `UpgradeNodeScreen` never needs to know which kind of pool it's showing.
  */
-data class UpgradeOption(val name: String, val description: String, val patches: List<ActionPatch>)
+data class UpgradeOption(val name: String, val description: String, val patches: List<ActionPatch>, val replaceWith: ActionId? = null)
 
 /** docs/59-action-upgrades.md's generic verb pool — every entry gets its own `appliesTo` filter (`ActionPatching.kt`) before ever being offered, so an inapplicable verb (e.g. IncreaseRange on a Melee action) is silently skipped rather than shown as a dead choice. */
 private val GENERIC_UPGRADE_POOL: List<ActionPatch> = listOf(
@@ -70,7 +129,9 @@ fun candidateUpgrades(actionId: ActionId, cat: Catalog): List<UpgradeOption> {
 }
 
 /** docs/59-action-upgrades.md's player-facing name for a generic verb — the authored pool already carries its own `ActionUpgradeDef.name` instead. */
-private fun describeGenericPatch(patch: ActionPatch): String = when (patch) {
+internal fun genericUpgradePool(): List<ActionPatch> = GENERIC_UPGRADE_POOL
+
+internal fun describeGenericPatch(patch: ActionPatch): String = when (patch) {
     is ActionPatch.IncreaseDamage -> "+${patch.flat} Damage"
     is ActionPatch.ReduceCost -> "-${patch.by} AP Cost"
     is ActionPatch.IncreaseRange -> "+${patch.tiles} Tile Range"

@@ -32,14 +32,18 @@ sealed interface EquipmentTransactionResult {
  * only ever touches `RunState`/`PartyMember` — never the live battle `Entity` (docs/47: equip
  * changes apply next fight, not the current one).
  */
-fun equipFromInventory(run: RunState, memberId: MemberId, slot: Slot, item: ItemId, cat: Catalog): EquipmentTransactionResult {
+fun equipFromInventory(run: RunState, memberId: MemberId, slot: Slot, item: ItemId, cat: Catalog): EquipmentTransactionResult =
+    equipFromInventory(run, memberId, slot, run.inventory.firstOf(item) ?: ItemInstance(item), cat)
+
+/** docs/65: the instance carries its upgrades with it, so what leaves the bag is exactly what lands in the slot. */
+fun equipFromInventory(run: RunState, memberId: MemberId, slot: Slot, item: ItemInstance, cat: Catalog): EquipmentTransactionResult {
     val member = run.party.first { it.memberId == memberId }
     val entity = member.toEntity(cat)
-    return when (val result = equip(entity, slot, ItemInstance(item), cat)) {
+    return when (val result = equip(entity, slot, item, cat)) {
         is EquipResult.Rejected -> EquipmentTransactionResult.Rejected(listOf(EquipmentTransactionRejection.SlotRejected(result.reasons)))
         is EquipResult.Equipped -> {
             val updatedParty = run.party.map { if (it.memberId == memberId) it.copy(equipment = result.entity.equipment) else it }
-            val updatedInventory = run.inventory.copy(items = run.inventory.items - item)
+            val updatedInventory = run.inventory.minus(item)
             EquipmentTransactionResult.Applied(run.copy(party = updatedParty, inventory = updatedInventory))
         }
     }
@@ -60,6 +64,6 @@ fun unequipToInventory(run: RunState, memberId: MemberId, slot: Slot, cat: Catal
     val entity = member.toEntity(cat)
     val unequipped = unequip(entity, slot)
     val updatedParty = run.party.map { if (it.memberId == memberId) it.copy(equipment = unequipped.equipment) else it }
-    val updatedInventory = run.inventory.copy(items = run.inventory.items + equipped.def)
+    val updatedInventory = run.inventory.plus(equipped)
     return EquipmentTransactionResult.Applied(run.copy(party = updatedParty, inventory = updatedInventory))
 }

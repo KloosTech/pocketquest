@@ -40,7 +40,7 @@ import de.jackbeback.pocketquest.core.meta.MetaState
 import de.jackbeback.pocketquest.core.model.ArchetypeId
 import de.jackbeback.pocketquest.core.model.Catalog
 import de.jackbeback.pocketquest.core.model.Equipment
-import de.jackbeback.pocketquest.core.model.ItemId
+import de.jackbeback.pocketquest.core.model.ItemInstance
 import de.jackbeback.pocketquest.core.model.Slot
 import de.jackbeback.pocketquest.core.progression.MetaEquipmentTransactionResult
 import de.jackbeback.pocketquest.core.progression.equipFromStash
@@ -85,8 +85,8 @@ fun InventoryScreen(run: RunState?, meta: MetaState, catalog: Catalog, onRunUpda
             },
             // docs/47: Use is mid-run only — RunEffect.HealParty/DamageParty target run.party, which
             // doesn't exist at the Hub, so the stash side passes no itemAction at all.
-            debugGrant = { onRunUpdated(run.copy(inventory = run.inventory.copy(items = run.inventory.items + DebugContent.gearIds))) },
-            itemAction = { itemId -> if (catalog.itemDef(itemId).useEffects.isNotEmpty()) "Use" to { onRunUpdated(useItemFromInventory(run, itemId, catalog)) } else null },
+            debugGrant = { onRunUpdated(run.copy(inventory = DebugContent.gearIds.fold(run.inventory) { inv, id -> inv.plus(id) })) },
+            itemAction = { item -> if (catalog.itemDef(item.def).useEffects.isNotEmpty()) "Use" to { onRunUpdated(useItemFromInventory(run, item.def, catalog)) } else null },
             onBack = onBack,
         )
     } else {
@@ -104,12 +104,16 @@ fun InventoryScreen(run: RunState?, meta: MetaState, catalog: Catalog, onRunUpda
                     is MetaEquipmentTransactionResult.Rejected -> describeRejection(result.reasons)
                 }
             },
-            debugGrant = { onMetaUpdated(meta.copy(stash = meta.stash.copy(items = meta.stash.items + DebugContent.gearIds))) },
+            debugGrant = { onMetaUpdated(meta.copy(stash = DebugContent.gearIds.fold(meta.stash) { inv, id -> inv.plus(id) })) },
             itemAction = { null },
             onBack = onBack,
         )
     }
 }
+
+/** docs/65: the name with its upgrade count, e.g. `Sword +2`. */
+internal fun instanceLabel(instance: ItemInstance, catalog: Catalog): String =
+    catalog.itemDef(instance.def).name + if (instance.upgradeCount > 0) " +${instance.upgradeCount}" else ""
 
 /** One character as the equipment screen sees them — the same shape for a mid-run party member and a Hub champion, so the screen never knows which pool it is editing. */
 private class EquipmentActor(val id: String, val name: String, val archetype: ArchetypeId, val equipment: Equipment, val stats: EquipmentStats)
@@ -117,7 +121,7 @@ private class EquipmentActor(val id: String, val name: String, val archetype: Ar
 private fun PartyMember.toActor(catalog: Catalog) = EquipmentActor(memberId.raw, name, archetype, equipment, toEquipmentStats(catalog))
 
 /** Derived, never stored (AGENTS rule 5): the live numbers a character would take into the next fight. */
-private fun PartyMember.toEquipmentStats(catalog: Catalog): EquipmentStats {
+internal fun PartyMember.toEquipmentStats(catalog: Catalog): EquipmentStats {
     val s = toEntity(catalog).stats(catalog)
     return EquipmentStats(hp = hp.coerceAtMost(s.maxHp), maxHp = s.maxHp, mana = mana, maxMana = s.maxMana, armorClass = s.armorClass, speed = s.speedTiles)
 }
@@ -131,12 +135,12 @@ private fun PartyMember.toEquipmentStats(catalog: Catalog): EquipmentStats {
 @Composable
 private fun EquipmentScreen(
     actors: List<EquipmentActor>,
-    pool: List<ItemId>,
+    pool: List<ItemInstance>,
     poolTitle: String,
     emptyPoolText: String,
     catalog: Catalog,
-    onEquip: (actorId: String, Slot, ItemId?) -> String?,
-    itemAction: (ItemId) -> Pair<String, () -> Unit>?,
+    onEquip: (actorId: String, Slot, ItemInstance?) -> String?,
+    itemAction: (ItemInstance) -> Pair<String, () -> Unit>?,
     /** Debug builds only: drops one of every test item into the pool (see [DebugContent]). */
     debugGrant: () -> Unit,
     onBack: () -> Unit,
@@ -182,10 +186,10 @@ private fun EquipmentScreen(
                 Spacer(Modifier.height(6.dp))
                 val counts = pool.groupingBy { it }.eachCount()
                 if (counts.isEmpty()) KText(emptyPoolText, textStyle = TextStyle(color = STEEL, fontSize = 13.sp))
-                counts.forEach { (itemId, count) ->
-                    val action = itemAction(itemId)
+                counts.forEach { (instance, count) ->
+                    val action = itemAction(instance)
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
-                        KText("${catalog.itemDef(itemId).name}${if (count > 1) " ×$count" else ""}", textStyle = TextStyle(color = PARCHMENT, fontSize = 14.sp), modifier = Modifier.weight(1f))
+                        KText("${instanceLabel(instance, catalog)}${if (count > 1) " ×$count" else ""}", textStyle = TextStyle(color = PARCHMENT, fontSize = 14.sp), modifier = Modifier.weight(1f))
                         if (action != null) GoldButton(action.first, onClick = action.second)
                     }
                 }
@@ -195,7 +199,7 @@ private fun EquipmentScreen(
         val slot = pickingSlot
         if (slot != null && actor != null) {
             SlotPicker(
-                slot = slot, equipped = actor.equipment.slots[slot]?.def, pool = pool, catalog = catalog,
+                slot = slot, equipped = actor.equipment.slots[slot], pool = pool, catalog = catalog,
                 onPick = { picked -> message = onEquip(actor.id, slot, picked); pickingSlot = null },
                 onDismiss = { pickingSlot = null },
             )
@@ -205,8 +209,8 @@ private fun EquipmentScreen(
 
 /** Bottom sheet over a scrim: every pool item that may go in [slot], plus "Unequip" when the slot is filled. */
 @Composable
-private fun SlotPicker(slot: Slot, equipped: ItemId?, pool: List<ItemId>, catalog: Catalog, onPick: (ItemId?) -> Unit, onDismiss: () -> Unit) {
-    val eligible = pool.distinct().filter { id -> itemFitsSlot(catalog.itemDef(id), slot) }
+private fun SlotPicker(slot: Slot, equipped: ItemInstance?, pool: List<ItemInstance>, catalog: Catalog, onPick: (ItemInstance?) -> Unit, onDismiss: () -> Unit) {
+    val eligible = pool.distinct().filter { item -> itemFitsSlot(catalog.itemDef(item.def), slot) }
     Box(modifier = Modifier.fillMaxSize().background(Color(0xAA000000)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)) {
         Column(
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(STONE_RAISED).border(2.dp, GOLD_DIM)
@@ -219,10 +223,10 @@ private fun SlotPicker(slot: Slot, equipped: ItemId?, pool: List<ItemId>, catalo
                 KText("Nothing in your bag fits here.", textStyle = TextStyle(color = STEEL, fontSize = 14.sp))
             }
             Column(modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
-                eligible.forEach { id -> PickerItemRow(catalog.itemDef(id), count = pool.count { it == id }) { onPick(id) } }
+                eligible.forEach { item -> PickerItemRow(item, catalog.itemDef(item.def), count = pool.count { it == item }) { onPick(item) } }
             }
             if (equipped != null) {
-                GoldButton("Unequip ${catalog.itemDef(equipped).name}", modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) { onPick(null) }
+                GoldButton("Unequip ${instanceLabel(equipped, catalog)}", modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) { onPick(null) }
             }
             GoldButton("Cancel", modifier = Modifier.fillMaxWidth(), onClick = onDismiss)
         }
@@ -239,7 +243,7 @@ internal fun itemFitsSlot(def: de.jackbeback.pocketquest.core.model.ItemDef, slo
 
 /** One bag item in the slot sheet: icon, name (with count and a two-handed note), and what it does. */
 @Composable
-private fun PickerItemRow(def: de.jackbeback.pocketquest.core.model.ItemDef, count: Int, onClick: () -> Unit) {
+private fun PickerItemRow(instance: ItemInstance, def: de.jackbeback.pocketquest.core.model.ItemDef, count: Int, onClick: () -> Unit) {
     val icon by produceState<ImageBitmap?>(null, def.icon) {
         value = def.icon?.let { GameAssetManifest.load().prop(it) }?.let { GameSpriteLoader.load(it.file) }
     }
@@ -254,7 +258,7 @@ private fun PickerItemRow(def: de.jackbeback.pocketquest.core.model.ItemDef, cou
         }
         Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
-            KText(def.name + (if (count > 1) " ×$count" else "") + (if (def.twoHanded) " (two-handed)" else ""), textStyle = TextStyle(color = PARCHMENT, fontSize = 15.sp))
+            KText(def.name + (if (instance.upgradeCount > 0) " +${instance.upgradeCount}" else "") + (if (count > 1) " ×$count" else "") + (if (def.twoHanded) " (two-handed)" else ""), textStyle = TextStyle(color = PARCHMENT, fontSize = 15.sp))
             val effect = describeModifiers(def.modifiers)
             if (effect.isNotBlank()) KText(effect, textStyle = TextStyle(color = STEEL, fontSize = 12.sp))
         }
@@ -263,7 +267,7 @@ private fun PickerItemRow(def: de.jackbeback.pocketquest.core.model.ItemDef, cou
 
 /** Dark-theme counterpart of `InkButton` (which is ink on paper and unreadable here). */
 @Composable
-private fun GoldButton(label: String, modifier: Modifier = Modifier, selected: Boolean = false, onClick: () -> Unit) {
+internal fun GoldButton(label: String, modifier: Modifier = Modifier, selected: Boolean = false, onClick: () -> Unit) {
     Box(
         modifier = modifier
             .background(if (selected) GOLD_DIM else STONE)

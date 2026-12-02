@@ -187,6 +187,6 @@ private fun ItemIconPicker(selectedId: String?, onSelect: (String?) -> Unit) {
 }
 
 @Composable
-private fun SlotToggle(slot: Slot, has: Boolean, onToggle: () -> Unit) {
+internal fun SlotToggle(slot: Slot, has: Boolean, onToggle: () -> Unit) {
     InkToggleChip(slot.name, has, onToggle)
 }

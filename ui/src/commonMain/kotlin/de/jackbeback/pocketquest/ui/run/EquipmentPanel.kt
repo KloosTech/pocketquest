@@ -22,6 +22,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -72,6 +73,8 @@ fun EquipmentPanel(
     selectedSlot: Slot?,
     onSlotClick: (Slot) -> Unit,
     modifier: Modifier = Modifier,
+    /** docs/65 selection mode: non-null dims every slot outside the set (Forge/Teacher show what they can work on). */
+    highlight: Set<Slot>? = null,
 ) {
     val left = listOf(Slot.Helm, Slot.Armor, Slot.Gloves, Slot.Legs, Slot.Boots)
     val right = listOf(Slot.Amulet, Slot.Cloak, Slot.Ring1, Slot.Ring2)
@@ -82,15 +85,15 @@ fun EquipmentPanel(
         val columnHeight = slotSize * left.size + gap * (left.size - 1)
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                SlotColumn(left, equipment, catalog, slotSize, gap, selectedSlot, onSlotClick)
+                SlotColumn(left, equipment, catalog, slotSize, gap, selectedSlot, highlight, onSlotClick)
                 CharacterView(characterSprite, Modifier.size(width = slotSize * 2.5f, height = columnHeight))
-                SlotColumn(right, equipment, catalog, slotSize, gap, selectedSlot, onSlotClick)
+                SlotColumn(right, equipment, catalog, slotSize, gap, selectedSlot, highlight, onSlotClick)
             }
             Spacer(Modifier.height(gap))
             Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
-                EquipmentSlotCell(Slot.MainHand, equipment, catalog, slotSize, selectedSlot == Slot.MainHand, onSlotClick)
+                EquipmentSlotCell(Slot.MainHand, equipment, catalog, slotSize, selectedSlot == Slot.MainHand, highlight, onSlotClick)
                 StatStrip(stats, Modifier.size(width = slotSize * 2.5f, height = slotSize))
-                EquipmentSlotCell(Slot.OffHand, equipment, catalog, slotSize, selectedSlot == Slot.OffHand, onSlotClick)
+                EquipmentSlotCell(Slot.OffHand, equipment, catalog, slotSize, selectedSlot == Slot.OffHand, highlight, onSlotClick)
             }
         }
     }
@@ -99,17 +102,18 @@ fun EquipmentPanel(
 @Composable
 private fun SlotColumn(
     slots: List<Slot>, equipment: Equipment, catalog: Catalog, slotSize: androidx.compose.ui.unit.Dp,
-    gap: androidx.compose.ui.unit.Dp, selected: Slot?, onClick: (Slot) -> Unit,
+    gap: androidx.compose.ui.unit.Dp, selected: Slot?, highlight: Set<Slot>?, onClick: (Slot) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(gap)) {
-        slots.forEach { EquipmentSlotCell(it, equipment, catalog, slotSize, selected == it, onClick) }
+        slots.forEach { EquipmentSlotCell(it, equipment, catalog, slotSize, selected == it, highlight, onClick) }
     }
 }
 
 /** One square slot: steel frame, gold corner brackets, the item's icon (or its name when it has none), or the faint slot name when empty. */
 @Composable
-private fun EquipmentSlotCell(slot: Slot, equipment: Equipment, catalog: Catalog, size: androidx.compose.ui.unit.Dp, selected: Boolean, onClick: (Slot) -> Unit) {
+private fun EquipmentSlotCell(slot: Slot, equipment: Equipment, catalog: Catalog, size: androidx.compose.ui.unit.Dp, selected: Boolean, highlight: Set<Slot>?, onClick: (Slot) -> Unit) {
     val item = equipment.slots[slot]
+    val upgrades = item?.upgradeCount ?: 0
     val def = item?.let { catalog.items[it.def] }
     val icon by produceState<ImageBitmap?>(null, def?.icon) {
         val id = def?.icon
@@ -119,16 +123,21 @@ private fun EquipmentSlotCell(slot: Slot, equipment: Equipment, catalog: Catalog
         modifier = Modifier
             .size(size)
             .background(STONE_RAISED)
-            .border(2.dp, if (selected) GOLD else STEEL)
-            .drawBehind { cornerBrackets(if (selected) GOLD else GOLD_DIM) }
+            .border(2.dp, if (selected || highlight?.contains(slot) == true) GOLD else STEEL)
+            .drawBehind { cornerBrackets(if (selected || highlight?.contains(slot) == true) GOLD else GOLD_DIM) }
+            .alpha(if (highlight != null && slot !in highlight) 0.4f else 1f)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onClick(slot) }
-            .semantics { contentDescription = "slot ${slot.name} ${def?.name ?: "empty"}" },
+            .semantics { contentDescription = "slot ${slot.name} ${def?.name ?: "empty"}${if (upgrades > 0) " +$upgrades" else ""}" },
         contentAlignment = Alignment.Center,
     ) {
         when {
             icon != null -> Image(icon!!, null, filterQuality = FilterQuality.None, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(8.dp))
             def != null -> KText(def.name, textStyle = TextStyle(color = PARCHMENT, fontSize = 11.sp, textAlign = TextAlign.Center), maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(6.dp))
             else -> KText(slotLabel(slot), textStyle = TextStyle(color = STEEL.copy(alpha = 0.6f), fontSize = 11.sp, textAlign = TextAlign.Center))
+        }
+        // docs/65: upgrade pips — a small gold badge so investment is visible at a glance.
+        if (upgrades > 0) {
+            KText("+$upgrades", textStyle = TextStyle(color = GOLD, fontSize = 11.sp), modifier = Modifier.align(Alignment.BottomEnd).background(STONE).padding(horizontal = 3.dp))
         }
     }
 }

@@ -14,7 +14,7 @@ import kotlinx.serialization.Serializable
  * (an [EncounterPool] entry / a [TriggerContent.Encounter]), not three parallel `NodeType` cases.
  */
 @Serializable
-enum class NodeType { Encounter, Event, Rest, Shop, Upgrade }
+enum class NodeType { Encounter, Event, Rest, Shop, Upgrade, Forge }
 
 /** docs/61-flexible-encounters-and-trigger-zones.md: replaces the old `NodeType.Combat`/`Elite`/`Boss` split. Exactly one `Boss`-tier marker is allowed per overworld map (`CatalogValidator`). */
 @Serializable

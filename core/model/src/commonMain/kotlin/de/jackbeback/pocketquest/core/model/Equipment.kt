@@ -18,10 +18,21 @@ enum class Slot {
 @Serializable
 data class ItemInstance(
     val def: ItemId,
+    /** docs/65: Forge enchant level; scales the item's `Add` modifiers in `stats()` (derived, never stored as modifiers). */
     val enchantment: Int = 0,
     val charges: Int? = null,
     val attuned: Boolean = false,
-)
+    /** docs/65: Forge affixes picked for this item, in the order they were taken. */
+    val affixes: List<ItemUpgradeId> = emptyList(),
+    /** docs/65: Teacher enhancements, keyed by the base action this item grants (additive, earned order). */
+    val actionPatches: Map<ActionId, List<ActionPatch>> = emptyMap(),
+    /** docs/65: Teacher replacements, base action granted by this item -> authored variant. At most one per base action. */
+    val actionReplacements: Map<ActionId, ActionId> = emptyMap(),
+) {
+    /** One point per enchant level, affix, action enhancement and replacement — drives the sell-price bonus and the upgrade pips. */
+    val upgradeCount: Int
+        get() = enchantment + affixes.size + actionPatches.values.sumOf { it.size } + actionReplacements.size
+}
 
 @Serializable
 data class Equipment(val slots: Map<Slot, ItemInstance> = emptyMap()) {
@@ -36,4 +47,21 @@ data class Equipment(val slots: Map<Slot, ItemInstance> = emptyMap()) {
  * `:core:run`.
  */
 @Serializable
-data class Inventory(val items: List<ItemId> = emptyList())
+data class Inventory(val items: List<ItemInstance> = emptyList()) {
+    /** Adds a plain, un-upgraded copy of [id]. */
+    fun plus(id: ItemId): Inventory = copy(items = items + ItemInstance(id))
+    fun plus(instance: ItemInstance): Inventory = copy(items = items + instance)
+
+    /** Removes exactly one copy equal to [instance]; unchanged when none matches. */
+    fun minus(instance: ItemInstance): Inventory {
+        val index = items.indexOf(instance)
+        return if (index < 0) this else copy(items = items.filterIndexed { i, _ -> i != index })
+    }
+
+    /** First copy of [id], preferring the least-upgraded one so a plain "use/sell" never burns an enchanted copy by accident. */
+    fun firstOf(id: ItemId): ItemInstance? = items.filter { it.def == id }.minByOrNull { it.upgradeCount }
+
+    companion object {
+        fun ofIds(ids: List<ItemId>) = Inventory(ids.map { ItemInstance(it) })
+    }
+}

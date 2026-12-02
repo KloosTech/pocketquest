@@ -131,7 +131,7 @@ private fun campaignProblems(campaign: CampaignDef): List<String> {
             if (next !in ids) problems += "Node '${node.id.raw}' points at unknown next node '${next.raw}'."
         }
         // docs/59-action-upgrades.md: Upgrade needs no pinned content either — same "no pool, no pinning" shape Rest already has.
-        val needsPin = node.type != NodeType.Rest && node.type != NodeType.Upgrade
+        val needsPin = node.type != NodeType.Rest && node.type != NodeType.Upgrade && node.type != NodeType.Forge
         if (needsPin && node.pinned == null) problems += "Node '${node.id.raw}' (${node.type}) has no content picked yet."
         val reachable = node.id == campaign.start || campaign.nodes.any { it.next.contains(node.id) }
         if (!reachable) problems += "Node '${node.id.raw}' is unreachable — nothing points at it and it isn't the start."
@@ -190,7 +190,8 @@ private fun NodeRow(
 private fun PinnedContentPicker(node: GraphNode, catalog: Catalog, onChange: (GraphNode) -> Unit) {
     when (node.type) {
         NodeType.Rest -> InkLabel("(Rest needs no content)")
-        NodeType.Upgrade -> InkLabel("(Upgrade needs no content — docs/59-action-upgrades.md)")
+        NodeType.Upgrade -> InkLabel("(Teacher needs no content — docs/65-item-and-action-upgrades.md)")
+        NodeType.Forge -> InkLabel("(Forge needs no content — docs/65-item-and-action-upgrades.md)")
         NodeType.Event -> {
             val options = catalog.events.values.toList()
             if (options.isEmpty()) {

@@ -141,6 +141,8 @@ data class Catalog(
     val guidePages: Map<GuidePageId, GuidePageDef> = emptyMap(),
     /** docs/59-action-upgrades.md's hand-authored bonus pool — bespoke upgrades for specific actions, alongside the generic verb pool `core/run/ActionUpgrades.kt` draws from. */
     val actionUpgrades: Map<ActionUpgradeId, ActionUpgradeDef> = emptyMap(),
+    /** docs/65-item-and-action-upgrades.md: the Forge's affix pool. */
+    val itemUpgrades: Map<ItemUpgradeId, ItemUpgradeDef> = emptyMap(),
     /** docs/60-overworld-exploration.md's per-act walkable run maps. */
     val overworldMaps: Map<OverworldMapId, OverworldMapDef> = emptyMap(),
     /** docs/60-overworld-exploration.md: which [OverworldMapDef] a run's given act starts on — one entry per act, e.g. `{1: "overworld1", 2: "overworld2", 3: "overworld3"}`. */

@@ -4,6 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import de.jackbeback.pocketquest.designer.help.HelpKey
+import de.jackbeback.pocketquest.designer.help.HelpLabel
+import de.jackbeback.pocketquest.designer.help.HelpTip
+import de.jackbeback.pocketquest.ui.ink.InkCheckbox
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -123,7 +127,8 @@ fun TriggerZonePanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modif
                             NodeType.Event -> TriggerContent.Event()
                             NodeType.Shop -> TriggerContent.Shop()
                             NodeType.Rest -> TriggerContent.Rest
-                            NodeType.Upgrade -> TriggerContent.Upgrade
+                            NodeType.Upgrade -> TriggerContent.Upgrade()
+                            NodeType.Forge -> TriggerContent.Forge()
                         }
                         updateZone(zone.id) { it.copy(content = fresh) }
                     },
@@ -205,6 +210,38 @@ private fun TriggerContentEditor(catalog: Catalog, zone: TriggerZoneDef, onChang
             )
         }
         TriggerContent.Rest -> InkLabel("Rest needs no content.")
-        TriggerContent.Upgrade -> InkLabel("Upgrade needs no content — docs/59-action-upgrades.md.")
+        is TriggerContent.Upgrade -> {
+            HelpLabel("TITLE", HelpKey.TcTitle)
+            InkTextField(content.title, onValueChange = { onChange(zone.copy(content = content.copy(title = it))) }, modifier = Modifier.fillMaxWidth())
+            HelpLabel("FLAVOR", HelpKey.TcFlavor, modifier = Modifier.padding(top = 8.dp))
+            InkTextField(content.flavor, onValueChange = { onChange(zone.copy(content = content.copy(flavor = it))) }, modifier = Modifier.fillMaxWidth())
+            TileNumber("OPTIONS OFFERED", HelpKey.TcOptionCount, content.optionCount, 1) { onChange(zone.copy(content = content.copy(optionCount = it))) }
+            TileNumber("LESSON COST (GOLD)", HelpKey.TcLessonCost, content.lessonCost, 0) { onChange(zone.copy(content = content.copy(lessonCost = it))) }
+            TileNumber("LESSONS PER ACTION", HelpKey.TcMaxLessons, content.maxLessonsPerAction, 1) { onChange(zone.copy(content = content.copy(maxLessonsPerAction = it))) }
+            Box(modifier = Modifier.padding(top = 8.dp)) { HelpTip(HelpKey.TcAllowReplace) { InkCheckbox("Allow replacement lessons", content.allowReplace, { onChange(zone.copy(content = content.copy(allowReplace = it))) }) } }
+            Box(modifier = Modifier.padding(top = 8.dp)) { HelpTip(HelpKey.TcRepeatable) { InkCheckbox("Repeatable", content.repeatable, { onChange(zone.copy(content = content.copy(repeatable = it))) }) } }
+        }
+        is TriggerContent.Forge -> {
+            HelpLabel("TITLE", HelpKey.TcTitle)
+            InkTextField(content.title, onValueChange = { onChange(zone.copy(content = content.copy(title = it))) }, modifier = Modifier.fillMaxWidth())
+            HelpLabel("FLAVOR", HelpKey.TcFlavor, modifier = Modifier.padding(top = 8.dp))
+            InkTextField(content.flavor, onValueChange = { onChange(zone.copy(content = content.copy(flavor = it))) }, modifier = Modifier.fillMaxWidth())
+            TileNumber("OPTIONS OFFERED", HelpKey.TcOptionCount, content.optionCount, 0) { onChange(zone.copy(content = content.copy(optionCount = it))) }
+            TileNumber("MAX ENCHANT LEVEL", HelpKey.FgMaxEnchant, content.maxEnchant, 0) { onChange(zone.copy(content = content.copy(maxEnchant = it))) }
+            TileNumber("MAX AFFIXES", HelpKey.FgMaxAffixes, content.maxAffixes, 0) { onChange(zone.copy(content = content.copy(maxAffixes = it))) }
+            TileNumber("ENCHANT BASE COST", HelpKey.FgEnchantBaseCost, content.enchantBaseCost, 0) { onChange(zone.copy(content = content.copy(enchantBaseCost = it))) }
+            TileNumber("COST PER LEVEL", HelpKey.FgEnchantCostPerLevel, content.enchantCostPerLevel, 0) { onChange(zone.copy(content = content.copy(enchantCostPerLevel = it))) }
+            TileNumber("AFFIX COST", HelpKey.FgAffixCost, content.affixCost, 0) { onChange(zone.copy(content = content.copy(affixCost = it))) }
+            Box(modifier = Modifier.padding(top = 8.dp)) { HelpTip(HelpKey.TcRepeatable) { InkCheckbox("Repeatable", content.repeatable, { onChange(zone.copy(content = content.copy(repeatable = it))) }) } }
+        }
+    }
+}
+
+/** One labelled stepper row for a Forge/Teacher tile setting. */
+@Composable
+private fun TileNumber(label: String, key: HelpKey, value: Int, min: Int, onChange: (Int) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+        HelpLabel(label, key, modifier = Modifier.padding(end = 8.dp))
+        InkStepper(value, min = min, onValueChange = onChange)
     }
 }

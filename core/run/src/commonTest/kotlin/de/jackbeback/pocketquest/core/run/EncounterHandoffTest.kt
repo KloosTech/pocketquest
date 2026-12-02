@@ -104,7 +104,7 @@ class EncounterHandoffTest {
         assertEquals(chest.id, pending.loot)
         assertEquals(ItemId("potion"), pending.item)
         assertEquals(false, pending.revealed)
-        assertEquals(emptyList(), finished.inventory.items)
+        assertEquals(emptyList(), finished.inventory.items.map { it.def })
         assertEquals(5, finished.gold)
         assertNull(finished.encounter)
         assertNull(finished.outcome)

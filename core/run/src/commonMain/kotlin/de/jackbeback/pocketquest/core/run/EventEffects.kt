@@ -24,8 +24,8 @@ import de.jackbeback.pocketquest.core.rules.stat.stats
  */
 fun applyRunEffect(run: RunState, effect: RunEffect, cat: Catalog): RunState = when (effect) {
     is RunEffect.GrantCurrency -> run.copy(gold = run.gold + effect.amount)
-    is RunEffect.GrantItem -> run.copy(inventory = run.inventory.copy(items = run.inventory.items + effect.item))
-    is RunEffect.LoseItem -> run.copy(inventory = run.inventory.copy(items = run.inventory.items - effect.item))
+    is RunEffect.GrantItem -> run.copy(inventory = run.inventory.plus(effect.item))
+    is RunEffect.LoseItem -> run.inventory.firstOf(effect.item)?.let { run.copy(inventory = run.inventory.minus(it)) } ?: run
     is RunEffect.DamageParty -> applyToTargets(run, effect.target) { member -> damageMember(member, effect.amount) }
     is RunEffect.HealParty -> applyToTargets(run, effect.target) { member -> healMember(member, effect.amount, cat) }
     is RunEffect.ForceCombat -> startEncounter(run, cat.encounterSpec(effect.encounter), cat)
@@ -39,7 +39,8 @@ fun applyRunEffect(run: RunState, effect: RunEffect, cat: Catalog): RunState = w
  * `DamageParty` target `run.party`, which doesn't exist at the Hub (no active run there yet).
  */
 fun useItemFromInventory(run: RunState, item: ItemId, cat: Catalog): RunState {
-    val withoutItem = run.copy(inventory = run.inventory.copy(items = run.inventory.items - item))
+    val instance = run.inventory.firstOf(item) ?: return run
+    val withoutItem = run.copy(inventory = run.inventory.minus(instance))
     return cat.itemDef(item).useEffects.fold(withoutItem) { acc, effect -> applyRunEffect(acc, effect, cat) }
 }
 

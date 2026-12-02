@@ -354,7 +354,8 @@ private fun tileDescription(run: RunState, cat: Catalog, pos: GridPos): String {
             is TriggerContent.Event -> "Event"
             is TriggerContent.Shop -> "Shop"
             TriggerContent.Rest -> "Rest"
-            TriggerContent.Upgrade -> "Upgrade"
+            is TriggerContent.Upgrade -> "Upgrade"
+            is TriggerContent.Forge -> "Forge"
         }
         if (pos in run.clearedMarkers) parts += "done"
     }

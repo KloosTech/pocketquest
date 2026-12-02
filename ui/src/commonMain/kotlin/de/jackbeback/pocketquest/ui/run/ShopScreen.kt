@@ -32,6 +32,7 @@ import de.jackbeback.pocketquest.core.run.buy
 import de.jackbeback.pocketquest.core.run.offerShopVisit
 import de.jackbeback.pocketquest.core.run.resolveShopNode
 import de.jackbeback.pocketquest.core.run.sell
+import de.jackbeback.pocketquest.core.run.sellValue
 import de.jackbeback.pocketquest.ui.ink.INK
 import de.jackbeback.pocketquest.ui.ink.INK_FAINT
 import de.jackbeback.pocketquest.ui.ink.InkButton
@@ -77,7 +78,7 @@ fun ShopNodeScreen(run: RunState, cat: Catalog, content: TriggerContent.Shop, po
             }
             working.inventory.items.distinct().forEach { item ->
                 val count = working.inventory.items.count { it == item }
-                ShopRow(cat.itemDef(item).name + if (count > 1) " ×$count" else "", null, "Sell") {
+                ShopRow(instanceLabel(item, cat) + if (count > 1) " ×$count" else "", "${sellValue(item, cat)}g", "Sell") {
                     when (val result = sell(working, item, cat)) {
                         is SellResult.Sold -> { working = result.run; message = null }
                         is SellResult.Rejected -> message = result.reasons.joinToString(", ") { it.toString() }

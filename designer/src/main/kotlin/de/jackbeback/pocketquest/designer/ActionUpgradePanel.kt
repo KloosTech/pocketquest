@@ -195,8 +195,19 @@ private fun ActionUpgradeEditor(upgrade: ActionUpgradeDef, catalog: Catalog, onC
             singleLine = false,
         )
 
-        Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("PATCHES", HelpKey.AuPatches) }
-        ActionPatchListEditor(upgrade.patches, catalog, onChange = { onChange(upgrade.copy(patches = it)) })
+        Box(modifier = Modifier.padding(top = 12.dp)) { HelpLabel("REPLACES WITH", HelpKey.AuReplaceWith) }
+        val replaceOptions = listOf<de.jackbeback.pocketquest.core.model.ActionId?>(null) + catalog.actions.keys.filter { it != upgrade.actionId }
+        InkSelect(
+            selected = upgrade.replaceWith,
+            options = replaceOptions,
+            label = { id -> id?.let { catalog.actions[it]?.name ?: it.raw } ?: "(enhancement: use patches)" },
+            onSelect = { onChange(upgrade.copy(replaceWith = it, patches = if (it != null) emptyList() else upgrade.patches)) },
+        )
+
+        if (upgrade.replaceWith == null) {
+            Box(modifier = Modifier.padding(top = 16.dp)) { HelpLabel("PATCHES", HelpKey.AuPatches) }
+            ActionPatchListEditor(upgrade.patches, catalog, onChange = { onChange(upgrade.copy(patches = it)) })
+        }
     }
 }
 

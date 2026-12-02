@@ -7,6 +7,7 @@ import de.jackbeback.pocketquest.core.model.EntityId
 import de.jackbeback.pocketquest.core.model.Faction
 import de.jackbeback.pocketquest.core.model.Health
 import de.jackbeback.pocketquest.core.model.Resources
+import de.jackbeback.pocketquest.core.model.grantedFeatures
 import de.jackbeback.pocketquest.core.rules.stat.stats
 
 /**
@@ -21,7 +22,7 @@ import de.jackbeback.pocketquest.core.rules.stat.stats
  * without breaking Archetype") — this is the one place that resolution actually happens.
  */
 fun PartyMember.toEntity(cat: Catalog, id: EntityId = EntityId(0)): Entity {
-    val grantedFeatures = equipment.slots.values.mapNotNull { instance -> cat.items[instance.def]?.grantsFeature }
+    val grantedFeatures = equipment.slots.values.flatMap { instance -> instance.grantedFeatures(cat) }
     return Entity(
         id = id,
         archetype = archetype,
@@ -39,7 +40,7 @@ fun PartyMember.toEntity(cat: Catalog, id: EntityId = EntityId(0)): Entity {
         // docs/59-action-upgrades.md: ids must match exactly what effectiveCatalog(cat) materialized
         // for this same memberId — both are derived from actionPatches.keys in lockstep, so this is
         // never a dangling id as long as the Catalog handed to combat is the effective one.
-        actionOverrides = actionPatches.keys.associateWith { baseId -> upgradedActionId(memberId, baseId) },
+        actionOverrides = actionPatches.keys.associateWith { baseId -> upgradedActionId(memberId, baseId) } + itemActionOverrides(memberId, equipment, cat),
     )
 }
 

@@ -165,7 +165,7 @@ object CatalogValidator {
                         problems += "TriggerZoneDef '${def.id.raw}' pins unknown shop '${pinned.raw}'"
                     }
                 }
-                TriggerContent.Rest, TriggerContent.Upgrade -> Unit
+                TriggerContent.Rest, is TriggerContent.Upgrade, is TriggerContent.Forge -> Unit
             }
         }
 
@@ -225,6 +225,27 @@ object CatalogValidator {
                 if (!patch.appliesTo(action)) {
                     problems += "Action upgrade '${upgrade.id.raw}' has a patch that can never apply to '${upgrade.actionId.raw}'"
                 }
+            }
+            // docs/65: a replacement lesson points at a real action and carries no patches (it would be ignored).
+            val replacement = upgrade.replaceWith
+            if (replacement != null) {
+                if (replacement !in catalog.actions) problems += "Action upgrade '${upgrade.id.raw}' replaces with unknown action '${replacement.raw}'"
+                if (upgrade.patches.isNotEmpty()) problems += "Action upgrade '${upgrade.id.raw}' sets both patches and replaceWith; patches would be ignored"
+            } else if (upgrade.patches.isEmpty()) {
+                problems += "Action upgrade '${upgrade.id.raw}' has neither patches nor replaceWith, so it does nothing"
+            }
+            // The lesson only ever reaches an item that grants this action through a feature.
+            if (catalog.features.values.none { upgrade.actionId in it.grantsActions }) {
+                problems += "Action upgrade '${upgrade.id.raw}' targets '${upgrade.actionId.raw}', which no feature grants, so no item can ever learn it"
+            }
+        }
+
+        // docs/65: Forge pool entries must reference real features and sensible slots.
+        for (affix in catalog.itemUpgrades.values) {
+            val feature = affix.grantsFeature
+            if (feature != null && feature !in catalog.features) problems += "Item upgrade '${affix.id.raw}' grants unknown feature '${feature.raw}'"
+            if (affix.modifiers.isEmpty() && affix.damageSteps.isEmpty() && affix.healSteps.isEmpty() && feature == null) {
+                problems += "Item upgrade '${affix.id.raw}' changes nothing (no modifiers, steps or feature)"
             }
         }
 

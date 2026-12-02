@@ -59,7 +59,7 @@ class ShopTest {
         val result = buy(before, ShopEntry(ItemId("potion"), price = 30), cat)
         val bought = result as BuyResult.Bought
         assertEquals(70, bought.run.gold)
-        assertEquals(listOf(ItemId("potion")), bought.run.inventory.items)
+        assertEquals(listOf(ItemId("potion")), bought.run.inventory.items.map { it.def })
     }
 
     @Test
@@ -74,7 +74,7 @@ class ShopTest {
     @Test
     fun buyingIsRejectedAtCarryCapacityAndDoesNotMutateState() {
         val cat = catalogWithHero(str = 1) // capacity 1
-        val before = run(listOf(member("m1", ArchetypeId("hero"))), gold = 100, inventory = Inventory(listOf(ItemId("junk"))))
+        val before = run(listOf(member("m1", ArchetypeId("hero"))), gold = 100, inventory = Inventory.ofIds(listOf(ItemId("junk"))))
         val result = buy(before, ShopEntry(ItemId("potion"), price = 10), cat)
         check(result is BuyResult.Rejected)
         assertTrue(result.reasons.any { it is ShopRejection.CarryCapacityExceeded })
@@ -83,11 +83,11 @@ class ShopTest {
     @Test
     fun sellingAddsGoldAndRemovesOneCopy() {
         val cat = catalogWithHero()
-        val before = run(listOf(member("m1", ArchetypeId("hero"))), gold = 0, inventory = Inventory(listOf(ItemId("potion"), ItemId("potion"))))
+        val before = run(listOf(member("m1", ArchetypeId("hero"))), gold = 0, inventory = Inventory.ofIds(listOf(ItemId("potion"), ItemId("potion"))))
         val result = sell(before, ItemId("potion"), cat) as SellResult.Sold
         assertEquals(10, result.amount)
         assertEquals(10, result.run.gold)
-        assertEquals(listOf(ItemId("potion")), result.run.inventory.items)
+        assertEquals(listOf(ItemId("potion")), result.run.inventory.items.map { it.def })
     }
 
     @Test

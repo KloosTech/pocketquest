@@ -30,14 +30,17 @@ sealed interface MetaEquipmentTransactionResult {
  * `canEquip()` themselves — id/pos/health/actor are irrelevant filler. No carry-capacity check on
  * unequip: the stash is unbounded home storage, unlike the run-scoped `Inventory`.
  */
-fun equipFromStash(meta: MetaState, championId: ChampionId, slot: Slot, item: ItemId, cat: Catalog): MetaEquipmentTransactionResult {
+fun equipFromStash(meta: MetaState, championId: ChampionId, slot: Slot, item: ItemId, cat: Catalog): MetaEquipmentTransactionResult =
+    equipFromStash(meta, championId, slot, meta.stash.firstOf(item) ?: ItemInstance(item), cat)
+
+fun equipFromStash(meta: MetaState, championId: ChampionId, slot: Slot, item: ItemInstance, cat: Catalog): MetaEquipmentTransactionResult {
     val record = meta.roster.getValue(championId)
     val entity = Entity(EntityId(0), record.archetype, pos = null, health = null, resources = null, actor = null, equipment = record.equipment)
-    return when (val result = equip(entity, slot, ItemInstance(item), cat)) {
+    return when (val result = equip(entity, slot, item, cat)) {
         is EquipResult.Rejected -> MetaEquipmentTransactionResult.Rejected(listOf(EquipmentTransactionRejection.SlotRejected(result.reasons)))
         is EquipResult.Equipped -> {
             val updatedRoster = meta.roster + (championId to record.copy(equipment = result.entity.equipment))
-            val updatedStash = meta.stash.copy(items = meta.stash.items - item)
+            val updatedStash = meta.stash.minus(item)
             MetaEquipmentTransactionResult.Applied(meta.copy(roster = updatedRoster, stash = updatedStash))
         }
     }
@@ -49,6 +52,6 @@ fun unequipToStash(meta: MetaState, championId: ChampionId, slot: Slot, cat: Cat
     val entity = Entity(EntityId(0), record.archetype, pos = null, health = null, resources = null, actor = null, equipment = record.equipment)
     val unequipped = unequip(entity, slot)
     val updatedRoster = meta.roster + (championId to record.copy(equipment = unequipped.equipment))
-    val updatedStash = meta.stash.copy(items = meta.stash.items + equipped.def)
+    val updatedStash = meta.stash.plus(equipped)
     return MetaEquipmentTransactionResult.Applied(meta.copy(roster = updatedRoster, stash = updatedStash))
 }

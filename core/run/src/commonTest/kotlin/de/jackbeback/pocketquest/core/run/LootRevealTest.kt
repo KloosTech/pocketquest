@@ -30,7 +30,7 @@ class LootRevealTest {
         runId = RunId("run1"), seed = 1L, rng = RngState(seed = 1L), act = 1,
         overworldMap = OverworldMapId("m1"), partyPos = GridPos(0, 0),
         party = listOf(PartyMember(MemberId("m1"), name = "Lyra", archetype = hero.id, hp = 20, mana = 5, controller = Controller.Human)),
-        inventory = Inventory(items),
+        inventory = Inventory.ofIds(items),
         pendingLootReveal = pending,
     )
 
@@ -39,7 +39,7 @@ class LootRevealTest {
         val pending = PendingLoot(at = GridPos(0, 0), loot = LootId("chest1"), item = ItemId("potion"))
         val result = revealLoot(run(listOf(pending)), pending.at, cat)
 
-        assertEquals(listOf(ItemId("potion")), result.inventory.items)
+        assertEquals(listOf(ItemId("potion")), result.inventory.items.map { it.def })
         val updated = result.pendingLootReveal.single()
         assertTrue(updated.revealed)
         assertEquals(false, updated.lost)
@@ -50,7 +50,7 @@ class LootRevealTest {
         val pending = PendingLoot(at = GridPos(0, 0), loot = LootId("chest1"), item = null)
         val result = revealLoot(run(listOf(pending)), pending.at, cat)
 
-        assertEquals(emptyList(), result.inventory.items)
+        assertEquals(emptyList(), result.inventory.items.map { it.def })
         val updated = result.pendingLootReveal.single()
         assertTrue(updated.revealed)
         assertEquals(false, updated.lost)
@@ -62,7 +62,7 @@ class LootRevealTest {
         // STR 1 -> capacity 1, already carrying one item.
         val result = revealLoot(run(listOf(pending), items = listOf(ItemId("already-carried"))), pending.at, cat)
 
-        assertEquals(listOf(ItemId("already-carried")), result.inventory.items, "the sword shouldn't fit")
+        assertEquals(listOf(ItemId("already-carried")), result.inventory.items.map { it.def }, "the sword shouldn't fit")
         val updated = result.pendingLootReveal.single()
         assertTrue(updated.revealed)
         assertTrue(updated.lost)
@@ -94,7 +94,7 @@ class LootRevealTest {
 
         val result = skipAllLootReveals(run(listOf(first, second)), cat)
 
-        assertEquals(listOf(ItemId("potion")), result.inventory.items)
+        assertEquals(listOf(ItemId("potion")), result.inventory.items.map { it.def })
         assertTrue(result.pendingLootReveal.all { it.revealed })
         assertEquals(false, result.pendingLootReveal.single { it.at == first.at }.lost)
         assertTrue(result.pendingLootReveal.single { it.at == second.at }.lost)

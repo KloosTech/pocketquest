@@ -39,7 +39,7 @@ private fun typeProp(description: String) = buildJsonObject {
 }
 
 private const val ENTITY_TYPE_DESCRIPTION =
-    "One of: archetypes, statuses, items, actions, features, aiProfiles, encounters, loot, props, events, shops, maps, campaigns, guidePages, actionUpgrades, overworldMaps, triggerZones."
+    "One of: archetypes, statuses, items, actions, features, aiProfiles, encounters, loot, props, events, shops, maps, campaigns, guidePages, actionUpgrades, itemUpgrades, overworldMaps, triggerZones."
 private const val POOL_TYPE_DESCRIPTION = "One of: encounterPools, eventPools, shopPools."
 
 /** docs/56-mcp-editor-server.md phase 1: generic catalog CRUD + validation + save, the tool surface every content type shares. Map/playtest-specific tools land in later phases. */

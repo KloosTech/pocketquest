@@ -24,7 +24,7 @@ class EquipmentTest {
     fun equipFromStashMovesTheItemIntoTheSlotAndOutOfTheStash() {
         val sword = ItemDef(id = ItemId("sword"), name = "Sword", validSlots = setOf(Slot.MainHand))
         val cat = Catalog(items = mapOf(sword.id to sword))
-        val meta = MetaState(roster = mapOf(ChampionId("m1") to record("m1")), stash = Inventory(listOf(sword.id)))
+        val meta = MetaState(roster = mapOf(ChampionId("m1") to record("m1")), stash = Inventory.ofIds(listOf(sword.id)))
 
         val result = equipFromStash(meta, ChampionId("m1"), Slot.MainHand, sword.id, cat) as MetaEquipmentTransactionResult.Applied
         val updated = result.meta.roster.getValue(ChampionId("m1"))
@@ -38,7 +38,7 @@ class EquipmentTest {
         val sword = ItemDef(id = ItemId("sword"), name = "Sword", validSlots = setOf(Slot.MainHand))
         val cat = Catalog(items = mapOf(sword.id to sword))
         val equipped = Equipment(mapOf(Slot.MainHand to ItemInstance(sword.id)))
-        val meta = MetaState(roster = mapOf(ChampionId("m1") to record("m1", equipment = equipped)), stash = Inventory(List(50) { ItemId("junk") }))
+        val meta = MetaState(roster = mapOf(ChampionId("m1") to record("m1", equipment = equipped)), stash = Inventory.ofIds(List(50) { ItemId("junk") }))
 
         val result = unequipToStash(meta, ChampionId("m1"), Slot.MainHand, cat) as MetaEquipmentTransactionResult.Applied
         assertTrue(result.meta.roster.getValue(ChampionId("m1")).equipment.slots.isEmpty())

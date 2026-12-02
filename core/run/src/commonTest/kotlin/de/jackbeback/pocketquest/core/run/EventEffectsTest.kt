@@ -71,14 +71,14 @@ class EventEffectsTest {
     @Test
     fun grantItemAddsToInventory() {
         val result = applyRunEffect(run(member("m1", hp = 20)), RunEffect.GrantItem(ItemId("potion")), catalog())
-        assertEquals(listOf(ItemId("potion")), result.inventory.items)
+        assertEquals(listOf(ItemId("potion")), result.inventory.items.map { it.def })
     }
 
     @Test
     fun loseItemRemovesOneMatchingItem() {
-        val withItem = run(member("m1", hp = 20)).copy(inventory = Inventory(listOf(ItemId("potion"), ItemId("potion"))))
+        val withItem = run(member("m1", hp = 20)).copy(inventory = Inventory.ofIds(listOf(ItemId("potion"), ItemId("potion"))))
         val result = applyRunEffect(withItem, RunEffect.LoseItem(ItemId("potion")), catalog())
-        assertEquals(listOf(ItemId("potion")), result.inventory.items)
+        assertEquals(listOf(ItemId("potion")), result.inventory.items.map { it.def })
     }
 
     @Test

@@ -19,7 +19,8 @@ fun Entity.grantedActions(cat: Catalog): List<ActionId> =
 /**
  * Every action this entity can currently take, from any source — archetype-innate (each one
  * substituted for its upgraded synthetic id per [Entity.actionOverrides], if this entity has one —
- * docs/59-action-upgrades.md) plus feature grants.
+ * docs/59-action-upgrades.md) plus feature grants (docs/65: item-granted actions are substituted too, so an
+ * upgraded item's action replaces the base one in the bar).
  */
 fun Entity.allActions(cat: Catalog): List<ActionId> =
-    cat.archetype(archetype).actions.map { actionOverrides[it] ?: it } + grantedActions(cat)
+    (cat.archetype(archetype).actions + grantedActions(cat)).map { actionOverrides[it] ?: it }

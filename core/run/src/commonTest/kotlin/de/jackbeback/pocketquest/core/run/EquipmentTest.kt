@@ -46,7 +46,7 @@ class EquipmentTest {
     fun equipFromInventoryMovesTheItemIntoTheSlotAndOutOfTheBag() {
         val sword = ItemDef(id = ItemId("sword"), name = "Sword", validSlots = setOf(Slot.MainHand))
         val cat = catalogWithHero(items = mapOf(sword.id to sword))
-        val before = run(listOf(member("m1", ArchetypeId("hero"))), inventory = Inventory(listOf(sword.id)))
+        val before = run(listOf(member("m1", ArchetypeId("hero"))), inventory = Inventory.ofIds(listOf(sword.id)))
 
         val result = equipFromInventory(before, MemberId("m1"), Slot.MainHand, sword.id, cat) as EquipmentTransactionResult.Applied
         val updatedMember = result.run.party.single()
@@ -58,14 +58,14 @@ class EquipmentTest {
     fun equipFromInventoryRejectsAWrongSlot() {
         val ring = ItemDef(id = ItemId("ring"), name = "Ring", validSlots = setOf(Slot.Ring1, Slot.Ring2))
         val cat = catalogWithHero(items = mapOf(ring.id to ring))
-        val before = run(listOf(member("m1", ArchetypeId("hero"))), inventory = Inventory(listOf(ring.id)))
+        val before = run(listOf(member("m1", ArchetypeId("hero"))), inventory = Inventory.ofIds(listOf(ring.id)))
 
         val result = equipFromInventory(before, MemberId("m1"), Slot.MainHand, ring.id, cat)
         check(result is EquipmentTransactionResult.Rejected)
         val slotRejected = result.reasons.single() as EquipmentTransactionRejection.SlotRejected
         assertTrue(slotRejected.reasons.any { it is EquipRejection.SlotNotValidForItem })
         // Rejected means unchanged — the item never left the bag.
-        assertEquals(listOf(ring.id), before.inventory.items)
+        assertEquals(listOf(ring.id), before.inventory.items.map { it.def })
     }
 
     @Test
@@ -77,7 +77,7 @@ class EquipmentTest {
 
         val result = unequipToInventory(before, MemberId("m1"), Slot.MainHand, cat) as EquipmentTransactionResult.Applied
         assertTrue(result.run.party.single().equipment.slots.isEmpty())
-        assertEquals(listOf(sword.id), result.run.inventory.items)
+        assertEquals(listOf(sword.id), result.run.inventory.items.map { it.def })
     }
 
     @Test
@@ -86,7 +86,7 @@ class EquipmentTest {
         val sword = ItemDef(id = ItemId("sword"), name = "Sword", validSlots = setOf(Slot.MainHand))
         val cat = catalogWithHero(str = 1, items = mapOf(sword.id to sword))
         val equipped = Equipment(mapOf(Slot.MainHand to ItemInstance(sword.id)))
-        val before = run(listOf(member("m1", ArchetypeId("hero"), equipment = equipped)), inventory = Inventory(listOf(ItemId("junk"))))
+        val before = run(listOf(member("m1", ArchetypeId("hero"), equipment = equipped)), inventory = Inventory.ofIds(listOf(ItemId("junk"))))
 
         val result = unequipToInventory(before, MemberId("m1"), Slot.MainHand, cat)
         check(result is EquipmentTransactionResult.Rejected)
@@ -101,10 +101,10 @@ class EquipmentTest {
         )
         val cat = catalogWithHero(items = mapOf(potion.id to potion))
         val hurt = member("m1", ArchetypeId("hero")).copy(hp = 5)
-        val before = run(listOf(hurt), inventory = Inventory(listOf(potion.id, potion.id)))
+        val before = run(listOf(hurt), inventory = Inventory.ofIds(listOf(potion.id, potion.id)))
 
         val after = useItemFromInventory(before, potion.id, cat)
         assertEquals(15, after.party.single().hp)
-        assertEquals(listOf(potion.id), after.inventory.items, "only one copy consumed")
+        assertEquals(listOf(potion.id), after.inventory.items.map { it.def }, "only one copy consumed")
     }
 }

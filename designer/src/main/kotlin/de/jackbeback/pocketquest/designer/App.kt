@@ -62,7 +62,7 @@ private fun validate(catalog: Catalog): List<String> =
         e.problems
     }
 
-private enum class DesignerTab { Archetypes, Actions, Items, Statuses, Features, AiProfiles, Encounters, Loot, Props, Sprites, Hazards, Pipeline, Events, Shops, Pools, Maps, OverworldMaps, TriggerZones, Campaigns, Guide, ActionUpgrades, Dice, Playtest }
+private enum class DesignerTab { Archetypes, Actions, Items, Statuses, Features, AiProfiles, Encounters, Loot, Props, Sprites, Hazards, Pipeline, Events, Shops, Pools, Maps, OverworldMaps, TriggerZones, Campaigns, Guide, ActionUpgrades, ItemUpgrades, Dice, Playtest }
 
 /**
  * docs/33-wall-hatch-osr-packing.md: ensures Save never ships a map switched to [WallStyle.Osr]
@@ -204,6 +204,7 @@ fun DesignerApp(onPlaytest: (GameState, Catalog) -> Unit) {
                 DesignerTab.Campaigns -> CampaignPanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })
                 DesignerTab.Guide -> GuidePanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })
                 DesignerTab.ActionUpgrades -> ActionUpgradePanel(catalog, onCatalogChange = { DesignerState.catalog.value = it }, onPlaytest = onPlaytest)
+                DesignerTab.ItemUpgrades -> ItemUpgradePanel(catalog, onCatalogChange = { DesignerState.catalog.value = it })
                 DesignerTab.Dice -> DicePanel()
                 DesignerTab.Playtest -> PlaytestPanel(catalog, onPlaytest = onPlaytest)
             }

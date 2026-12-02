@@ -60,10 +60,45 @@ sealed interface TriggerContent {
         override val nodeType get() = NodeType.Rest
     }
 
+    /**
+     * docs/65-item-and-action-upgrades.md's **Teacher**: teaches one equipped item a lesson about an action it
+     * grants — an enhancement or a replacement. (Keeps the `upgrade` serial name and [NodeType.Upgrade] so
+     * existing maps load unchanged.) Everything a designer might tune is a field here, not a constant in code.
+     */
     @Serializable
     @SerialName("upgrade")
-    data object Upgrade : TriggerContent {
+    data class Upgrade(
+        val title: String = "Teacher",
+        val flavor: String = "",
+        /** Lessons offered per action. */
+        val optionCount: Int = 3,
+        /** Gold per lesson; 0 = free. */
+        val lessonCost: Int = 0,
+        /** Cap on enhancements + replacement per base action on one item. */
+        val maxLessonsPerAction: Int = 3,
+        val allowReplace: Boolean = true,
+        /** Single-use like Rest unless set. */
+        val repeatable: Boolean = false,
+    ) : TriggerContent {
         override val nodeType get() = NodeType.Upgrade
+    }
+
+    /** docs/65: the **Forge** — enchants an equipped item or adds an affix from [ItemUpgradeDef]'s pool. */
+    @Serializable
+    @SerialName("forge")
+    data class Forge(
+        val title: String = "Forge",
+        val flavor: String = "",
+        val optionCount: Int = 3,
+        val enchantBaseCost: Int = 0,
+        /** Added per level already on the item, so the 3rd enchant costs more than the 1st. */
+        val enchantCostPerLevel: Int = 0,
+        val affixCost: Int = 0,
+        val maxEnchant: Int = 3,
+        val maxAffixes: Int = 2,
+        val repeatable: Boolean = false,
+    ) : TriggerContent {
+        override val nodeType get() = NodeType.Forge
     }
 }
 

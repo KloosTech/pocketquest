@@ -18,7 +18,7 @@ fun revealLoot(run: RunState, at: GridPos, cat: Catalog): RunState {
         return run.copy(pendingLootReveal = run.pendingLootReveal.map { if (it.at == at) it.copy(revealed = true) else it })
     }
     val fits = run.inventory.items.size < carryCapacity(run.party, cat)
-    val updatedRun = if (fits) run.copy(inventory = run.inventory.copy(items = run.inventory.items + item)) else run
+    val updatedRun = if (fits) run.copy(inventory = run.inventory.plus(item)) else run
     return updatedRun.copy(
         pendingLootReveal = updatedRun.pendingLootReveal.map { if (it.at == at) it.copy(revealed = true, lost = !fits) else it },
     )

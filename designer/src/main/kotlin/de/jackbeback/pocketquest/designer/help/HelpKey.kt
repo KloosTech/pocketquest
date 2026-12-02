@@ -22,6 +22,12 @@ enum class HelpKey {
     AuName, AuAction, AuDescription, AuPatches, AuTest,
     PatchIncreaseDamage, PatchReduceCost, PatchIncreaseRange, PatchIncreaseTargets, PatchWidenArea, PatchIncreasePush,
     PatchAppendStatus, PatchIncreaseHits,
+    AuReplaceWith,
+
+    // --- Item upgrade (Forge affix) editor fields + Forge/Teacher tile settings (docs/65) ---
+    IuName, IuDescription, IuValidSlots, IuModifiers, IuGrantsFeature,
+    TcTitle, TcFlavor, TcOptionCount, TcRepeatable, TcLessonCost, TcMaxLessons, TcAllowReplace,
+    FgEnchantBaseCost, FgEnchantCostPerLevel, FgAffixCost, FgMaxEnchant, FgMaxAffixes,
 
     // --- Item editor fields ---
     ItName, ItIcon, ItDescription, ItBasePrice, ItGrantsFeature, ItTwoHanded, ItValidSlots, ItModifiers, ItUseEffects,

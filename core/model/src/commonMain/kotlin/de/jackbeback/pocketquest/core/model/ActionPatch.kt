@@ -39,5 +39,8 @@ data class ActionUpgradeDef(
     val actionId: ActionId,
     val name: String,
     val description: String = "",
-    val patches: List<ActionPatch>,
+    /** Empty when [replaceWith] is set. */
+    val patches: List<ActionPatch> = emptyList(),
+    /** docs/65: non-null makes this a *replacement* lesson — the action becomes this authored variant instead of being patched. */
+    val replaceWith: ActionId? = null,
 )

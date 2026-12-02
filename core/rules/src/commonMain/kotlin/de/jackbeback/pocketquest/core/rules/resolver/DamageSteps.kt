@@ -28,7 +28,7 @@ internal fun collectDamageSteps(entity: Entity, cat: Catalog): List<SourcedDamag
     }
     for (slot in Slot.entries) {
         val item = entity.equipment.slots[slot] ?: continue
-        cat.itemDef(item.def).damageSteps.forEach { result += SourcedDamageStep(it, null, null) }
+        (cat.itemDef(item.def).damageSteps + item.affixes.flatMap { cat.itemUpgrades[it]?.damageSteps.orEmpty() }).forEach { result += SourcedDamageStep(it, null, null) }
     }
     for (status in entity.statuses.sortedWith(compareBy({ it.def.raw }, { it.appliedAtVersion }))) {
         val def = cat.statusDef(status.def)
@@ -45,7 +45,7 @@ internal fun collectHealSteps(entity: Entity, cat: Catalog): List<SourcedHealSte
     }
     for (slot in Slot.entries) {
         val item = entity.equipment.slots[slot] ?: continue
-        cat.itemDef(item.def).healSteps.forEach { result += SourcedHealStep(it, null, null) }
+        (cat.itemDef(item.def).healSteps + item.affixes.flatMap { cat.itemUpgrades[it]?.healSteps.orEmpty() }).forEach { result += SourcedHealStep(it, null, null) }
     }
     for (status in entity.statuses.sortedWith(compareBy({ it.def.raw }, { it.appliedAtVersion }))) {
         val def = cat.statusDef(status.def)

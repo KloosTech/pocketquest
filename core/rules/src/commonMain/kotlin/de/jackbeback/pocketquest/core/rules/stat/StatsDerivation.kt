@@ -9,6 +9,7 @@ import de.jackbeback.pocketquest.core.model.Modifier
 import de.jackbeback.pocketquest.core.model.plus
 import de.jackbeback.pocketquest.core.model.Resistance
 import de.jackbeback.pocketquest.core.model.Slot
+import de.jackbeback.pocketquest.core.model.effectiveModifiers
 import de.jackbeback.pocketquest.core.model.Stat
 import de.jackbeback.pocketquest.core.model.Stats
 
@@ -55,7 +56,7 @@ fun Entity.stats(cat: Catalog): Stats {
 
     for (slot in Slot.entries) {
         val item = equipment.slots[slot] ?: continue
-        addAll(cat.itemDef(item.def).modifiers)
+        addAll(item.effectiveModifiers(cat))
     }
 
     for (status in statuses.sortedWith(compareBy({ it.def.raw }, { it.appliedAtVersion }))) {

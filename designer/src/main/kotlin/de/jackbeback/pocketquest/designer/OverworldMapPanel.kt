@@ -348,7 +348,8 @@ fun OverworldMapPanel(catalog: Catalog, onCatalogChange: (Catalog) -> Unit, modi
                                             NodeType.Event -> TriggerContent.Event()
                                             NodeType.Shop -> TriggerContent.Shop()
                                             NodeType.Rest -> TriggerContent.Rest
-                                            NodeType.Upgrade -> TriggerContent.Upgrade
+                                            NodeType.Upgrade -> TriggerContent.Upgrade()
+                                            NodeType.Forge -> TriggerContent.Forge()
                                         }
                                         val fresh = de.jackbeback.pocketquest.core.model.TriggerZoneDef(id, "${kind.name} $n", content)
                                         onCatalogChange(catalog.copy(triggerZones = catalog.triggerZones + (id to fresh)))
@@ -496,7 +497,8 @@ private fun markerLabel(content: TriggerContent): String = when (content) {
     is TriggerContent.Event -> "EVT"
     TriggerContent.Rest -> "REST"
     is TriggerContent.Shop -> "SHOP"
-    TriggerContent.Upgrade -> "UPG"
+    is TriggerContent.Upgrade -> "TEACH"
+    is TriggerContent.Forge -> "FORGE"
 }
 
 private fun markerColor(content: TriggerContent): Color = when (content) {
@@ -508,7 +510,8 @@ private fun markerColor(content: TriggerContent): Color = when (content) {
     is TriggerContent.Event -> Color(0xFF3B6EA5)
     TriggerContent.Rest -> Color(0xFF3E8B4F)
     is TriggerContent.Shop -> Color(0xFFC79A2E)
-    TriggerContent.Upgrade -> Color(0xFF6B4EA0)
+    is TriggerContent.Upgrade -> Color(0xFF6B4EA0)
+    is TriggerContent.Forge -> Color(0xFFB5651D)
 }
 
 /**
