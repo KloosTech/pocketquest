@@ -58,4 +58,11 @@ class RestTest {
         val marked = run(hp = 20).markCleared()
         assertEquals(setOf(GridPos(0, 0)), marked.clearedMarkers)
     }
+
+    @Test
+    fun leavingATriggerIsRememberedUntilTheNextMove() {
+        val left = run(hp = 10).leaveTrigger()
+        assertEquals(GridPos(0, 0), left.leftTriggerAt)
+        assertEquals(null, left.moveTo(GridPos(1, 0)).leftTriggerAt)
+    }
 }

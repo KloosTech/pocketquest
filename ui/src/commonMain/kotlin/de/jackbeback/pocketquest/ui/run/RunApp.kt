@@ -50,7 +50,9 @@ import de.jackbeback.pocketquest.core.run.advanceAct
 import de.jackbeback.pocketquest.core.run.applyRest
 import de.jackbeback.pocketquest.core.run.createRun
 import de.jackbeback.pocketquest.core.run.effectiveCatalog
+import de.jackbeback.pocketquest.core.run.leaveTrigger
 import de.jackbeback.pocketquest.core.run.markCleared
+import de.jackbeback.pocketquest.core.run.moveTo
 import de.jackbeback.pocketquest.data.MetaRepository
 import de.jackbeback.pocketquest.data.RunRepository
 import de.jackbeback.pocketquest.ui.App
@@ -331,10 +333,10 @@ fun RunScreen(run: RunState, catalog: Catalog, pools: ContentPools, onRunUpdated
     // Encounter/Event/Upgrade tiles go inert once cleared (no rematch/re-roll); Rest/Shop are
     // deliberately always re-triggerable (`markCleared`'s own doc comment) — so a cleared Rest/Shop
     // tile still counts as "triggerable" here, everything else cleared falls through to the map.
-    val triggerable = content != null && (content is TriggerContent.Rest || content is TriggerContent.Shop || run.partyPos !in run.clearedMarkers)
+    val triggerable = content != null && (content is TriggerContent.Rest || content is TriggerContent.Shop || run.partyPos !in run.clearedMarkers) && run.partyPos != run.leftTriggerAt
     if (!triggerable) {
         val map = catalog.overworldMapDef(run.overworldMap)
-        OverworldScreen(run, map, catalog, onMove = { pos -> onRunUpdated(run.copy(partyPos = pos)) })
+        OverworldScreen(run, map, catalog, onMove = { pos -> onRunUpdated(run.moveTo(pos)) })
         return
     }
 
@@ -345,8 +347,8 @@ fun RunScreen(run: RunState, catalog: Catalog, pools: ContentPools, onRunUpdated
             settings = settings, onRunUpdated = onRunUpdated,
         )
         is TriggerContent.Event -> EventNodeScreen(run, catalog, content, pools.events) { onRunUpdated(it.markCleared()) }
-        is TriggerContent.Shop -> ShopNodeScreen(run, catalog, content, pools.shops) { onRunUpdated(it) }
-        TriggerContent.Rest -> RestNodeScreen { onRunUpdated(applyRest(run, catalog)) }
+        is TriggerContent.Shop -> ShopNodeScreen(run, catalog, content, pools.shops) { onRunUpdated(it.leaveTrigger()) }
+        TriggerContent.Rest -> RestNodeScreen { onRunUpdated(applyRest(run, catalog).leaveTrigger()) }
         TriggerContent.Upgrade -> UpgradeNodeScreen(run, catalog, onRunUpdated = onRunUpdated)
     }
 }

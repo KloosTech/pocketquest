@@ -77,6 +77,12 @@ data class RunState(
      * `revealed` and the player continues.
      */
     val pendingLootReveal: List<PendingLoot> = emptyList(),
+    /**
+     * Revisitable tiles (Rest/Shop) never go into [clearedMarkers], so standing on one would
+     * re-open its screen forever. Set by [leaveTrigger] when the player dismisses that screen so
+     * `RunScreen` falls through to the overworld; cleared again on the next move.
+     */
+    val leftTriggerAt: GridPos? = null,
 )
 
 /**

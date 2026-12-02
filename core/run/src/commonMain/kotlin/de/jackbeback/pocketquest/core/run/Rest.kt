@@ -1,6 +1,7 @@
 package de.jackbeback.pocketquest.core.run
 
 import de.jackbeback.pocketquest.core.model.Catalog
+import de.jackbeback.pocketquest.core.model.GridPos
 import de.jackbeback.pocketquest.core.rules.stat.stats
 
 /** docs/11-run-state.md: "a run-layer operation, not an action: restore a fixed fraction of HP to every member." Exact fraction wasn't fixed by any doc — 50%, tunable. */
@@ -23,3 +24,13 @@ fun applyRest(run: RunState, cat: Catalog, fraction: Double = REST_HEAL_FRACTION
  * is a pattern the old one-visit-per-node graph model never allowed.
  */
 fun RunState.markCleared(): RunState = copy(clearedMarkers = clearedMarkers + partyPos)
+
+/**
+ * Dismisses the screen of the revisitable marker (Rest/Shop) under `partyPos` without marking it
+ * cleared, so the overworld shows again. Without this, standing on such a tile re-triggered its
+ * screen on every state change — "Continue" appeared to do nothing (softlock).
+ */
+fun RunState.leaveTrigger(): RunState = copy(leftTriggerAt = partyPos)
+
+/** Moves the party token; stepping off a tile forgets any [leaveTrigger] dismissal so re-entering it triggers again. */
+fun RunState.moveTo(pos: GridPos): RunState = copy(partyPos = pos, leftTriggerAt = null)
