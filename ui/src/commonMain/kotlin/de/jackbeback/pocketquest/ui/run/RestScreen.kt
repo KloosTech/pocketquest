@@ -103,8 +103,6 @@ private fun campFigureFor(member: PartyMember, cat: Catalog): CampFigure? {
     return CampFigure.entries.firstOrNull { spriteId in it.spriteIds }
 }
 
-private const val CAMP_ASPECT = 1376f / 768f
-
 /**
  * The empty campsite with one cut-out overlay per seated figure on top (all overlays share the
  * scene's 1376x768 canvas, so stacking them needs no positioning), inside an ink double-rule frame
@@ -120,43 +118,18 @@ private fun CampScene(figures: List<CampFigure?>) {
         val extras = figures.count { it == null }.let { n -> List(n) { if (spare.hasNext()) spare.next() else null }.filterNotNull() }
         (matched + extras).sortedBy { it.ordinal }
     }
-    val scene by produceState<ImageBitmap?>(null) { value = GameSpriteLoader.loadScene("rest/camp.jpg") }
     val overlays by produceState<Map<CampFigure, ImageBitmap>>(emptyMap(), seated) {
         value = seated.mapNotNull { f -> GameSpriteLoader.loadScene(f.file)?.let { f to it } }.toMap()
     }
 
-    // Outer padding leaves room for the corner studs, which are drawn outside the frame proper.
-    Box(
-        modifier = Modifier.fillMaxWidth().padding(6.dp).drawBehind {
-            val stud = 12.dp.toPx()
-            val inset = -3.dp.toPx()
-            listOf(
-                Offset(inset, inset), Offset(size.width - stud - inset, inset),
-                Offset(inset, size.height - stud - inset), Offset(size.width - stud - inset, size.height - stud - inset),
-            ).forEach { drawRect(INK, topLeft = it, size = Size(stud, stud)) }
-        },
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(3.dp, INK)
-                .padding(5.dp)
-                .border(1.dp, INK)
-                .background(INK)
-                .aspectRatio(CAMP_ASPECT),
-        ) {
-            val base = scene
-            if (base != null) {
-                Image(base, contentDescription = "Camp", filterQuality = FilterQuality.None, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
-            }
-            seated.forEachIndexed { index, figure ->
-                val bitmap = overlays[figure] ?: return@forEachIndexed
-                val alpha by animateFloatAsState(1f, tween(durationMillis = 600, delayMillis = 200 + index * 250), label = "camp-${figure.name}")
-                Image(
-                    bitmap, contentDescription = figure.name, filterQuality = FilterQuality.None,
-                    contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize().alpha(alpha),
-                )
-            }
+    SceneFrame("rest/camp.jpg", "Camp", INK) {
+        seated.forEachIndexed { index, figure ->
+            val bitmap = overlays[figure] ?: return@forEachIndexed
+            val alpha by animateFloatAsState(1f, tween(durationMillis = 600, delayMillis = 200 + index * 250), label = "camp-${figure.name}")
+            Image(
+                bitmap, contentDescription = figure.name, filterQuality = FilterQuality.None,
+                contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize().alpha(alpha),
+            )
         }
     }
 }

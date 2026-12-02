@@ -254,10 +254,15 @@ private fun ArchetypeDetailsPanel(archetypeId: ArchetypeId, icon: ImageBitmap?, 
         val healSteps = describeHealSteps(def.innateHealSteps)
         if (healSteps.isNotBlank()) KText(healSteps, textStyle = TextStyle(color = INK, fontSize = 13.sp), modifier = Modifier.padding(top = 8.dp))
 
-        if (def.actions.isNotEmpty()) {
+        // docs/65: a player archetype's signature actions come from its starting gear, so list those too.
+        val gearActions = def.startingEquipment.values.flatMap { item ->
+            catalog.items[item]?.grantsFeature?.let { catalog.features[it]?.grantsActions }.orEmpty()
+        }
+        val listedActions = (def.actions + gearActions).distinct()
+        if (listedActions.isNotEmpty()) {
             Spacer(modifier = Modifier.size(12.dp))
             KText("ACTIONS", textStyle = TextStyle(color = INK_FAINT, fontSize = 11.sp))
-            def.actions.forEach { actionId ->
+            listedActions.forEach { actionId ->
                 val name = catalog.actions[actionId]?.name ?: actionId.raw
                 KText(
                     "▸ $name",

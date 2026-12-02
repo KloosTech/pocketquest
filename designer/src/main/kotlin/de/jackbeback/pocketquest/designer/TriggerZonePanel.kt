@@ -215,6 +215,8 @@ private fun TriggerContentEditor(catalog: Catalog, zone: TriggerZoneDef, onChang
             InkTextField(content.title, onValueChange = { onChange(zone.copy(content = content.copy(title = it))) }, modifier = Modifier.fillMaxWidth())
             HelpLabel("FLAVOR", HelpKey.TcFlavor, modifier = Modifier.padding(top = 8.dp))
             InkTextField(content.flavor, onValueChange = { onChange(zone.copy(content = content.copy(flavor = it))) }, modifier = Modifier.fillMaxWidth())
+            HelpLabel("SCENE", HelpKey.TcScene, modifier = Modifier.padding(top = 8.dp))
+            InkSelect(content.scene, listOf("swordmaster", "library", "smithy"), { it }, { onChange(zone.copy(content = content.copy(scene = it))) }, modifier = Modifier.padding(top = 2.dp))
             TileNumber("OPTIONS OFFERED", HelpKey.TcOptionCount, content.optionCount, 1) { onChange(zone.copy(content = content.copy(optionCount = it))) }
             TileNumber("LESSON COST (GOLD)", HelpKey.TcLessonCost, content.lessonCost, 0) { onChange(zone.copy(content = content.copy(lessonCost = it))) }
             TileNumber("LESSONS PER ACTION", HelpKey.TcMaxLessons, content.maxLessonsPerAction, 1) { onChange(zone.copy(content = content.copy(maxLessonsPerAction = it))) }
@@ -226,6 +228,8 @@ private fun TriggerContentEditor(catalog: Catalog, zone: TriggerZoneDef, onChang
             InkTextField(content.title, onValueChange = { onChange(zone.copy(content = content.copy(title = it))) }, modifier = Modifier.fillMaxWidth())
             HelpLabel("FLAVOR", HelpKey.TcFlavor, modifier = Modifier.padding(top = 8.dp))
             InkTextField(content.flavor, onValueChange = { onChange(zone.copy(content = content.copy(flavor = it))) }, modifier = Modifier.fillMaxWidth())
+            HelpLabel("SCENE", HelpKey.TcScene, modifier = Modifier.padding(top = 8.dp))
+            InkSelect(content.scene, listOf("swordmaster", "library", "smithy"), { it }, { onChange(zone.copy(content = content.copy(scene = it))) }, modifier = Modifier.padding(top = 2.dp))
             TileNumber("OPTIONS OFFERED", HelpKey.TcOptionCount, content.optionCount, 0) { onChange(zone.copy(content = content.copy(optionCount = it))) }
             TileNumber("MAX ENCHANT LEVEL", HelpKey.FgMaxEnchant, content.maxEnchant, 0) { onChange(zone.copy(content = content.copy(maxEnchant = it))) }
             TileNumber("MAX AFFIXES", HelpKey.FgMaxAffixes, content.maxAffixes, 0) { onChange(zone.copy(content = content.copy(maxAffixes = it))) }

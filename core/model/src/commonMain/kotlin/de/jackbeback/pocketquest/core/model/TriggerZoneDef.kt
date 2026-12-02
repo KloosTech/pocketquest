@@ -77,6 +77,8 @@ sealed interface TriggerContent {
         /** Cap on enhancements + replacement per base action on one item. */
         val maxLessonsPerAction: Int = 3,
         val allowReplace: Boolean = true,
+        /** A scene shown above the panel: `swordmaster`, `library` or `smithy` (the files under `files/upgrade/`). */
+        val scene: String = "swordmaster",
         /** Single-use like Rest unless set. */
         val repeatable: Boolean = false,
     ) : TriggerContent {
@@ -96,6 +98,7 @@ sealed interface TriggerContent {
         val affixCost: Int = 0,
         val maxEnchant: Int = 3,
         val maxAffixes: Int = 2,
+        val scene: String = "smithy",
         val repeatable: Boolean = false,
     ) : TriggerContent {
         override val nodeType get() = NodeType.Forge

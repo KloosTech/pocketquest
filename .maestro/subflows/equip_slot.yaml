@@ -1,6 +1,6 @@
 # Opens ${SLOT}'s sheet, picks ${ITEM}, and checks the slot now holds it.
 appId: de.jackbeback.pocketquest
 ---
-- tapOn: "slot ${SLOT} empty"
+- tapOn: "slot ${SLOT} .*"
 - tapOn: "${ITEM}.*"
 - assertVisible: "slot ${SLOT} ${ITEM}"

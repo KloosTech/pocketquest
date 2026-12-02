@@ -125,6 +125,7 @@ object EnglishHelp : HelpStrings {
         IuGrantsFeature to HelpEntry("Grants feature", "A feature (modifiers plus granted actions) the wearer gains. This is how an affix can give an item a brand new action."),
         TcTitle to HelpEntry("Title", "The heading on the screen when the party reaches this tile."),
         TcFlavor to HelpEntry("Flavor", "One line of scene-setting under the title. Empty uses a default hint."),
+        TcScene to HelpEntry("Scene", "The picture shown above the equipment panel: the swordmaster's training ground, the library, or the smithy."),
         TcOptionCount to HelpEntry("Options offered", "How many choices (affixes or lessons) are drawn for the tapped item."),
         TcRepeatable to HelpEntry("Repeatable", "Off: the tile is used up after one purchase, like a campfire. On: the party may come back and buy again."),
         TcLessonCost to HelpEntry("Lesson cost (gold)", "What each lesson costs. 0 makes the Teacher free."),

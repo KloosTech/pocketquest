@@ -279,10 +279,10 @@ fun RunApp(catalog: Catalog, metaRepository: MetaRepository, runRepository: RunR
                 Screen.CharacterCreation -> CharacterCreationScreen(catalog) { name, archetype, abilityBonuses ->
                     val id = ChampionId(now().toString())
                     if (nav.canPop) {
-                        saveMeta(createChampion(currentMeta, id, name, archetype, abilityBonuses, status = ChampionStatus.Available))
+                        saveMeta(createChampion(currentMeta, id, name, archetype, abilityBonuses, status = ChampionStatus.Available, cat = catalog))
                         nav.pop()
                     } else {
-                        val withChampion = createChampion(currentMeta, id, name, archetype, abilityBonuses)
+                        val withChampion = createChampion(currentMeta, id, name, archetype, abilityBonuses, cat = catalog)
                         saveMeta(withChampion)
                         beginRun(listOf(withChampion.roster.getValue(id).toFreshPartyMember(catalog)))
                     }

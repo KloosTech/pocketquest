@@ -1,13 +1,18 @@
-# Upgrade tile: pick an action, pick one of the rolled upgrades, tile goes inert.
+# Teacher tile: pick an equipped item on the Equipment panel, pick the technique, learn a lesson; tile goes inert.
 appId: de.jackbeback.pocketquest
 ---
 - runFlow: subflows/new_run.yaml
 - tapOn: "tile .* Upgrade"
-- assertVisible: "Upgrade an Action"
-- takeScreenshot: upgrade_pick_action
-- tapOn: "Upgrade"
-- assertVisible: "Choose an upgrade for .*"
-- takeScreenshot: upgrade_pick_option
-- tapOn: "Choose"
+- assertVisible: "TEACHER"
+- takeScreenshot: teacher_pick_item
+# the warrior's signature techniques live on the starting gear, so the blade is lit
+- tapOn: "slot MainHand .*"
+- assertVisible: "Which technique?"
+- tapOn: "Bloody Slice"
+- takeScreenshot: teacher_offers
+- tapOn: "offer .*"
 - assertVisible: "Act 1"
 - assertVisible: "tile .* party Upgrade done"
+# the lesson stays on the blade: the slot now shows an upgrade badge
+- tapOn: "Equipment"
+- assertVisible: "slot MainHand Warrior's Blade \\+1"

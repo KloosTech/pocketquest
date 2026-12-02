@@ -1,6 +1,9 @@
 package de.jackbeback.pocketquest.core.run
 
 import de.jackbeback.pocketquest.core.model.ActionId
+import de.jackbeback.pocketquest.core.model.ActionPatch
+import de.jackbeback.pocketquest.core.model.Modifier
+import de.jackbeback.pocketquest.core.model.effectiveModifiers
 import de.jackbeback.pocketquest.core.model.Catalog
 import de.jackbeback.pocketquest.core.model.ItemInstance
 import de.jackbeback.pocketquest.core.model.ItemUpgradeDef
@@ -41,8 +44,17 @@ sealed interface ForgeOffer {
 
 fun enchantCost(content: TriggerContent.Forge, currentLevel: Int): Int = content.enchantBaseCost + content.enchantCostPerLevel * currentLevel
 
-/** Whether the item can take another enchant level here. */
-fun canEnchant(instance: ItemInstance, content: TriggerContent.Forge): Boolean = instance.enchantment < content.maxEnchant
+/**
+ * Whether the item can take another enchant level here — under the cap, and the level would actually do
+ * something (a stat bonus to grow, or a damaging action to sharpen). A dead offer is never shown.
+ */
+fun canEnchant(instance: ItemInstance, content: TriggerContent.Forge, cat: Catalog): Boolean =
+    instance.enchantment < content.maxEnchant && enchantHasEffect(instance, cat)
+
+private fun enchantHasEffect(instance: ItemInstance, cat: Catalog): Boolean {
+    if (instance.effectiveModifiers(cat).any { it is Modifier.Add }) return true
+    return instance.grantedActionIds(cat).any { ActionPatch.IncreaseDamage(1).appliesTo(cat.actionDef(instance.actionReplacements[it] ?: it)) }
+}
 
 /** Affixes this item could still roll: right slot, not already carried, below the cap. */
 fun candidateAffixes(slot: Slot, instance: ItemInstance, content: TriggerContent.Forge, cat: Catalog): List<ItemUpgradeDef> {
@@ -57,7 +69,7 @@ fun candidateAffixes(slot: Slot, instance: ItemInstance, content: TriggerContent
  */
 fun forgeOffers(slot: Slot, instance: ItemInstance, content: TriggerContent.Forge, cat: Catalog, rng: RngState): Pair<RngState, List<ForgeOffer>> {
     val offers = mutableListOf<ForgeOffer>()
-    if (canEnchant(instance, content)) offers += ForgeOffer.Enchant(instance.enchantment + 1, enchantCost(content, instance.enchantment))
+    if (canEnchant(instance, content, cat)) offers += ForgeOffer.Enchant(instance.enchantment + 1, enchantCost(content, instance.enchantment))
     val remaining = candidateAffixes(slot, instance, content, cat).toMutableList()
     var current = rng
     repeat(minOf(content.optionCount, remaining.size)) {

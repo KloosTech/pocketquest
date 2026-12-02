@@ -9,6 +9,8 @@ import de.jackbeback.pocketquest.core.model.AbilityScores
 import de.jackbeback.pocketquest.core.model.ArchetypeId
 import de.jackbeback.pocketquest.core.model.Catalog
 import de.jackbeback.pocketquest.core.model.Controller
+import de.jackbeback.pocketquest.core.model.Equipment
+import de.jackbeback.pocketquest.core.model.ItemInstance
 import de.jackbeback.pocketquest.core.run.MemberId
 import de.jackbeback.pocketquest.core.run.PartyMember
 import de.jackbeback.pocketquest.core.run.atFullHealth
@@ -30,9 +32,12 @@ fun createChampion(
     archetype: ArchetypeId,
     abilityBonuses: AbilityScores = AbilityScores.ZERO,
     status: ChampionStatus = ChampionStatus.OnRun,
+    /** docs/65: when given, the champion starts wearing the archetype's `startingEquipment`. */
+    cat: Catalog? = null,
 ): MetaState {
     require(id !in meta.roster) { "Champion ${id.raw} already exists" }
-    val record = ChampionRecord(id = id, name = name, archetype = archetype, abilityBonuses = abilityBonuses, status = status)
+    val starting = cat?.archetypes?.get(archetype)?.startingEquipment.orEmpty().mapValues { (_, item) -> ItemInstance(item) }
+    val record = ChampionRecord(id = id, name = name, archetype = archetype, abilityBonuses = abilityBonuses, status = status, equipment = Equipment(starting))
     return meta.copy(roster = meta.roster + (id to record))
 }
 

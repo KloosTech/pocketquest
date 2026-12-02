@@ -1,5 +1,6 @@
 package de.jackbeback.pocketquest.core.rules.resolver
 
+import de.jackbeback.pocketquest.core.rules.action.allActions
 import de.jackbeback.pocketquest.core.model.ActionCost
 import de.jackbeback.pocketquest.core.model.ActionId
 import de.jackbeback.pocketquest.core.model.AiProfileId
@@ -156,8 +157,8 @@ fun matchingReaction(reactor: Entity, event: GameEvent, cat: Catalog): ActionId?
     val health = reactor.health
     if (health != null && health.current <= 0) return null
 
-    val archetype = cat.archetype(reactor.archetype)
-    return archetype.actions
+    // docs/65: item-granted reactions count too, so use every action the entity can take, not just its archetype's.
+    return reactor.allActions(cat)
         .map { cat.actionDef(it) }
         .firstOrNull { def ->
             def.cost.action == ActionCost.Reaction &&

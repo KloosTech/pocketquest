@@ -1,11 +1,10 @@
-# If an Upgrade tile interrupted the walk, pick an action and confirm.
+# If a Teacher tile interrupted the walk, teach the blade something and confirm.
 appId: de.jackbeback.pocketquest
 ---
 - runFlow:
     when:
-      visible: "Upgrade an Action"
+      visible: "TEACHER"
     commands:
-      - tapOn: "Shield Up"
-      - tapOn: "Upgrade"
-      - tapOn: "+2 Damage"
-      - tapOn: "Choose"
+      - tapOn: "slot MainHand .*"
+      - tapOn: "Bloody Slice"
+      - tapOn: "offer .*"

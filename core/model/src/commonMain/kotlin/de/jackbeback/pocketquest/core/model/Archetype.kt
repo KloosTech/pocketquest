@@ -30,4 +30,9 @@ data class Archetype(
     val description: String = "",
     /** Shows up as a pickable option in character creation. Purely a UI filter — an archetype can still be spawned as a monster in an EncounterSpec regardless of this flag. */
     val isPlayerCharacter: Boolean = false,
+    /**
+     * docs/65: the gear a freshly created champion of this archetype starts with. Signature actions live on
+     * these items (through `ItemDef.grantsFeature`), so upgrades have an item to attach to. Empty for monsters.
+     */
+    val startingEquipment: Map<Slot, ItemId> = emptyMap(),
 )

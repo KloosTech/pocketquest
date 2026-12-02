@@ -34,6 +34,15 @@ object CatalogValidator {
         val problems = mutableListOf<String>()
 
         for (archetype in catalog.archetypes.values) {
+            // docs/65: starting gear must exist and be wearable where it is placed.
+            for ((slot, itemId) in archetype.startingEquipment) {
+                val item = catalog.items[itemId]
+                if (item == null) {
+                    problems += "Archetype '${archetype.id.raw}' starts with unknown item '${itemId.raw}'"
+                } else if (item.validSlots.isNotEmpty() && slot !in item.validSlots) {
+                    problems += "Archetype '${archetype.id.raw}' starts with '${itemId.raw}' in $slot, which that item cannot occupy"
+                }
+            }
             for (actionId in archetype.actions) {
                 if (actionId !in catalog.actions) {
                     problems += "Archetype '${archetype.id.raw}' references unknown action '${actionId.raw}'"
@@ -234,9 +243,9 @@ object CatalogValidator {
             } else if (upgrade.patches.isEmpty()) {
                 problems += "Action upgrade '${upgrade.id.raw}' has neither patches nor replaceWith, so it does nothing"
             }
-            // The lesson only ever reaches an item that grants this action through a feature.
-            if (catalog.features.values.none { upgrade.actionId in it.grantsActions }) {
-                problems += "Action upgrade '${upgrade.id.raw}' targets '${upgrade.actionId.raw}', which no feature grants, so no item can ever learn it"
+            // A lesson reaches an item through a feature's granted actions; an action nobody grants or lists is unreachable.
+            if (catalog.features.values.none { upgrade.actionId in it.grantsActions } && catalog.archetypes.values.none { upgrade.actionId in it.actions }) {
+                problems += "Action upgrade '${upgrade.id.raw}' targets '${upgrade.actionId.raw}', which no feature grants and no archetype lists, so it can never be learned"
             }
         }
 

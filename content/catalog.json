@@ -17,16 +17,16 @@
             "baseMaxAp": 2,
             "baseMaxMana": 10,
             "actions": [
-                "move",
-                "action5",
-                "action7",
-                "action8",
-                "action13"
+                "move"
             ],
             "aiProfile": "profile1",
             "spriteId": "knight",
             "description": "A disciplined shield-and-blade fighter who trades mobility for staying power — built to stand at the front line, guard nearby allies, and bleed enemies dry over a long fight.",
-            "isPlayerCharacter": true
+            "isPlayerCharacter": true,
+            "startingEquipment": {
+                "MainHand": "warriorBlade",
+                "OffHand": "warriorShield"
+            }
         },
         "archetype2": {
             "id": "archetype2",
@@ -252,6 +252,27 @@
             ],
             "icon": "club",
             "description": "A thick stone-set ring, worn by those who mean to weather anything."
+        },
+        "warriorBlade": {
+            "id": "warriorBlade",
+            "name": "Warrior's Blade",
+            "validSlots": [
+                "MainHand"
+            ],
+            "basePrice": 40,
+            "grantsFeature": "warriorBladeSkills",
+            "icon": "club",
+            "description": "A plain soldier's blade. Its techniques are taught to whoever carries it."
+        },
+        "warriorShield": {
+            "id": "warriorShield",
+            "name": "Warrior's Shield",
+            "validSlots": [
+                "OffHand"
+            ],
+            "basePrice": 30,
+            "grantsFeature": "warriorShieldSkills",
+            "description": "A dented round shield. It teaches its bearer to turn a blow aside and shove back."
         }
     },
     "actions": {
@@ -1074,6 +1095,22 @@
             "name": "New Feature 1",
             "grantsActions": [
                 "action2"
+            ]
+        },
+        "warriorBladeSkills": {
+            "id": "warriorBladeSkills",
+            "name": "Warrior's Blade Skills",
+            "grantsActions": [
+                "action5",
+                "action13"
+            ]
+        },
+        "warriorShieldSkills": {
+            "id": "warriorShieldSkills",
+            "name": "Warrior's Shield Skills",
+            "grantsActions": [
+                "action7",
+                "action8"
             ]
         }
     },
@@ -9676,6 +9713,16 @@
             "content": {
                 "type": "upgrade"
             }
+        },
+        "genericForge": {
+            "id": "genericForge",
+            "name": "Generic Forge",
+            "content": {
+                "type": "forge",
+                "enchantBaseCost": 20,
+                "enchantCostPerLevel": 15,
+                "affixCost": 30
+            }
         }
     },
     "hazards": {
@@ -9701,6 +9748,52 @@
                     },
                     "amount": 2,
                     "damageType": "Fire"
+                }
+            ]
+        }
+    },
+    "itemUpgrades": {
+        "itemUpgrade1": {
+            "id": "itemUpgrade1",
+            "name": "Keen Edge",
+            "description": "Honed to a finer edge, sharpening the hand that holds it.",
+            "validSlots": [
+                "MainHand"
+            ],
+            "modifiers": [
+                {
+                    "type": "add",
+                    "stat": "Str",
+                    "value": 1
+                }
+            ]
+        },
+        "itemUpgrade2": {
+            "id": "itemUpgrade2",
+            "name": "Stalwart",
+            "description": "Reinforced to take a hit.",
+            "validSlots": [
+                "OffHand",
+                "Armor",
+                "Helm"
+            ],
+            "modifiers": [
+                {
+                    "type": "add",
+                    "stat": "ArmorClass",
+                    "value": 1
+                }
+            ]
+        },
+        "itemUpgrade3": {
+            "id": "itemUpgrade3",
+            "name": "Hardy",
+            "description": "Lends its bearer extra vitality.",
+            "modifiers": [
+                {
+                    "type": "add",
+                    "stat": "MaxHp",
+                    "value": 4
                 }
             ]
         }

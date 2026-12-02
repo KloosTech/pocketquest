@@ -1,8 +1,8 @@
 # 65 — Item and action upgrades (Forge and Teacher)
 
-**Status: spec, not implemented.** Supersedes the storage and scope decisions of
+**Status: implemented** (core, game UI, designer, shipped content). Supersedes the storage and scope decisions of
 [59-action-upgrades.md](59-action-upgrades.md) (upgrades keyed per character, items out of scope).
-Everything below is a proposal for review; nothing here changes code yet.
+"Resolved decisions and deviations" below lists what the user decided and where the code differs from the first draft.
 
 ## Decided with the user
 
@@ -82,7 +82,7 @@ sealed interface ActionUpgradeKind {
   A replacement is the right tool when the change is a different shape, not a bigger number.
 - The generic numeric patches (+damage, −cost, +range…) stay available as small "drill" lessons, but the
   authored pool is what makes a Teacher worth visiting.
-- Replacing an action clears the enhancements on it (they were tuned for the old action) and its further
+- Replacing an action keeps the enhancements that still apply to the variant (see Resolved decisions); further
   lessons come from the replacement's own authored pool. An action can be replaced once.
 - A lesson may carry a trade-off (e.g. +damage with recoil) simply by authoring both sides in `patches`/the
   variant action; no engine support is needed.
@@ -155,11 +155,36 @@ trade-off lessons and replacements keep a Teacher from being "+1 damage, again".
 - `TriggerContent.Upgrade` maps to `Teacher` with a legacy "random generic lessons" pool so existing
   maps keep working until they are re-authored.
 
+## Resolved decisions and deviations
+
+User answers to the four open questions:
+
+1. **Bag holds instances.** `Inventory.items` is `List<ItemInstance>`; upgrades follow an item through bag, stash,
+   shop and loot. No save migration: there were no old inventories.
+2. **Signature actions move onto starting gear.** `Archetype.startingEquipment` (new) names the gear a fresh
+   champion starts with; the Warrior's blade and shield carry its techniques via `grantsFeature`. The archetype keeps
+   only `move`. `createChampion(..., cat = catalog)` applies the kit.
+3. **Upgrades are additive.** Enchant levels and affixes stack, and a replacement does not wipe earlier enhancements:
+   those that still apply to the new action are kept (the rest stay recorded but inert).
+4. **Sale price rises 25% of the base sell value per upgrade point** (`UPGRADE_SELL_BONUS`). A point is an enchant level,
+   an affix, an action enhancement or a replacement. Upgrades are kept through the shop (bag instances are sold as they are).
+
+Where the code differs from the draft above:
+
+- `ActionUpgradeDef` gained `replaceWith: ActionId?` (null = enhancement, patches) instead of a sealed `ActionUpgradeKind`;
+  the JSON stays compatible with every existing authored upgrade.
+- The Teacher keeps the `upgrade` serial name and `NodeType.Upgrade` so existing maps load; `TriggerContent.Upgrade` became a
+  data class with the Teacher settings. The Forge is the new `NodeType.Forge` / `TriggerContent.Forge`.
+- Enchant is generic, not authored per item: each level adds one point of magnitude to every `Add` modifier and +1 damage
+  to the item's damaging actions. An enchant that would change nothing is never offered (`canEnchant`).
+- Item-granted actions are substituted through `Entity.actionOverrides` using `__item__<member>__<slot>__<base>` ids,
+  materialised by `effectiveCatalog`. If two equipped items grant the same base action the later slot wins.
+- `matchingReaction` now reads `allActions`, so a reaction granted by gear fires like an innate one.
+- Legacy `PartyMember.actionPatches` (archetype-innate actions) still works for monsters and old content but nothing in the
+  UI creates new entries; the Teacher only works on items.
+- The validator also checks starting gear, replacement targets, and that a lesson's action is reachable.
+
 ## Open
 
-1. Confirm bag-holds-instances (option A above).
-2. Do player archetypes' signature actions move onto their starting items (content task), as proposed?
-3. Replace semantics as written (clears enhancements, once per action), or should enhancements that still
-   apply survive a replacement?
-4. Does an upgraded item keep its upgrades through the Shop (sell/rebuy)? Proposed: yes, and the sell price
-   rises with upgrades.
+Nothing blocking. Follow-ups: author replacement variants and more affixes in the editor; place Forge tiles on maps;
+buying an upgraded item back from a shop is not modelled (shops sell plain items).

@@ -26,7 +26,7 @@ enum class HelpKey {
 
     // --- Item upgrade (Forge affix) editor fields + Forge/Teacher tile settings (docs/65) ---
     IuName, IuDescription, IuValidSlots, IuModifiers, IuGrantsFeature,
-    TcTitle, TcFlavor, TcOptionCount, TcRepeatable, TcLessonCost, TcMaxLessons, TcAllowReplace,
+    TcTitle, TcFlavor, TcScene, TcOptionCount, TcRepeatable, TcLessonCost, TcMaxLessons, TcAllowReplace,
     FgEnchantBaseCost, FgEnchantCostPerLevel, FgAffixCost, FgMaxEnchant, FgMaxAffixes,
 
     // --- Item editor fields ---

@@ -60,8 +60,8 @@ import tech.kloos.kompound.text.KText
 @Composable
 fun ForgeNodeScreen(run: RunState, cat: Catalog, content: TriggerContent.Forge, onDone: (RunState, Boolean) -> Unit) {
     UpgradeShell(
-        run = run, cat = cat, title = content.title, flavor = content.flavor.ifBlank { "Pick a piece of gear to improve." },
-        canUpgrade = { slot, item -> canEnchant(item, content) || candidateAffixes(slot, item, content, cat).isNotEmpty() },
+        run = run, cat = cat, title = content.title, scene = content.scene, flavor = content.flavor.ifBlank { "Pick a piece of gear to improve." },
+        canUpgrade = { slot, item -> canEnchant(item, content, cat) || candidateAffixes(slot, item, content, cat).isNotEmpty() },
         onDone = onDone,
     ) { working, member, slot, item, commit ->
         val offered = remember(member.memberId, slot, item) { forgeOffers(slot, item, content, cat, working.rng) }
@@ -109,7 +109,7 @@ private fun itemChangeLines(before: ItemInstance, after: ItemInstance, cat: Cata
 @Composable
 fun TeacherNodeScreen(run: RunState, cat: Catalog, content: TriggerContent.Upgrade, onDone: (RunState, Boolean) -> Unit) {
     UpgradeShell(
-        run = run, cat = cat, title = content.title, flavor = content.flavor.ifBlank { "Choose an item, then a technique to teach it." },
+        run = run, cat = cat, title = content.title, scene = content.scene, flavor = content.flavor.ifBlank { "Choose an item, then a technique to teach it." },
         canUpgrade = { _, item -> teachableActions(item, content, cat).isNotEmpty() },
         onDone = onDone,
     ) { working, member, slot, item, commit ->
@@ -157,6 +157,7 @@ private fun UpgradeShell(
     run: RunState,
     cat: Catalog,
     title: String,
+    scene: String,
     flavor: String,
     canUpgrade: (Slot, ItemInstance) -> Boolean,
     onDone: (RunState, Boolean) -> Unit,
@@ -180,6 +181,11 @@ private fun UpgradeShell(
         }
         KText(flavor, textStyle = TextStyle(color = STEEL, fontSize = 13.sp), modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))
         Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            // Ambience for the pick step only; once an item is chosen the offers need the room.
+            if (picked == null) {
+                SceneFrame("upgrade/$scene.jpg", title, GOLD_DIM)
+                Spacer(Modifier.height(8.dp))
+            }
             if (run.party.size > 1) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     run.party.forEach { GoldButton(it.name, selected = it.memberId == memberId) { memberId = it.memberId; slot = null; message = null } }
