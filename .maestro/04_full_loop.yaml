@@ -1,0 +1,22 @@
+# Whole act 1 loop: Normal -> Rest -> Elite -> Boss, every fight won via the debug hook.
+appId: de.jackbeback.pocketquest
+---
+- runFlow: subflows/new_run.yaml
+- runFlow:
+    file: subflows/win_encounter.yaml
+    env:
+      TILE: "tile .* Encounter Normal"
+- tapOn: "tile .* Rest"
+- tapOn: "Continue"
+- runFlow:
+    file: subflows/win_encounter.yaml
+    env:
+      TILE: "tile .* Encounter Elite"
+- takeScreenshot: before_boss
+- runFlow:
+    file: subflows/win_encounter.yaml
+    env:
+      TILE: "tile .* Encounter Boss"
+- takeScreenshot: after_boss
+# winning the act-1 boss advances to act 2's freshly generated map
+- assertVisible: "Act 2"

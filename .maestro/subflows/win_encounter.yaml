@@ -1,0 +1,13 @@
+# Walk onto the tile whose description matches ${TILE}, win via the debug hook, and wait for the map.
+# An Upgrade tile on the route interrupts the walk; settle it and tap the target again.
+appId: de.jackbeback.pocketquest
+---
+- tapOn: ${TILE}
+- runFlow: resolve_upgrade.yaml
+- runFlow:
+    when:
+      notVisible: "Debug: Win"
+    commands:
+      - tapOn: ${TILE}
+- tapOn: "Debug: Win"
+- assertVisible: "Act [0-9]+"

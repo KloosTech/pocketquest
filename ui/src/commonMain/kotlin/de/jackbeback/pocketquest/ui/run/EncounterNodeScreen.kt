@@ -1,6 +1,7 @@
 package de.jackbeback.pocketquest.ui.run
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,6 +33,7 @@ import de.jackbeback.pocketquest.core.run.resolveEncounterNode
 import de.jackbeback.pocketquest.core.run.resolveEncounterSkipCheck
 import de.jackbeback.pocketquest.core.run.startEncounter
 import de.jackbeback.pocketquest.ui.App
+import de.jackbeback.pocketquest.ui.DebugHooks
 import de.jackbeback.pocketquest.ui.ink.INK
 import de.jackbeback.pocketquest.ui.ink.INK_FAINT
 import de.jackbeback.pocketquest.ui.ink.InkButton
@@ -110,14 +112,31 @@ fun EncounterNodeScreen(
         }
         CenteredMessage("Entering battle…")
     } else {
-        App(
-            initialState = handle.resolver.state,
-            catalog = catalog,
-            onEncounterEnd = { final -> onRunUpdated(finishEncounter(run, final, catalog)) },
-            onOpenSettings = onOpenSettings,
-            onOpenInventory = onOpenInventory,
-            onOpenGuide = onOpenGuide,
-            settings = settings,
-        )
+        Box(modifier = Modifier.fillMaxSize()) {
+            App(
+                initialState = handle.resolver.state,
+                catalog = catalog,
+                onEncounterEnd = { final -> onRunUpdated(finishEncounter(run, final, catalog)) },
+                onOpenSettings = onOpenSettings,
+                onOpenInventory = onOpenInventory,
+                onOpenGuide = onOpenGuide,
+                settings = settings,
+            )
+            if (DebugHooks.enabled) {
+                // finishEncounter only reads the party's entity HP (+ loot/rng) from the final state, so
+                // "win" is just the untouched encounter state and "lose" zeroes every party entity.
+                Row(modifier = Modifier.align(Alignment.TopCenter).padding(top = 84.dp)) {
+                    InkButton("Debug: Win", onClick = { onRunUpdated(finishEncounter(run, handle.resolver.state, catalog)) })
+                    Spacer(Modifier.size(8.dp))
+                    InkButton("Debug: Lose", onClick = {
+                        val state = handle.resolver.state
+                        val fallen = state.copy(entities = state.entities.map { e ->
+                            if (e.id in handle.memberToEntity.values) e.copy(health = e.health?.copy(current = 0)) else e
+                        })
+                        onRunUpdated(finishEncounter(run, fallen, catalog))
+                    })
+                }
+            }
+        }
     }
 }

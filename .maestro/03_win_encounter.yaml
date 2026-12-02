@@ -1,0 +1,18 @@
+# Game loop: overworld -> Encounter tile -> (debug) win -> loot/continue -> back on the map, tile done.
+# Battles themselves are not played here; Debug: Win feeds the real finishEncounter path.
+appId: de.jackbeback.pocketquest
+---
+- runFlow: subflows/new_run.yaml
+- tapOn: "tile .* Encounter Normal"
+- runFlow: subflows/resolve_upgrade.yaml
+- runFlow:
+    when:
+      notVisible: "Debug: Win"
+    commands:
+      - tapOn: "tile .* Encounter Normal"
+- assertVisible: "Debug: Win"
+- takeScreenshot: battle
+- tapOn: "Debug: Win"
+- takeScreenshot: after_win
+- assertVisible: "Act 1"
+- assertVisible: "tile .* party Encounter Normal done"
