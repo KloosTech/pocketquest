@@ -349,19 +349,8 @@ fun RunScreen(run: RunState, catalog: Catalog, pools: ContentPools, onRunUpdated
         )
         is TriggerContent.Event -> EventNodeScreen(run, catalog, content, pools.events) { onRunUpdated(it.markCleared()) }
         is TriggerContent.Shop -> ShopNodeScreen(run, catalog, content, pools.shops) { onRunUpdated(it.leaveTrigger()) }
-        TriggerContent.Rest -> RestNodeScreen { onRunUpdated(applyRest(run, catalog).markCleared()) }
+        TriggerContent.Rest -> RestNodeScreen(run, catalog) { onRunUpdated(applyRest(run, catalog).markCleared()) }
         TriggerContent.Upgrade -> UpgradeNodeScreen(run, catalog, onRunUpdated = onRunUpdated)
-    }
-}
-
-@Composable
-private fun RestNodeScreen(onContinue: () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(24.dp)) {
-        KText("Rest", textStyle = TextStyle(color = INK, fontSize = 20.sp))
-        Spacer(modifier = Modifier.size(12.dp))
-        KText("The party makes camp and recovers.", textStyle = TextStyle(color = INK_FAINT, fontSize = 14.sp))
-        Spacer(modifier = Modifier.size(16.dp))
-        InkButton("Continue", onClick = onContinue)
     }
 }
 
