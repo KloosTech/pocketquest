@@ -5,6 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import tech.kloos.kompound.text.KText
@@ -47,49 +53,57 @@ fun ShopNodeScreen(run: RunState, cat: Catalog, content: TriggerContent.Shop, po
     var working by remember(run.partyPos) { mutableStateOf(run.copy(rng = rngAfterOffer)) }
     var message by remember(run.partyPos) { mutableStateOf<String?>(null) }
 
-    Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(24.dp)) {
-        KText("Shop", textStyle = TextStyle(color = INK, fontSize = 20.sp))
-        KText("Gold: ${working.gold}", textStyle = TextStyle(color = INK_FAINT, fontSize = 13.sp))
-        Spacer(modifier = Modifier.size(12.dp))
-
-        offered.forEach { entry ->
-            Row(modifier = Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                KText("${cat.itemDef(entry.item).name} — ${entry.price}g", modifier = Modifier.padding(end = 8.dp), textStyle = TextStyle(color = INK, fontSize = 14.sp))
-                InkButton(
-                    "Buy",
-                    onClick = {
-                        when (val result = buy(working, entry, cat)) {
-                            is BuyResult.Bought -> { working = result.run; message = null }
-                            is BuyResult.Rejected -> message = result.reasons.joinToString(", ") { it.toString() }
-                        }
-                    },
-                )
-            }
+    Column(modifier = Modifier.fillMaxSize().background(PAPER).statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+            KText("Shop", textStyle = TextStyle(color = INK, fontSize = 28.sp), modifier = Modifier.weight(1f))
+            KText("Gold: ${working.gold}", textStyle = TextStyle(color = INK, fontSize = 16.sp))
         }
-
         Spacer(modifier = Modifier.size(16.dp))
-        KText("Inventory", textStyle = TextStyle(color = INK, fontSize = 16.sp))
-        working.inventory.items.distinct().forEach { item ->
-            Row(modifier = Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                KText(cat.itemDef(item).name, modifier = Modifier.padding(end = 8.dp), textStyle = TextStyle(color = INK, fontSize = 14.sp))
-                InkButton(
-                    "Sell",
-                    onClick = {
-                        when (val result = sell(working, item, cat)) {
-                            is SellResult.Sold -> { working = result.run; message = null }
-                            is SellResult.Rejected -> message = result.reasons.joinToString(", ") { it.toString() }
-                        }
-                    },
-                )
-            }
-        }
 
-        message?.let {
+        // Stock and inventory scroll; Leave Shop stays pinned at the bottom edge.
+        Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            offered.forEach { entry ->
+                ShopRow("${cat.itemDef(entry.item).name}", "${entry.price}g", "Buy") {
+                    when (val result = buy(working, entry, cat)) {
+                        is BuyResult.Bought -> { working = result.run; message = null }
+                        is BuyResult.Rejected -> message = result.reasons.joinToString(", ") { it.toString() }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.size(24.dp))
+            KText("Inventory", textStyle = TextStyle(color = INK, fontSize = 18.sp))
             Spacer(modifier = Modifier.size(8.dp))
-            KText(it, textStyle = TextStyle(color = INK_FAINT, fontSize = 12.sp))
+            if (working.inventory.items.isEmpty()) {
+                KText("Nothing to sell.", textStyle = TextStyle(color = INK_FAINT, fontSize = 14.sp))
+            }
+            working.inventory.items.distinct().forEach { item ->
+                val count = working.inventory.items.count { it == item }
+                ShopRow(cat.itemDef(item).name + if (count > 1) " ×$count" else "", null, "Sell") {
+                    when (val result = sell(working, item, cat)) {
+                        is SellResult.Sold -> { working = result.run; message = null }
+                        is SellResult.Rejected -> message = result.reasons.joinToString(", ") { it.toString() }
+                    }
+                }
+            }
+
+            message?.let {
+                Spacer(modifier = Modifier.size(8.dp))
+                KText(it, textStyle = TextStyle(color = INK_FAINT, fontSize = 13.sp))
+            }
         }
 
-        Spacer(modifier = Modifier.size(16.dp))
-        InkButton("Leave Shop", onClick = { onDone(working) })
+        Spacer(modifier = Modifier.size(12.dp))
+        InkButton("Leave Shop", modifier = Modifier.fillMaxWidth(), emphasized = true, onClick = { onDone(working) })
+    }
+}
+
+/** One shop line: name left, optional price and the action button right-aligned so every row's button lines up. */
+@Composable
+private fun ShopRow(name: String, price: String?, action: String, onClick: () -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        KText(name, textStyle = TextStyle(color = INK, fontSize = 16.sp), modifier = Modifier.weight(1f))
+        if (price != null) KText(price, textStyle = TextStyle(color = INK_FAINT, fontSize = 14.sp), modifier = Modifier.padding(end = 12.dp))
+        InkButton(action, modifier = Modifier.width(88.dp), onClick = onClick)
     }
 }

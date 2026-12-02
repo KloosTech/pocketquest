@@ -272,6 +272,15 @@ fun App(initialState: GameState, catalog: Catalog, onEncounterEnd: (GameState) -
     // could still be undone — cleared the moment anything beyond pure repositioning happens.
     var moveUndoSnapshot by remember { mutableStateOf<GameState?>(null) }
     val scope = rememberCoroutineScope()
+    // Start with the whole map in view: the largest integer zoom (doc16 keeps zoom on integer steps
+    // so pixel art stays crisp) at which the map still fits the board viewport, camera on its centre.
+    // Once per battle — after this the player's pan/zoom and the follow-camera own the view.
+    LaunchedEffect(viewportSize != Size.Zero) {
+        if (viewportSize == Size.Zero) return@LaunchedEffect
+        val fit = minOf(viewportSize.width / (state.map.width * TILE_PX), viewportSize.height / (state.map.height * TILE_PX))
+        world.zoom.snapTo(fit.toInt().coerceIn(MIN_ZOOM, MAX_ZOOM).toFloat())
+        world.camera.snapTo(Offset(state.map.width * TILE_PX / 2f, state.map.height * TILE_PX / 2f))
+    }
     // Reloads only when the map itself changes (a new encounter), not on every state update within
     // one — floorTexture/wallHatch/props are static for the battle, same as BattleMap's terrain.
     val mapAssets by produceState<MapAssets?>(initialValue = null, state.map) {

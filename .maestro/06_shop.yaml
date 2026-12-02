@@ -1,0 +1,23 @@
+# Shop is revisitable: Leave Shop returns to the map (regression: it used to re-open the shop
+# forever), and stepping off and back onto the tile opens it again.
+appId: de.jackbeback.pocketquest
+---
+- runFlow: subflows/new_run.yaml
+- tapOn: "tile .* Shop"
+- runFlow: subflows/resolve_upgrade.yaml
+- runFlow:
+    when:
+      notVisible: "Leave Shop"
+    commands:
+      - tapOn: "tile .* Shop"
+- assertVisible: "Leave Shop"
+- takeScreenshot: shop
+- tapOn: "Leave Shop"
+- assertVisible: "Act 1"
+- assertNotVisible: "Leave Shop"
+- assertVisible: "tile .* party Shop"
+# off the shop tile and back on: it triggers again
+- tapOn: "tile 0,0.*"
+- tapOn: "tile .* Shop"
+- runFlow: subflows/resolve_upgrade.yaml
+- assertVisible: "Leave Shop"

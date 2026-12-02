@@ -5,6 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -52,10 +57,14 @@ fun UpgradeNodeScreen(run: RunState, cat: Catalog, onRunUpdated: (RunState) -> U
     var working by remember(run.partyPos) { mutableStateOf(run) }
     var step by remember(run.partyPos) { mutableStateOf<UpgradeStep>(UpgradeStep.PickAction) }
 
-    Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(24.dp)) {
-        KText("Upgrade an Action", textStyle = TextStyle(color = INK, fontSize = 20.sp))
+    Column(modifier = Modifier.fillMaxSize().background(PAPER).statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
+        KText("Upgrade an Action", textStyle = TextStyle(color = INK, fontSize = 28.sp))
         Spacer(modifier = Modifier.size(12.dp))
 
+        // Content scrolls; the exit button (Back / Skip) stays pinned at the bottom edge so a party
+        // with many actions can never push it off-screen. Skip is the only way out of a tile whose
+        // actions have no upgrades left — without it that screen would be a softlock.
+        Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
         when (val current = step) {
             UpgradeStep.PickAction -> {
                 working.party.forEach { member ->
@@ -68,6 +77,7 @@ fun UpgradeNodeScreen(run: RunState, cat: Catalog, onRunUpdated: (RunState) -> U
                             KText(cat.actionDef(actionId).name, textStyle = TextStyle(color = INK, fontSize = 14.sp), modifier = Modifier.weight(1f))
                             InkButton(
                                 "Upgrade",
+                                modifier = Modifier.width(120.dp),
                                 onClick = {
                                     val (advancedRng, options) = offerUpgradeOptions(actionId, cat, working.rng)
                                     working = working.copy(rng = advancedRng)
@@ -95,7 +105,7 @@ fun UpgradeNodeScreen(run: RunState, cat: Catalog, onRunUpdated: (RunState) -> U
                         }
                         InkButton(
                             "Choose",
-                            modifier = Modifier.padding(top = 4.dp),
+                            modifier = Modifier.padding(top = 4.dp).fillMaxWidth(),
                             onClick = {
                                 val updated = applyUpgrade(working, current.picked.memberId, current.picked.actionId, option)
                                 onRunUpdated(updated.markCleared())
@@ -103,9 +113,13 @@ fun UpgradeNodeScreen(run: RunState, cat: Catalog, onRunUpdated: (RunState) -> U
                         )
                     }
                 }
-                Spacer(modifier = Modifier.size(8.dp))
-                InkButton("Back", onClick = { step = UpgradeStep.PickAction })
             }
+        }
+        }
+        Spacer(modifier = Modifier.size(12.dp))
+        when (step) {
+            UpgradeStep.PickAction -> InkButton("Skip", modifier = Modifier.fillMaxWidth(), onClick = { onRunUpdated(working.markCleared()) })
+            is UpgradeStep.PickUpgrade -> InkButton("Back", modifier = Modifier.fillMaxWidth(), onClick = { step = UpgradeStep.PickAction })
         }
     }
 }

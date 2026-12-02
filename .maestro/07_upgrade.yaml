@@ -1,0 +1,13 @@
+# Upgrade tile: pick an action, pick one of the rolled upgrades, tile goes inert.
+appId: de.jackbeback.pocketquest
+---
+- runFlow: subflows/new_run.yaml
+- tapOn: "tile .* Upgrade"
+- assertVisible: "Upgrade an Action"
+- takeScreenshot: upgrade_pick_action
+- tapOn: "Upgrade"
+- assertVisible: "Choose an upgrade for .*"
+- takeScreenshot: upgrade_pick_option
+- tapOn: "Choose"
+- assertVisible: "Act 1"
+- assertVisible: "tile .* party Upgrade done"

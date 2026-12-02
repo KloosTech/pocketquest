@@ -1,0 +1,12 @@
+# Wiping in a fight ends the run (permadeath) and returns to a usable screen.
+appId: de.jackbeback.pocketquest
+---
+- runFlow: subflows/new_run.yaml
+- tapOn: "tile .* Encounter Normal"
+- runFlow: subflows/resolve_upgrade.yaml
+- tapOn: "Debug: Lose"
+- takeScreenshot: after_lose
+- assertVisible: "The party has fallen…"
+- tapOn: "Continue"
+- takeScreenshot: hub_after_lose
+- assertVisible: "Create a Champion"
