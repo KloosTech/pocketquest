@@ -16,8 +16,8 @@ appId: de.jackbeback.pocketquest
 - assertVisible: "Act 1"
 - assertNotVisible: "Leave Shop"
 - assertVisible: "tile .* party Shop"
-# off the shop tile and back on: it triggers again
-- tapOn: "tile 0,0.*"
+# one tile aside (no marker zone there) and back on: the shop triggers again
+- tapOn: "tile 7,1"
 - tapOn: "tile .* Shop"
 - runFlow: subflows/resolve_upgrade.yaml
 - assertVisible: "Leave Shop"

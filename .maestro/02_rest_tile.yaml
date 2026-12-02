@@ -4,13 +4,8 @@ appId: de.jackbeback.pocketquest
 ---
 - runFlow: subflows/new_run.yaml
 - tapOn: "tile .* Rest"
-# the straight-line walk may cross other markers; settle whichever one interrupts, then resume
+# the walk may cross an Upgrade tile; settle it and the walk resumes on its own to the Rest tile
 - runFlow: subflows/resolve_upgrade.yaml
-- runFlow:
-    when:
-      notVisible: "The party makes camp and recovers."
-    commands:
-      - tapOn: "tile .* Rest"
 - assertVisible: "The party makes camp and recovers."
 - takeScreenshot: rest_screen
 - tapOn: "Continue"

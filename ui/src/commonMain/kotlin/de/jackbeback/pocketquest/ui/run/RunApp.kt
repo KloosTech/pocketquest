@@ -36,6 +36,7 @@ import de.jackbeback.pocketquest.core.model.EncounterPool
 import de.jackbeback.pocketquest.core.model.EncounterTier
 import de.jackbeback.pocketquest.core.model.EventPool
 import de.jackbeback.pocketquest.core.model.ShopPool
+import de.jackbeback.pocketquest.core.model.GridPos
 import de.jackbeback.pocketquest.core.model.TriggerContent
 import de.jackbeback.pocketquest.core.progression.createChampion
 import de.jackbeback.pocketquest.core.progression.formParty
@@ -302,6 +303,10 @@ fun RunApp(catalog: Catalog, metaRepository: MetaRepository, runRepository: RunR
 // pattern PlaytestPanel already established for combat via the real App composable).
 @Composable
 fun RunScreen(run: RunState, catalog: Catalog, pools: ContentPools, onRunUpdated: (RunState) -> Unit, onRunEnded: (RunState) -> Unit, onOpenSettings: () -> Unit, onOpenInventory: () -> Unit, onOpenGuide: () -> Unit, settings: GameplaySettings) {
+    // Survives the overworld being swapped out for a marker's screen, so a walk interrupted by a
+    // marker on its route resumes afterwards (see OverworldScreen.walkTarget).
+    var walkTarget by remember { mutableStateOf<GridPos?>(null) }
+
     // docs/38-loot-reveal-screen.md: ahead of even the outcome check — the boss fight that ends the
     // run can still drop loot, and the player should see what they found before "Victory!", not have
     // it silently skipped because run.outcome was set the same finishEncounter call that rolled it.
@@ -312,7 +317,7 @@ fun RunScreen(run: RunState, catalog: Catalog, pools: ContentPools, onRunUpdated
 
     val outcome = run.outcome
     if (outcome != null) {
-        RunEndScreen(outcome) { onRunEnded(run) }
+        RunEndScreen(run, outcome) { onRunEnded(run) }
         return
     }
 
@@ -337,7 +342,7 @@ fun RunScreen(run: RunState, catalog: Catalog, pools: ContentPools, onRunUpdated
     val triggerable = content != null && (content is TriggerContent.Shop || run.partyPos !in run.clearedMarkers) && run.partyPos != run.leftTriggerAt
     if (!triggerable) {
         val map = catalog.overworldMapDef(run.overworldMap)
-        OverworldScreen(run, map, catalog, onMove = { pos -> onRunUpdated(run.moveTo(pos)) })
+        OverworldScreen(run, map, catalog, onMove = { pos -> onRunUpdated(run.moveTo(pos)) }, walkTarget = walkTarget, onWalkTargetChanged = { walkTarget = it })
         return
     }
 
@@ -351,18 +356,6 @@ fun RunScreen(run: RunState, catalog: Catalog, pools: ContentPools, onRunUpdated
         is TriggerContent.Shop -> ShopNodeScreen(run, catalog, content, pools.shops) { onRunUpdated(it.leaveTrigger()) }
         TriggerContent.Rest -> RestNodeScreen(run, catalog) { onRunUpdated(applyRest(run, catalog).markCleared()) }
         TriggerContent.Upgrade -> UpgradeNodeScreen(run, catalog, onRunUpdated = onRunUpdated)
-    }
-}
-
-@Composable
-private fun RunEndScreen(outcome: RunOutcome, onContinue: () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(24.dp)) {
-        KText(
-            if (outcome == RunOutcome.Success) "Victory!" else "The party has fallen…",
-            textStyle = TextStyle(color = INK, fontSize = 22.sp),
-        )
-        Spacer(modifier = Modifier.size(16.dp))
-        InkButton("Continue", onClick = onContinue)
     }
 }
 

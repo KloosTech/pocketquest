@@ -7,6 +7,8 @@ appId: de.jackbeback.pocketquest
 - tapOn: "Debug: Lose"
 - takeScreenshot: after_lose
 - assertVisible: "The party has fallen…"
+- assertVisible: "Gold lost"
+- takeScreenshot: run_end_lose
 - tapOn: "Continue"
 - takeScreenshot: hub_after_lose
 - assertVisible: "Create a Champion"

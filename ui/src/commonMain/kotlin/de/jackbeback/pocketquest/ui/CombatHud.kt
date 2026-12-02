@@ -42,6 +42,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import tech.kloos.kompound.text.KText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -202,7 +203,7 @@ internal fun TurnOrderStrip(
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onToggleThreat)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
-            KText("⚠", textStyle = TextStyle(color = if (threatOverlayOn) Color.White else INK, fontSize = 14.sp))
+            KText("Threat", textStyle = TextStyle(color = if (threatOverlayOn) Color.White else INK, fontSize = 13.sp))
         }
         // Before combat starts, turn.activeIndex is just wherever initiative happened to land at
         // spawn — could easily be an enemy, which reads as "it's the enemy's turn" during a mode
@@ -222,7 +223,15 @@ internal fun TurnOrderStrip(
         // bound, so overflowing tokens have real room to scroll in, and the log button — placed
         // right after this box, which already extends to the row's end — lands at the true right
         // edge for free, with no separate push needed.
-        Row(modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+        val stripScroll = rememberScrollState()
+        val tokenPx = with(LocalDensity.current) { 42.dp.toPx() }
+        // Keep the active token in view: a big encounter's order is wider than the screen, and the
+        // heroes' own tokens used to sit off-screen with only a row of identical goblins showing.
+        LaunchedEffect(activeId) {
+            val index = state.turn.order.indexOf(activeId)
+            if (index >= 0) stripScroll.animateScrollTo((index * tokenPx - tokenPx * 2).toInt().coerceAtLeast(0))
+        }
+        Row(modifier = Modifier.weight(1f).horizontalScroll(stripScroll)) {
             state.turn.order.forEach { id ->
                 val entity = state.byId[id] ?: return@forEach
                 // Nothing removes a dead entity from turn.order in THIS demo (DestroyEntity exists as
@@ -237,6 +246,9 @@ internal fun TurnOrderStrip(
                         .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelectEntity(id) },
                     contentAlignment = Alignment.Center,
                 ) {
+                    // Faction ring on every token (hero green-ish, enemy red-ish via colorFor), so
+                    // "which of these are mine" reads without opening Inspect on each one.
+                    if (id != activeId) Box(Modifier.size(28.dp).border(1.5.dp, colorFor(entity.actor?.faction).copy(alpha = if (alive) 0.9f else 0.3f), CircleShape))
                     if (id == activeId) {
                         // Player's own turn reads as green — easy to spot at a glance without
                         // reading names; an active enemy keeps the plain ink ring (still your turn

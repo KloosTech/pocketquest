@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import tech.kloos.kompound.text.KText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -91,7 +92,15 @@ private data class OverworldSprite(val bitmap: ImageBitmap, val tilesW: Int, val
  * decorations already follow.
  */
 @Composable
-fun OverworldScreen(run: RunState, map: OverworldMapDef, cat: Catalog, onMove: (GridPos) -> Unit) {
+fun OverworldScreen(
+    run: RunState,
+    map: OverworldMapDef,
+    cat: Catalog,
+    onMove: (GridPos) -> Unit,
+    /** Where the player last asked to walk — owned by the caller so it outlives this composable: a marker on the route swaps this screen out, and on coming back the walk resumes to here instead of stopping dead at the marker. */
+    walkTarget: GridPos? = null,
+    onWalkTargetChanged: (GridPos?) -> Unit = {},
+) {
     val battleMap = remember(map) { map.toBattleMap() }
     val scope = rememberCoroutineScope()
     var animating by remember(run.overworldMap) { mutableStateOf(false) }
@@ -139,6 +148,29 @@ fun OverworldScreen(run: RunState, map: OverworldMapDef, cat: Catalog, onMove: (
         return GridPos(col, row)
     }
 
+    // Walks the party along the shortest path, one tile per step. The coroutine lives in this
+    // screen's scope, so stepping onto a marker (which swaps the screen) cancels it — the caller's
+    // [walkTarget] survives that and the LaunchedEffect below picks the walk back up on return.
+    fun walkTo(target: GridPos) {
+        if (!battleMap.isWalkable(target)) return
+        val path = findPath(run.partyPos, target, battleMap, occupancy = emptyMap()) ?: return
+        if (path.isEmpty()) { onWalkTargetChanged(null); return }
+        onWalkTargetChanged(target)
+        animating = true
+        scope.launch {
+            for (step in path) {
+                onMove(step)
+                delay(OVERWORLD_STEP_DELAY_MS)
+            }
+            animating = false
+            onWalkTargetChanged(null)
+        }
+    }
+    LaunchedEffect(Unit) {
+        val pending = walkTarget ?: return@LaunchedEffect
+        if (pending != run.partyPos) walkTo(pending) else onWalkTargetChanged(null)
+    }
+
     Column(modifier = Modifier.fillMaxSize().background(PAPER)) {
         Row(modifier = Modifier.padding(start = 12.dp, top = 8.dp, end = 12.dp)) {
             KText("Act ${run.act}", textStyle = TextStyle(color = INK_FAINT, fontSize = 12.sp), modifier = Modifier.weight(1f))
@@ -177,17 +209,7 @@ fun OverworldScreen(run: RunState, map: OverworldMapDef, cat: Catalog, onMove: (
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                         if (animating) return@clickable
                         val target = tileAt(lastPressPos) ?: return@clickable
-                        if (!battleMap.isWalkable(target)) return@clickable
-                        val path = findPath(run.partyPos, target, battleMap, occupancy = emptyMap()) ?: return@clickable
-                        if (path.isEmpty()) return@clickable
-                        animating = true
-                        scope.launch {
-                            for (step in path) {
-                                onMove(step)
-                                delay(OVERWORLD_STEP_DELAY_MS)
-                            }
-                            animating = false
-                        }
+                        walkTo(target)
                     },
             ) {
                 fun toScreen(world: Offset) = worldToScreen(world, camera, zoom, viewportSize)
