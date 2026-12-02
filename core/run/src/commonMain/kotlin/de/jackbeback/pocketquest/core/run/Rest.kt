@@ -19,14 +19,15 @@ fun applyRest(run: RunState, cat: Catalog, fraction: Double = REST_HEAL_FRACTION
 
 /**
  * docs/60-overworld-exploration.md: marks `run.partyPos`'s marker inert — Combat/Elite/Boss/Event/
- * Upgrade tiles go inert once resolved (refighting/repicking makes no sense); Rest/Shop are
- * deliberately revisitable (their own screens never call this) — a shop/campfire you can return to
- * is a pattern the old one-visit-per-node graph model never allowed.
+ * Upgrade/Rest tiles go inert once resolved (refighting/repicking makes no sense; a campfire heals
+ * once — a map can hold several Rest tiles, each usable once); Shop is deliberately revisitable
+ * (its screen never calls this) — a shop you can return to is a pattern the old one-visit-per-node
+ * graph model never allowed.
  */
 fun RunState.markCleared(): RunState = copy(clearedMarkers = clearedMarkers + partyPos)
 
 /**
- * Dismisses the screen of the revisitable marker (Rest/Shop) under `partyPos` without marking it
+ * Dismisses the screen of the revisitable marker (Shop) under `partyPos` without marking it
  * cleared, so the overworld shows again. Without this, standing on such a tile re-triggered its
  * screen on every state change — "Continue" appeared to do nothing (softlock).
  */

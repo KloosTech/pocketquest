@@ -330,10 +330,11 @@ fun RunScreen(run: RunState, catalog: Catalog, pools: ContentPools, onRunUpdated
         return
     }
 
-    // Encounter/Event/Upgrade tiles go inert once cleared (no rematch/re-roll); Rest/Shop are
-    // deliberately always re-triggerable (`markCleared`'s own doc comment) — so a cleared Rest/Shop
-    // tile still counts as "triggerable" here, everything else cleared falls through to the map.
-    val triggerable = content != null && (content is TriggerContent.Rest || content is TriggerContent.Shop || run.partyPos !in run.clearedMarkers) && run.partyPos != run.leftTriggerAt
+    // Encounter/Event/Upgrade/Rest tiles go inert once cleared (no rematch/re-roll, one campfire use
+    // per tile); only Shop is deliberately always re-triggerable (`markCleared`'s own doc comment) —
+    // so a cleared Shop tile still counts as "triggerable" here, everything else cleared falls
+    // through to the map. `leftTriggerAt` is the shop's "I walked out" dismissal.
+    val triggerable = content != null && (content is TriggerContent.Shop || run.partyPos !in run.clearedMarkers) && run.partyPos != run.leftTriggerAt
     if (!triggerable) {
         val map = catalog.overworldMapDef(run.overworldMap)
         OverworldScreen(run, map, catalog, onMove = { pos -> onRunUpdated(run.moveTo(pos)) })
@@ -348,7 +349,7 @@ fun RunScreen(run: RunState, catalog: Catalog, pools: ContentPools, onRunUpdated
         )
         is TriggerContent.Event -> EventNodeScreen(run, catalog, content, pools.events) { onRunUpdated(it.markCleared()) }
         is TriggerContent.Shop -> ShopNodeScreen(run, catalog, content, pools.shops) { onRunUpdated(it.leaveTrigger()) }
-        TriggerContent.Rest -> RestNodeScreen { onRunUpdated(applyRest(run, catalog).leaveTrigger()) }
+        TriggerContent.Rest -> RestNodeScreen { onRunUpdated(applyRest(run, catalog).markCleared()) }
         TriggerContent.Upgrade -> UpgradeNodeScreen(run, catalog, onRunUpdated = onRunUpdated)
     }
 }

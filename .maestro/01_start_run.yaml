@@ -1,6 +1,14 @@
-# Launches fresh, creates a champion, starts a run and lands on the overworld.
-# clearState needs an emulator (physical OnePlus blocks `pm clear` over adb).
+# Fresh install state -> champion created -> run started -> overworld visible.
 appId: de.jackbeback.pocketquest
 ---
 - launchApp:
     clearState: true
+- assertVisible: "Create a Champion"
+# the name field is the only text input; tap just under the heading
+- tapOn:
+    below: "Create a Champion"
+- inputText: "Maestro"
+- hideKeyboard
+- tapOn: "Warrior"
+- tapOn: "Begin"
+- takeScreenshot: after_begin

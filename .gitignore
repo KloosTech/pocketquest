@@ -33,3 +33,4 @@ assets/geomorph collection part 1/
 
 # Claude Code local session state, not project source
 /.claude/
+.maestro/out/

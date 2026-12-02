@@ -51,7 +51,7 @@ data class RunState(
     val partyPos: GridPos,
     /** Every marker this act's map generated (`core/run/OverworldGeneration.kt`'s `placeMarkers`), keyed by tile — resolved once, remembered, never re-rolled by a later visit to the same tile. */
     val markers: Map<GridPos, OverworldMarker> = emptyMap(),
-    /** Combat/Elite/Boss/Event/Upgrade tiles that have already resolved and go inert — Rest/Shop are deliberately never added here (revisitable), see `RunState.markCleared()`'s own doc comment. */
+    /** Combat/Elite/Boss/Event/Upgrade/Rest tiles that have already resolved and go inert — Shop is deliberately never added here (revisitable), see `RunState.markCleared()`'s own doc comment. */
     val clearedMarkers: Set<GridPos> = emptySet(),
     /** Fog of war — same `BattleMap.revealedTiles` concept, reused at the overworld layer. */
     val revealedTiles: Set<GridPos> = emptySet(),
@@ -78,7 +78,7 @@ data class RunState(
      */
     val pendingLootReveal: List<PendingLoot> = emptyList(),
     /**
-     * Revisitable tiles (Rest/Shop) never go into [clearedMarkers], so standing on one would
+     * Revisitable tiles (Shop) never go into [clearedMarkers], so standing on one would
      * re-open its screen forever. Set by [leaveTrigger] when the player dismisses that screen so
      * `RunScreen` falls through to the overworld; cleared again on the next move.
      */
