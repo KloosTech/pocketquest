@@ -42,6 +42,7 @@ import de.jackbeback.pocketquest.ui.assets.GameSpriteLoader
 import de.jackbeback.pocketquest.ui.ink.INK
 import de.jackbeback.pocketquest.ui.ink.INK_FAINT
 import de.jackbeback.pocketquest.ui.ink.InkButton
+import de.jackbeback.pocketquest.ui.ink.InkScreen
 import de.jackbeback.pocketquest.ui.ink.PAPER
 import de.jackbeback.pocketquest.ui.ink.PAPER_SHEET
 import kotlin.math.roundToInt
@@ -87,33 +88,32 @@ fun LootRevealScreen(run: RunState, catalog: Catalog, onRunUpdated: (RunState) -
     }
     var spinningAt by remember { mutableStateOf<GridPos?>(null) }
 
-    Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(24.dp)) {
-        KText("Loot", textStyle = TextStyle(color = INK, fontSize = 20.sp))
-        Spacer(modifier = Modifier.size(16.dp))
-        LazyColumn(modifier = Modifier.weight(1f)) {
-            items(run.pendingLootReveal) { pending ->
-                LootRow(
-                    pending = pending,
-                    catalog = catalog,
-                    chestSprites = assets?.chests?.get(pending.at),
-                    itemIcons = assets?.itemIcons ?: emptyMap(),
-                    spinning = spinningAt == pending.at,
-                    onTap = { if (spinningAt == null) spinningAt = pending.at },
-                    onSettled = {
-                        onRunUpdated(revealLoot(run, pending.at, catalog))
-                        spinningAt = null
-                    },
-                )
+    val allRevealed = run.pendingLootReveal.all { it.revealed }
+    InkScreen(
+        title = "Loot",
+        subtitle = if (allRevealed) "Everything is in the bag." else "Tap a chest to open it.",
+        bottomBar = {
+            if (allRevealed) {
+                InkButton("Continue", modifier = Modifier.fillMaxWidth(), emphasized = true, onClick = { onRunUpdated(run.copy(pendingLootReveal = emptyList())) })
+            } else {
+                InkButton("Skip All", modifier = Modifier.fillMaxWidth(), onClick = { onRunUpdated(skipAllLootReveals(run, catalog)) })
             }
-        }
-        Spacer(modifier = Modifier.size(16.dp))
-        Row {
-            if (run.pendingLootReveal.any { !it.revealed }) {
-                InkButton("Skip All", modifier = Modifier.padding(end = 8.dp), onClick = { onRunUpdated(skipAllLootReveals(run, catalog)) })
-            }
-            if (run.pendingLootReveal.all { it.revealed }) {
-                InkButton("Continue", onClick = { onRunUpdated(run.copy(pendingLootReveal = emptyList())) })
-            }
+        },
+    ) {
+        // A handful of chests at most per fight, so a plain Column — a lazy list can't live inside InkScreen's scrolling content.
+        run.pendingLootReveal.forEach { pending ->
+            LootRow(
+                pending = pending,
+                catalog = catalog,
+                chestSprites = assets?.chests?.get(pending.at),
+                itemIcons = assets?.itemIcons ?: emptyMap(),
+                spinning = spinningAt == pending.at,
+                onTap = { if (spinningAt == null) spinningAt = pending.at },
+                onSettled = {
+                    onRunUpdated(revealLoot(run, pending.at, catalog))
+                    spinningAt = null
+                },
+            )
         }
     }
 }

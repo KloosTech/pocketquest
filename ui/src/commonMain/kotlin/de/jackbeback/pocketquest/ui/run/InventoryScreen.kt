@@ -19,9 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -153,7 +151,7 @@ private fun EquipmentScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize().background(STONE)) {
-        Column(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 12.dp)) {
+        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 KText("EQUIPMENT", textStyle = TextStyle(color = GOLD, fontSize = 24.sp), modifier = Modifier.weight(1f))
                 GoldButton("Back", onClick = onBack)
@@ -213,7 +211,7 @@ private fun SlotPicker(slot: Slot, equipped: ItemId?, pool: List<ItemId>, catalo
         Column(
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(STONE_RAISED).border(2.dp, GOLD_DIM)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-                .navigationBarsPadding().padding(16.dp),
+                .padding(16.dp),
         ) {
             KText(slotLabel(slot).uppercase(), textStyle = TextStyle(color = GOLD, fontSize = 16.sp))
             Spacer(Modifier.height(10.dp))

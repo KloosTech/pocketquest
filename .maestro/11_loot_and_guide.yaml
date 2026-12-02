@@ -1,0 +1,30 @@
+# Win with all chests opened: the loot screen lets you open one chest for real, skip the rest and continue.
+# Then the Guide opens from the battle menu... via a second fight, so both screens stay covered.
+appId: de.jackbeback.pocketquest
+---
+- runFlow: subflows/new_run.yaml
+- tapOn: "tile .* Encounter Normal"
+- runFlow: subflows/resolve_upgrade.yaml
+- assertVisible: "Debug: Win + loot"
+# Guide from the battle menu
+- tapOn: "☰"
+- tapOn: "Guide"
+- assertVisible: "Guide"
+- tapOn: "Statuses"
+- assertVisible: "SEARCH"
+- takeScreenshot: guide_statuses
+- tapOn: "Items"
+- tapOn: "Close"
+- assertVisible: "Debug: Win + loot"
+# Loot
+- tapOn: "Debug: Win + loot"
+- assertVisible: "Tap a chest to open it."
+- takeScreenshot: loot_closed
+- tapOn: ".*tap to open.*"
+- waitForAnimationToEnd
+- tapOn: "Skip All"
+- assertVisible: "Everything is in the bag."
+- takeScreenshot: loot_done
+- tapOn: "Continue"
+- assertVisible: "Act 1"
+- assertVisible: "tile .* party Encounter Normal done"

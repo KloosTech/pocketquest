@@ -8,9 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,7 +33,7 @@ import tech.kloos.kompound.text.KText
 internal fun RunEndScreen(run: RunState, outcome: RunOutcome, onContinue: () -> Unit) {
     val won = outcome == RunOutcome.Success
     val names = run.party.joinToString(", ") { it.name }
-    Column(modifier = Modifier.fillMaxSize().background(PAPER).statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
+    Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(horizontal = 24.dp, vertical = 16.dp)) {
         Column(modifier = Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             KText(if (won) "Victory!" else "The party has fallen…", textStyle = TextStyle(color = INK, fontSize = 32.sp))
             Spacer(Modifier.height(8.dp))

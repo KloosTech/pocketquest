@@ -1,11 +1,13 @@
 package de.jackbeback.pocketquest.ui.run
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import tech.kloos.kompound.text.KText
 import androidx.compose.runtime.Composable
@@ -39,7 +41,9 @@ import de.jackbeback.pocketquest.ui.VisualWorld
 import de.jackbeback.pocketquest.ui.ink.INK
 import de.jackbeback.pocketquest.ui.ink.INK_FAINT
 import de.jackbeback.pocketquest.ui.ink.InkButton
-import de.jackbeback.pocketquest.ui.ink.PAPER
+import de.jackbeback.pocketquest.ui.ink.InkLabel
+import de.jackbeback.pocketquest.ui.ink.InkPanel
+import de.jackbeback.pocketquest.ui.ink.InkScreen
 
 /**
  * docs/13-encounters-and-events.md's Events section. The picked [de.jackbeback.pocketquest.core.model.EventDef]
@@ -70,80 +74,29 @@ fun EventNodeScreen(run: RunState, cat: Catalog, content: TriggerContent.Event, 
         )
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(24.dp)) {
-        KText(event.title, textStyle = TextStyle(color = INK, fontSize = 20.sp))
-        Spacer(modifier = Modifier.size(8.dp))
-        KText(event.body, textStyle = TextStyle(color = INK_FAINT, fontSize = 14.sp))
-        Spacer(modifier = Modifier.size(16.dp))
+    val result = resolution
+    val choice = pendingChoice
+    val roller = pendingRoller
+    val check = choice?.check
+    val checkLabel = check?.let { it.skill?.name ?: "${it.ability.name} Check" }
 
-        val result = resolution
-        val choice = pendingChoice
-        val roller = pendingRoller
-        when {
-            result != null -> {
-                result.checkOutcome?.let { outcome ->
-                    val overlay = DiceRollOverlay(
-                        id = rollTrigger,
-                        title = choice?.check?.let { it.skill?.name ?: "${it.ability.name} Check" } ?: "Check",
-                        result = outcome.d20,
-                        target = outcome.dc,
-                        breakdown = outcome.breakdown,
-                        succeeded = outcome.success,
-                        otherResult = outcome.otherD20,
-                    )
-                    RollCard(overlay = overlay, world = world)
-                    Spacer(modifier = Modifier.size(16.dp))
+    InkScreen(
+        title = event.title,
+        bottomBar = {
+            when {
+                result != null -> InkButton("Continue", modifier = Modifier.fillMaxWidth(), emphasized = true, onClick = { onResolved(result.run) })
+                choice != null && check != null && roller == null -> InkButton("Cancel", modifier = Modifier.fillMaxWidth(), onClick = { pendingChoice = null })
+                choice != null && check != null -> {
+                    InkButton("Roll", modifier = Modifier.fillMaxWidth(), emphasized = true, onClick = {
+                        resolution = resolveEventChoice(runAfterPick, choice, roller!!, cat)
+                        rollTrigger++
+                    })
+                    InkButton("Back", modifier = Modifier.fillMaxWidth(), onClick = { pendingRoller = null })
                 }
-                KText(result.text, textStyle = TextStyle(color = INK, fontSize = 14.sp))
-                Spacer(modifier = Modifier.size(16.dp))
-                InkButton("Continue", onClick = { onResolved(result.run) })
-            }
-            choice != null && choice.check != null -> {
-                // Smart-cast doesn't flow choice.check's non-null-ness from the when condition into
-                // the lambdas below (forEach/onClick) — proven true by the condition, just made explicit.
-                val check = checkNotNull(choice.check)
-                // Player-reported gap: the DC screen showed a target number and modifier chips
-                // but never said WHAT was being rolled until after the fact, buried in the roll
-                // card's own title — surfaced up front here, on both the roller-pick and DC steps.
-                val checkLabel = check.skill?.name ?: "${check.ability.name} Check"
-                KText(checkLabel, textStyle = TextStyle(color = INK, fontSize = 16.sp))
-                Spacer(modifier = Modifier.size(8.dp))
-                if (roller == null) {
-                    KText("Who attempts this?", textStyle = TextStyle(color = INK, fontSize = 14.sp))
-                    Spacer(modifier = Modifier.size(8.dp))
-                    runAfterPick.party.forEach { member ->
-                        val preview = previewEventCheck(runAfterPick, check, member.memberId, cat)
-                        val sign = if (preview.total >= 0) "+" else ""
-                        InkButton(
-                            "${member.name} ($sign${preview.total})",
-                            modifier = Modifier.padding(bottom = 8.dp),
-                            onClick = { pendingRoller = member.memberId },
-                        )
-                    }
-                    InkButton("Cancel", onClick = { pendingChoice = null })
-                } else {
-                    val preview = previewEventCheck(runAfterPick, check, roller, cat)
-                    KText("DIFFICULTY CLASS", textStyle = TextStyle(color = INK_FAINT, fontSize = 10.sp))
-                    KText("${check.dc}", textStyle = TextStyle(color = INK, fontSize = 22.sp))
-                    Spacer(modifier = Modifier.size(8.dp))
-                    Row { preview.terms.forEach { ModifierChip(it) } }
-                    Spacer(modifier = Modifier.size(16.dp))
-                    InkButton(
-                        "Roll",
-                        onClick = {
-                            resolution = resolveEventChoice(runAfterPick, choice, roller, cat)
-                            rollTrigger++
-                        },
-                    )
-                    Spacer(modifier = Modifier.size(8.dp))
-                    InkButton("Back", onClick = { pendingRoller = null })
-                }
-            }
-            else -> {
-                event.choices.forEach { c ->
+                else -> event.choices.forEach { c ->
                     InkButton(
                         c.label,
-                        modifier = Modifier.padding(bottom = 8.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         onClick = {
                             if (c.check == null) {
                                 resolution = resolveEventChoice(runAfterPick, c, runAfterPick.party.first().memberId, cat)
@@ -152,6 +105,62 @@ fun EventNodeScreen(run: RunState, cat: Catalog, content: TriggerContent.Event, 
                             }
                         },
                     )
+                }
+            }
+        },
+    ) {
+        // The story beat stays on screen through every step, so the player never loses what they are deciding about.
+        InkPanel {
+            KText(event.body, textStyle = TextStyle(color = INK, fontSize = 16.sp))
+        }
+        Spacer(Modifier.size(16.dp))
+
+        when {
+            result != null -> {
+                result.checkOutcome?.let { outcome ->
+                    val overlay = DiceRollOverlay(
+                        id = rollTrigger,
+                        title = checkLabel ?: "Check",
+                        result = outcome.d20,
+                        target = outcome.dc,
+                        breakdown = outcome.breakdown,
+                        succeeded = outcome.success,
+                        otherResult = outcome.otherD20,
+                    )
+                    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { RollCard(overlay = overlay, world = world) }
+                    Spacer(Modifier.size(16.dp))
+                }
+                InkPanel(selected = true) { KText(result.text, textStyle = TextStyle(color = INK, fontSize = 15.sp)) }
+            }
+            choice != null && check != null && checkLabel != null -> {
+                // Player-reported gap: the DC screen showed a target number and modifier chips
+                // but never said WHAT was being rolled until after the fact — named up front here.
+                InkLabel(checkLabel.uppercase())
+                Spacer(Modifier.size(8.dp))
+                if (roller == null) {
+                    KText("Who attempts this?", textStyle = TextStyle(color = INK, fontSize = 15.sp))
+                    Spacer(Modifier.size(8.dp))
+                    runAfterPick.party.forEach { member ->
+                        val preview = previewEventCheck(runAfterPick, check, member.memberId, cat)
+                        val sign = if (preview.total >= 0) "+" else ""
+                        InkPanel(modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { pendingRoller = member.memberId }) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                ArchetypePortrait(cat, member.archetype, size = 48.dp)
+                                Spacer(Modifier.width(12.dp))
+                                KText(member.name, textStyle = TextStyle(color = INK, fontSize = 16.sp), modifier = Modifier.weight(1f))
+                                KText("$sign${preview.total}", textStyle = TextStyle(color = INK, fontSize = 20.sp))
+                            }
+                        }
+                        Spacer(Modifier.size(8.dp))
+                    }
+                } else {
+                    val preview = previewEventCheck(runAfterPick, check, roller, cat)
+                    InkPanel {
+                        KText("DIFFICULTY CLASS", textStyle = TextStyle(color = INK_FAINT, fontSize = 11.sp))
+                        KText("${check.dc}", textStyle = TextStyle(color = INK, fontSize = 36.sp))
+                        Spacer(Modifier.size(8.dp))
+                        Row { preview.terms.forEach { ModifierChip(it) } }
+                    }
                 }
             }
         }

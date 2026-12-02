@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -51,6 +52,9 @@ import de.jackbeback.pocketquest.ui.describeStatus
 import de.jackbeback.pocketquest.ui.ink.INK
 import de.jackbeback.pocketquest.ui.ink.INK_FAINT
 import de.jackbeback.pocketquest.ui.ink.InkButton
+import de.jackbeback.pocketquest.ui.ink.InkLabel
+import de.jackbeback.pocketquest.ui.ink.InkPanel
+import de.jackbeback.pocketquest.ui.ink.InkScreen
 import de.jackbeback.pocketquest.ui.ink.InkTextField
 import de.jackbeback.pocketquest.ui.ink.PAPER
 import de.jackbeback.pocketquest.ui.ink.PAPER_SHEET
@@ -76,28 +80,28 @@ fun GuideScreen(catalog: Catalog, initialCategory: GuideCategory?, initialEntryI
 
     val icons = produceState<Map<String, ImageBitmap>>(emptyMap(), catalog) { value = loadGuideIcons(catalog) }.value
 
-    Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            KText("Guide", textStyle = TextStyle(color = INK, fontSize = 20.sp), modifier = Modifier.weight(1f))
-            InkButton("Close", onClick = onBack)
-        }
-        Spacer(modifier = Modifier.size(12.dp))
-        Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
+    InkScreen(
+        title = "Guide",
+        subtitle = "Every action, status, item and creature in the game.",
+        trailing = { InkButton("Close", onClick = onBack) },
+    ) {
+        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GuideCategory.entries.forEach { c ->
                 InkButton(
                     c.name,
-                    modifier = Modifier.padding(end = 8.dp),
                     emphasized = c == category,
                     onClick = { category = c; selectedEntryId = null },
                 )
             }
         }
-        Spacer(modifier = Modifier.size(12.dp))
+        Spacer(modifier = Modifier.size(14.dp))
 
         val entryId = selectedEntryId
         if (entryId == null) {
+            InkLabel("SEARCH")
+            Spacer(modifier = Modifier.size(4.dp))
             InkTextField(search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth())
-            Spacer(modifier = Modifier.size(8.dp))
+            Spacer(modifier = Modifier.size(10.dp))
             when (category) {
                 GuideCategory.Bestiary -> Row(modifier = Modifier.padding(bottom = 8.dp)) {
                     GuideChip("Classes", selected = bestiaryFilter == true) { bestiaryFilter = if (bestiaryFilter == true) null else true }
@@ -120,37 +124,30 @@ fun GuideScreen(catalog: Catalog, initialCategory: GuideCategory?, initialEntryI
             if (entries.isEmpty()) {
                 KText("Nothing here yet.", textStyle = TextStyle(color = INK_FAINT, fontSize = 13.sp))
             } else {
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    items(entries) { entry ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { selectedEntryId = entry.id }
-                                .background(PAPER_SHEET)
-                                .padding(8.dp)
-                                .padding(bottom = 4.dp),
-                        ) {
-                            ActionIcon(icons[entry.id], modifier = Modifier.padding(end = 8.dp))
-                            KText(entry.label, textStyle = TextStyle(color = INK, fontSize = 14.sp))
+                // The catalog is a few dozen entries per category, so a plain Column is fine inside InkScreen's scrolling content.
+                entries.forEach { entry ->
+                    InkPanel(
+                        modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { selectedEntryId = entry.id },
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            ActionIcon(icons[entry.id], modifier = Modifier.padding(end = 12.dp))
+                            KText(entry.label, textStyle = TextStyle(color = INK, fontSize = 16.sp))
                         }
-                        Spacer(modifier = Modifier.size(4.dp))
                     }
+                    Spacer(modifier = Modifier.size(8.dp))
                 }
             }
         } else {
-            Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                when (category) {
-                    GuideCategory.Actions -> ActionDetailsPanel(ActionId(entryId), icons[entryId], catalog, onBack = { selectedEntryId = null })
-                    GuideCategory.Statuses -> StatusDetailsPanel(StatusId(entryId), icons[entryId], catalog, onBack = { selectedEntryId = null })
-                    GuideCategory.Bestiary -> ArchetypeDetailsPanel(
-                        ArchetypeId(entryId), icons[entryId], catalog,
-                        onSelectAction = { actionId -> category = GuideCategory.Actions; selectedEntryId = actionId.raw },
-                        onBack = { selectedEntryId = null },
-                    )
-                    GuideCategory.Items -> ItemDetailsPanel(ItemId(entryId), icons[entryId], catalog, onBack = { selectedEntryId = null })
-                    GuideCategory.Rules -> GuidePageDetailsPanel(GuidePageId(entryId), catalog, onBack = { selectedEntryId = null })
-                }
+            when (category) {
+                GuideCategory.Actions -> ActionDetailsPanel(ActionId(entryId), icons[entryId], catalog, onBack = { selectedEntryId = null })
+                GuideCategory.Statuses -> StatusDetailsPanel(StatusId(entryId), icons[entryId], catalog, onBack = { selectedEntryId = null })
+                GuideCategory.Bestiary -> ArchetypeDetailsPanel(
+                    ArchetypeId(entryId), icons[entryId], catalog,
+                    onSelectAction = { actionId -> category = GuideCategory.Actions; selectedEntryId = actionId.raw },
+                    onBack = { selectedEntryId = null },
+                )
+                GuideCategory.Items -> ItemDetailsPanel(ItemId(entryId), icons[entryId], catalog, onBack = { selectedEntryId = null })
+                GuideCategory.Rules -> GuidePageDetailsPanel(GuidePageId(entryId), catalog, onBack = { selectedEntryId = null })
             }
         }
     }

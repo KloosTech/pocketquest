@@ -369,9 +369,14 @@ fun RunScreen(run: RunState, catalog: Catalog, pools: ContentPools, onRunUpdated
     }
 }
 
+/** A full-screen interstitial line ("Entering battle…", "Victory!") — same type and ornament rule as the title card so the loading gaps between screens read as part of the game. */
 @Composable
 internal fun CenteredMessage(text: String) {
     Box(modifier = Modifier.fillMaxSize().background(PAPER), contentAlignment = Alignment.Center) {
-        KText(text, textStyle = TextStyle(color = INK_FAINT, fontSize = 14.sp))
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 56.dp)) {
+            KText(text, textStyle = TextStyle(color = INK, fontSize = 22.sp))
+            Spacer(Modifier.size(12.dp))
+            de.jackbeback.pocketquest.ui.ink.OrnamentRule()
+        }
     }
 }

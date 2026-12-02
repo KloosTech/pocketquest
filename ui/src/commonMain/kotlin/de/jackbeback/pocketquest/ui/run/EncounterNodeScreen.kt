@@ -1,6 +1,10 @@
 package de.jackbeback.pocketquest.ui.run
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,6 +41,9 @@ import de.jackbeback.pocketquest.ui.DebugHooks
 import de.jackbeback.pocketquest.ui.ink.INK
 import de.jackbeback.pocketquest.ui.ink.INK_FAINT
 import de.jackbeback.pocketquest.ui.ink.InkButton
+import de.jackbeback.pocketquest.ui.ink.InkLabel
+import de.jackbeback.pocketquest.ui.ink.InkPanel
+import de.jackbeback.pocketquest.ui.ink.InkScreen
 import de.jackbeback.pocketquest.ui.ink.PAPER
 
 /**
@@ -64,41 +71,48 @@ fun EncounterNodeScreen(
     var lastOutcome by remember(run.partyPos) { mutableStateOf<EventCheckOutcome?>(null) }
 
     if (skipCheck != null && !skipDeclined) {
-        Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(24.dp)) {
-            KText("A way around?", textStyle = TextStyle(color = INK, fontSize = 20.sp))
-            Spacer(modifier = Modifier.size(8.dp))
-            KText("Succeed a check to avoid this fight entirely — no reward, but no risk either.", textStyle = TextStyle(color = INK_FAINT, fontSize = 13.sp))
-            Spacer(modifier = Modifier.size(16.dp))
-            val outcome = lastOutcome
+        val outcome = lastOutcome
+        InkScreen(
+            title = "A way around?",
+            subtitle = "Succeed a check to avoid this fight entirely: no reward, but no risk either.",
+            bottomBar = {
+                when {
+                    outcome != null && !outcome.success -> InkButton("Continue to battle", modifier = Modifier.fillMaxWidth(), emphasized = true, onClick = { skipDeclined = true })
+                    outcome == null -> InkButton("Just fight", modifier = Modifier.fillMaxWidth(), onClick = { skipDeclined = true })
+                }
+            },
+        ) {
             if (outcome != null) {
-                KText(
-                    if (outcome.success) "Success! The party slips past unseen." else "Failed — the fight is on.",
-                    textStyle = TextStyle(color = INK, fontSize = 15.sp),
-                )
-                KText("Rolled ${outcome.d20} + ${outcome.breakdown.total} vs DC ${outcome.dc}", textStyle = TextStyle(color = INK_FAINT, fontSize = 12.sp))
-                Spacer(modifier = Modifier.size(12.dp))
-                if (!outcome.success) InkButton("Continue to battle", onClick = { skipDeclined = true })
+                InkPanel(selected = true) {
+                    KText(
+                        if (outcome.success) "Success! The party slips past unseen." else "Failed. The fight is on.",
+                        textStyle = TextStyle(color = INK, fontSize = 18.sp),
+                    )
+                    Spacer(Modifier.size(4.dp))
+                    KText("Rolled ${outcome.d20} + ${outcome.breakdown.total} vs DC ${outcome.dc}", textStyle = TextStyle(color = INK_FAINT, fontSize = 13.sp))
+                }
             } else {
+                InkLabel("WHO ATTEMPTS IT?")
+                Spacer(Modifier.size(8.dp))
                 run.party.forEach { member ->
                     val preview = previewEventCheck(run, skipCheck, member.memberId, catalog)
-                    Row(modifier = Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        KText("${member.name} (+${preview.total})", textStyle = TextStyle(color = INK, fontSize = 14.sp), modifier = Modifier.padding(end = 8.dp))
-                        InkButton(
-                            "Attempt",
-                            onClick = {
-                                val (updated, result) = resolveEncounterSkipCheck(run, skipCheck, member.memberId, catalog)
-                                lastOutcome = result
-                                if (result.success) {
-                                    onRunUpdated(updated.markCleared())
-                                } else {
-                                    onRunUpdated(updated)
-                                }
-                            },
-                        )
+                    val sign = if (preview.total >= 0) "+" else ""
+                    InkPanel(
+                        modifier = Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                            val (updated, result) = resolveEncounterSkipCheck(run, skipCheck, member.memberId, catalog)
+                            lastOutcome = result
+                            onRunUpdated(if (result.success) updated.markCleared() else updated)
+                        },
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            ArchetypePortrait(catalog, member.archetype, size = 48.dp)
+                            Spacer(Modifier.width(12.dp))
+                            KText(member.name, textStyle = TextStyle(color = INK, fontSize = 16.sp), modifier = Modifier.weight(1f))
+                            KText("$sign${preview.total}", textStyle = TextStyle(color = INK, fontSize = 20.sp))
+                        }
                     }
+                    Spacer(Modifier.size(8.dp))
                 }
-                Spacer(modifier = Modifier.size(8.dp))
-                InkButton("Just fight", onClick = { skipDeclined = true })
             }
         }
         return

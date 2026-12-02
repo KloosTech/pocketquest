@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -53,7 +51,7 @@ fun ShopNodeScreen(run: RunState, cat: Catalog, content: TriggerContent.Shop, po
     var working by remember(run.partyPos) { mutableStateOf(run.copy(rng = rngAfterOffer)) }
     var message by remember(run.partyPos) { mutableStateOf<String?>(null) }
 
-    Column(modifier = Modifier.fillMaxSize().background(PAPER).statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
+    Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(horizontal = 24.dp, vertical = 16.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
             KText("Shop", textStyle = TextStyle(color = INK, fontSize = 28.sp), modifier = Modifier.weight(1f))
             KText("Gold: ${working.gold}", textStyle = TextStyle(color = INK, fontSize = 16.sp))

@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -57,7 +55,7 @@ fun UpgradeNodeScreen(run: RunState, cat: Catalog, onRunUpdated: (RunState) -> U
     var working by remember(run.partyPos) { mutableStateOf(run) }
     var step by remember(run.partyPos) { mutableStateOf<UpgradeStep>(UpgradeStep.PickAction) }
 
-    Column(modifier = Modifier.fillMaxSize().background(PAPER).statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
+    Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(horizontal = 24.dp, vertical = 16.dp)) {
         KText("Upgrade an Action", textStyle = TextStyle(color = INK, fontSize = 28.sp))
         Spacer(modifier = Modifier.size(12.dp))
 

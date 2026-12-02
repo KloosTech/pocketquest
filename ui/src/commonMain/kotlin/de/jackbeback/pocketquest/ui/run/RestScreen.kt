@@ -30,9 +30,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,7 +58,7 @@ import tech.kloos.kompound.text.KText
 @Composable
 fun RestNodeScreen(run: RunState, cat: Catalog, onContinue: () -> Unit) {
     val healed = applyRest(run, cat).party.associateBy { it.memberId }
-    Column(modifier = Modifier.fillMaxSize().background(PAPER).statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 16.dp)) {
+    Column(modifier = Modifier.fillMaxSize().background(PAPER).padding(horizontal = 20.dp, vertical = 16.dp)) {
         // Content sits in the vertical middle of the free space; the min-height trick keeps it
         // scrollable (instead of clipped) on a short screen or with a big party.
         BoxWithConstraints(modifier = Modifier.weight(1f).fillMaxWidth()) {
